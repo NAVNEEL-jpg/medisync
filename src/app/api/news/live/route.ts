@@ -121,66 +121,68 @@ export async function GET(req: Request) {
   const filter = searchParams.get('filter')?.toLowerCase() || 'all';
   const query = searchParams.get('q')?.toLowerCase() || '';
 
-  const apiKey = process.env.NEWS_API_KEY || '0ea4a560a4a94c56a41c38bc790475a4';
+  const apiKey = process.env.NEWS_API_KEY;
   let liveDispatches: ClinicalDispatch[] = [];
   let isLive = false;
 
-  try {
-    let url: string;
-    if (query) {
-      const sanitized = encodeURIComponent(`(${query}) AND (medical OR health OR disease OR hospital OR clinical OR medicine)`);
-      url = `https://newsapi.org/v2/everything?q=${sanitized}&language=en&sortBy=publishedAt&pageSize=25&apiKey=${apiKey}`;
-    } else {
-      url = `https://newsapi.org/v2/top-headlines?category=health&language=en&pageSize=30&apiKey=${apiKey}`;
-    }
+  if (apiKey && !apiKey.includes('your_news_api_key')) {
+    try {
+      let url: string;
+      if (query) {
+        const sanitized = encodeURIComponent(`(${query}) AND (medical OR health OR disease OR hospital OR clinical OR medicine)`);
+        url = `https://newsapi.org/v2/everything?q=${sanitized}&language=en&sortBy=publishedAt&pageSize=25&apiKey=${apiKey}`;
+      } else {
+        url = `https://newsapi.org/v2/top-headlines?category=health&language=en&pageSize=30&apiKey=${apiKey}`;
+      }
 
-    const res = await fetch(url, { next: { revalidate: 300 } });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.status === 'ok' && Array.isArray(data.articles)) {
-        // STRICT MEDICAL FILTERING ONLY:
-        const medicalArticles = (data.articles as NewsApiArticle[]).filter((a) => {
-          if (!a.title || a.title === '[Removed]') return false;
-          const fullText = `${a.title} ${a.description || ''} ${a.content || ''}`.toLowerCase();
-          const isMedical = MEDICAL_KEYWORDS.some((kw) => fullText.includes(kw));
-          const hasExclusion = NON_MEDICAL_EXCLUSIONS.some((kw) => fullText.includes(kw));
-          return isMedical && !hasExclusion;
-        });
-
-        if (medicalArticles.length > 0) {
-          liveDispatches = medicalArticles.map((art, idx) => {
-            const catInfo = categorizeArticle(art.title, art.description || '');
-            const sourceName = art.source?.name || 'Medical Wire';
-
-            // Generate clinical emergency takeaway if description exists
-            const takeaways: string[] = [];
-            if (art.description) {
-              takeaways.push(art.description.replace(/<[^>]+>/g, '').trim());
-            }
-
-            return {
-              id: `live-med-${idx}-${Date.now().toString(36)}`,
-              category: catInfo.category,
-              source: `${sourceName} • Verified Live`,
-              timestampAgo: getTimeAgo(art.publishedAt),
-              verificationBadge: catInfo.badge,
-              title: art.title.replace(/ - [^-]+$/, ''), // clean source suffix from title
-              summary: art.description || 'Live clinical wire alert regarding public health and emergency hospital triage guidelines.',
-              emergencyTakeaways: takeaways.length > 0 ? takeaways : undefined,
-              icdCode: `DISPATCH-REF #${art.publishedAt.slice(0, 10)}-${idx + 101}`,
-              advisoryCode: `Live Feed #${idx + 1}`,
-              actionButtonText: 'Read Full Clinical Report',
-              actionButtonType: catInfo.buttonType,
-              url: art.url,
-              imageUrl: art.urlToImage || undefined,
-            };
+      const res = await fetch(url, { next: { revalidate: 300 } });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'ok' && Array.isArray(data.articles)) {
+          // STRICT MEDICAL FILTERING ONLY:
+          const medicalArticles = (data.articles as NewsApiArticle[]).filter((a) => {
+            if (!a.title || a.title === '[Removed]') return false;
+            const fullText = `${a.title} ${a.description || ''} ${a.content || ''}`.toLowerCase();
+            const isMedical = MEDICAL_KEYWORDS.some((kw) => fullText.includes(kw));
+            const hasExclusion = NON_MEDICAL_EXCLUSIONS.some((kw) => fullText.includes(kw));
+            return isMedical && !hasExclusion;
           });
-          isLive = true;
+
+          if (medicalArticles.length > 0) {
+            liveDispatches = medicalArticles.map((art, idx) => {
+              const catInfo = categorizeArticle(art.title, art.description || '');
+              const sourceName = art.source?.name || 'Medical Wire';
+
+              // Generate clinical emergency takeaway if description exists
+              const takeaways: string[] = [];
+              if (art.description) {
+                takeaways.push(art.description.replace(/<[^>]+>/g, '').trim());
+              }
+
+              return {
+                id: `live-med-${idx}-${Date.now().toString(36)}`,
+                category: catInfo.category,
+                source: `${sourceName} • Verified Live`,
+                timestampAgo: getTimeAgo(art.publishedAt),
+                verificationBadge: catInfo.badge,
+                title: art.title.replace(/ - [^-]+$/, ''), // clean source suffix from title
+                summary: art.description || 'Live clinical wire alert regarding public health and emergency hospital triage guidelines.',
+                emergencyTakeaways: takeaways.length > 0 ? takeaways : undefined,
+                icdCode: `DISPATCH-REF #${art.publishedAt.slice(0, 10)}-${idx + 101}`,
+                advisoryCode: `Live Feed #${idx + 1}`,
+                actionButtonText: 'Read Full Clinical Report',
+                actionButtonType: catInfo.buttonType,
+                url: art.url,
+                imageUrl: art.urlToImage || undefined,
+              };
+            });
+            isLive = true;
+          }
         }
       }
+    } catch (err) {
+      console.error('Error fetching live NewsAPI articles:', err);
     }
-  } catch (err) {
-    console.error('Error fetching live NewsAPI articles:', err);
   }
 
   // Fallback to static verified dispatches if API limit or empty

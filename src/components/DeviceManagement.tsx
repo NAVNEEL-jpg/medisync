@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { HardwarePodView } from '@/components/three/HardwarePodView';
 import { CareLinkDevice, DeviceTelemetry, EmergencyEvent } from '@/lib/types';
 import {
   INITIAL_CARELINK_DEVICES,
@@ -34,6 +36,7 @@ export function DeviceManagement({
   patientName = 'Rajesh Sharma',
   onDeviceUpdated,
 }: DeviceManagementProps) {
+  const { user } = useAuth();
   const [device, setDevice] = useState<CareLinkDevice | null>(() => {
     return INITIAL_CARELINK_DEVICES[0];
   });
@@ -62,20 +65,23 @@ export function DeviceManagement({
 
     const newDevice: CareLinkDevice = {
       id: pairDeviceId.trim().toUpperCase(),
-      deviceModel: 'CareLink ESP32-S3 Rev2',
+      deviceModel: 'CareLink ESP32-WROOM-32D Pendant',
       macAddress: 'A4:CF:12:9E:88:10',
-      firmwareVersion: 'v2.4.1-abdm',
+      firmwareVersion: 'v2.5.0-carelink',
       patientId,
       status: 'ONLINE',
       batteryLevel: 94,
       lastHeartbeat: new Date().toISOString(),
       registeredAt: new Date().toISOString(),
       pairedBy: patientName,
+      simulationStatus: 'SIMULATED',
       hardwareSpecs: {
-        mcu: 'ESP32-S3 Dual-Core',
-        pulseOximeter: 'MAX30102 PPG',
+        mcu: 'ESP32-WROOM-32D Dual-Core Wi-Fi/BLE',
+        pulseOximeter: 'MAX30102 PPG Sensor',
         motionSensor: 'MPU6050 6-Axis IMU',
-        display: '0.96" OLED Monochrome',
+        display: '0.96" SSD1306 OLED',
+        battery: '3.7V 320mAh Li-Po',
+        charging: 'USB-C',
         hasPhysicalSos: true,
         hasBuzzer: true,
       },
@@ -134,14 +140,20 @@ export function DeviceManagement({
     try {
       await fetch('/api/devices/sos', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-medisync-uid': user?.uid || 'demo-patient-01',
+          'x-medisync-role': user?.role || 'PATIENT',
+        },
         body: JSON.stringify(testSos),
       });
     } catch {
       // fallback already persisted locally
     }
 
-    setSosNotice('Test SOS broadcast sent to Caregiver Circle & ER Terminal.');
+    setSosNotice(
+      'Test SOS recorded in emergency timeline (Simulated notification dispatch — SMS/112 provider unconfigured).'
+    );
     setIsSyncing(false);
     setTimeout(() => setSosNotice(null), 5000);
   };
@@ -153,13 +165,13 @@ export function DeviceManagement({
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#366f68]">
             <Cpu className="w-3.5 h-3.5" />
-            Wearable Hardware &amp; ESP32-S3 Telemetry
+            Wearable Hardware &amp; ESP32-WROOM-32D Telemetry
           </span>
           <h2 className="font-serif font-normal text-[30px] text-[#17383a] mt-0.5">
             CareLink Hardware Registry
           </h2>
           <p className="text-[13px] text-[#536b60]">
-            Manage paired SOS buttons, fall-impact IMU sensitivity, and battery health for {patientName}.
+            Inspect paired SOS hardware, fall-impact IMU sensitivity, and live vs simulated twin telemetry for {patientName}. (Provision CSPRNG hardware tokens inside the Admin tab.)
           </p>
         </div>
 
@@ -197,7 +209,7 @@ export function DeviceManagement({
           <Cpu className="w-8 h-8 text-[#536b60] mx-auto" />
           <h3 className="font-serif text-[24px] text-[#17383a]">No Active Wearable Paired</h3>
           <p className="text-[14px] text-[#536b60] max-w-md mx-auto">
-            Pair a CareLink ESP32-S3 pendant or wristband to stream pulse, SpO2, and instant SOS alerts.
+            Pair a CareLink ESP32-WROOM-32D wearable pendant to stream pulse, SpO2, and instant SOS alerts.
           </p>
           <button
             type="button"
@@ -215,7 +227,7 @@ export function DeviceManagement({
               <div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#9ad0c6]">
                   <span className="w-2 h-2 rounded-full bg-[#72aaa0]" />
-                  <span>{device.status}</span>
+                  <span>{device.status} · {device.simulationStatus === 'LIVE_HARDWARE' ? 'Live Hardware' : 'Simulated Twin'}</span>
                 </div>
                 <h3 className="font-serif text-[28px] text-[#f2eee4] mt-2">
                   {device.deviceModel}
@@ -235,6 +247,16 @@ export function DeviceManagement({
                 <span>{isSyncing ? 'Sending...' : 'Test SOS Broadcast'}</span>
               </button>
             </div>
+
+            <HardwarePodView
+              deviceId={device.id}
+              status={sosNotice ? 'SOS_TRIGGERED' : device.status === 'ONLINE' ? 'ONLINE' : 'OFFLINE'}
+              batteryLevel={device.batteryLevel}
+              bpm={telemetry[0]?.heartRate ?? 74}
+              spo2={telemetry[0]?.spO2 ?? 98}
+              isSimulated={device.simulationStatus !== 'LIVE_HARDWARE'}
+              className="h-[220px]"
+            />
 
             <div className="grid grid-cols-3 gap-3 tnum">
               <div className="p-3.5 rounded-[14px] bg-[#102e31] border border-white/10">

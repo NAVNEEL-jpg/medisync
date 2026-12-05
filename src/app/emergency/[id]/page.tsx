@@ -116,12 +116,36 @@ function EmergencyScanContent() {
   const rawId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
 
   const [patient, setPatient] = useState<PatientProfile | null>(null);
+  const [tokenRevoked, setTokenRevoked] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
 
     async function resolveRecord() {
+      const cleanTargetId = rawId.replace('#', '').toLowerCase();
+      const tokenParam = searchParams.get('token');
+
+      // Check server-side revocable QR ledger first when token parameter is provided
+      if (tokenParam) {
+        try {
+          const checkRes = await fetch(
+            `/api/qr?patientId=${encodeURIComponent(rawId)}&token=${encodeURIComponent(tokenParam)}`
+          );
+          if (checkRes.status === 403) {
+            const checkBody = await checkRes.json().catch(() => ({}));
+            if (checkBody.revoked && isMounted) {
+              setTokenRevoked(true);
+              setPatient(null);
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Proceed cleanly if offline or server unreachable
+        }
+      }
+
       // 1. FASTEST: Try Base64 self-contained clinical snapshot from QR code
       const dataParam = searchParams.get('data');
       if (dataParam) {
@@ -142,8 +166,6 @@ function EmergencyScanContent() {
       const bsParam = searchParams.get('bs');
       const byParam = searchParams.get('by');
       const atParam = searchParams.get('at');
-
-      const cleanTargetId = rawId.replace('#', '').toLowerCase();
 
       // 2. Check in-memory initial demo patients
       const initialMatch = INITIAL_PATIENTS.find(
@@ -219,7 +241,7 @@ function EmergencyScanContent() {
           state: 'Delhi',
           existingConditions: [
             'Allergic Rhinitis',
-            'ABDM Fast-Track Verified Citizen',
+            'ABDM Schema-Aligned Citizen Profile',
           ],
           pastDiseases: [],
           surgeriesAndImplants: [],
@@ -340,6 +362,22 @@ function EmergencyScanContent() {
               Retrieving cryptographic emergency health token for ID{' '}
               <span className="font-mono text-[#9ad0c6] font-bold">{rawId}</span>...
             </p>
+          </div>
+        ) : tokenRevoked ? (
+          <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4 text-center p-6 rounded-3xl bg-white border border-[#f2b7ad] shadow-sm">
+            <ShieldAlert className="w-12 h-12 text-[#df6657]" />
+            <h3 className="text-xl font-bold text-[#9b2c1f]">Emergency QR Token Revoked</h3>
+            <p className="text-sm text-[#536b60] max-w-md">
+              This physical QR printout or shared token for ID{' '}
+              <span className="font-mono text-[#17383a] font-bold">{rawId}</span> has been revoked
+              by the patient or administrator. Scan the newly generated QR badge for emergency triage access.
+            </p>
+            <Link
+              href="/"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-[#f2eee4] text-sm font-bold transition"
+            >
+              Return to MediSync Home
+            </Link>
           </div>
         ) : patient ? (
           <EmergencyPatientView patient={patient} accessType="BREAK_GLASS_OVERRIDE" />

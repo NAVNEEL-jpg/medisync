@@ -12,7 +12,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-export type UserRole = 'PATIENT' | 'DOCTOR' | 'CAMP_WORKER' | 'CAREGIVER';
+export type UserRole = 'PATIENT' | 'DOCTOR' | 'CAMP_WORKER' | 'CAREGIVER' | 'ADMIN';
 
 export interface AppUser {
   uid: string;
@@ -111,6 +111,17 @@ const DEMO_USERS: Record<UserRole, AppUser> = {
     displayName: 'Ananya Sharma (Family Caregiver)',
     role: 'CAREGIVER',
     phoneNumber: '+91 98765 11223',
+    authProvider: 'demo',
+  },
+  ADMIN: {
+    uid: 'demo-admin-01',
+    email: 'admin@medisync-carelink.org',
+    displayName: 'Vikram Nair (Platform Administrator)',
+    role: 'ADMIN',
+    hospital: 'MediSync National Operations Grid',
+    licenseNumber: 'ADMIN-SEC-001',
+    phoneNumber: '+91 98100 00001',
+    orgType: 'Security & Hardware Registry',
     authProvider: 'demo',
   },
 };

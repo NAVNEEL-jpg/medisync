@@ -496,7 +496,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
           </p>
         </div>
         <span className="font-mono text-[10px] font-bold text-[#17383a] bg-white px-2.5 py-1 rounded-lg border border-[#bacbc1] shrink-0">
-          FHIR R4 • ABDM Verified
+          FHIR R4 • ABDM Schema-Aligned
         </span>
       </div>
 

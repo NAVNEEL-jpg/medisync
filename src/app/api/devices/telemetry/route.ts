@@ -1,67 +1,70 @@
 import { NextResponse } from 'next/server';
-import { recordDeviceTelemetry, getCareLinkDevices } from '@/lib/mockDatabase';
-import { DeviceTelemetry } from '@/lib/types';
+import {
+  authenticateDeviceBearer,
+  getStore,
+  persistDeviceToBackend,
+  recordDeviceAuthLog,
+} from '@/lib/deviceAuth';
+import { adminDb, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
+import { recordDeviceTelemetry } from '@/lib/mockDatabase';
+import { DeviceTelemetry, SimulationStatus } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
-// In-memory rate limiting map: deviceId -> lastRequestTimestampMs
-const rateLimitMap = new Map<string, number>();
-
 export async function POST(req: Request) {
   try {
-    const authHeader = req.headers.get('authorization') || '';
     const body = await req.json();
-
     const {
       deviceId,
       patientId,
       heartRate,
       spO2,
+      spo2,
       motionMagnitude,
       batteryLevel,
       fallSuspected,
+      source,
+      qualityStatus,
+      simulationStatus,
+      timestamp,
     } = body as {
       deviceId?: string;
       patientId?: string;
       heartRate?: number;
       spO2?: number;
+      spo2?: number;
       motionMagnitude?: number;
       batteryLevel?: number;
       fallSuspected?: boolean;
+      source?: 'MAX30102' | 'MPU6050' | 'SIMULATOR';
+      qualityStatus?: 'valid' | 'poor_signal' | 'sensor_detached';
+      simulationStatus?: SimulationStatus;
+      timestamp?: string;
     };
 
-    // 1. Device Authentication check
-    if (!authHeader.startsWith('Bearer ') && !authHeader.startsWith('DeviceKey ')) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Valid CareLink Bearer device token is required.' },
-        { status: 401 }
-      );
+    const authResult = await authenticateDeviceBearer(req, {
+      claimedDeviceId: deviceId,
+      claimedPatientId: patientId,
+      endpoint: '/api/devices/telemetry',
+      rateLimitMs: 450,
+    });
+
+    if (!authResult.ok) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
     }
 
-    if (!deviceId) {
-      return NextResponse.json({ error: 'deviceId is required.' }, { status: 400 });
-    }
-
-    // 2. Rate Limiting Check (Max 2 requests per second per device)
-    const now = Date.now();
-    const lastRequest = rateLimitMap.get(deviceId) || 0;
-    if (now - lastRequest < 450) {
-      return NextResponse.json(
-        { error: 'Rate limit exceeded: Telemetry stream cannot exceed 2 requests per second.' },
-        { status: 429 }
-      );
-    }
-    rateLimitMap.set(deviceId, now);
-
-    // 3. Clinical Sensor Range Validation (Prototypes must adhere to valid physiological bounds)
+    const { device } = authResult;
     const hr = Number(heartRate);
-    const ox = Number(spO2);
+    const ox = Number(spO2 ?? spo2);
     const motion = Number(motionMagnitude) || 1.0;
-    const batt = Number(batteryLevel) >= 0 && Number(batteryLevel) <= 100 ? Number(batteryLevel) : 85;
+    const batt =
+      Number(batteryLevel) >= 0 && Number(batteryLevel) <= 100
+        ? Math.round(Number(batteryLevel))
+        : device.batteryLevel;
 
     if (isNaN(hr) || hr < 25 || hr > 240) {
       return NextResponse.json(
-        { error: 'Invalid telemetry: heartRate must be a plausible physiological reading (25-240 bpm).' },
+        { error: 'Invalid telemetry: heartRate must be between 25 and 240 bpm.' },
         { status: 422 }
       );
     }
@@ -73,32 +76,64 @@ export async function POST(req: Request) {
       );
     }
 
-    // Treat sudden acceleration vector > 2.4g as suspected fall
-    const isFallSuspected = Boolean(fallSuspected || motion > 2.4);
+    const fallThreshold = device.approvedConfig?.fallThresholdG ?? 2.45;
+    const isFallSuspected = Boolean(fallSuspected || motion > fallThreshold);
+    const ts = timestamp && !isNaN(Date.parse(timestamp)) ? new Date(timestamp).toISOString() : new Date().toISOString();
 
-    const telemetryEntry: DeviceTelemetry = {
+    const entry: DeviceTelemetry = {
       id: `tel-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      deviceId: deviceId.trim().toUpperCase(),
-      patientId: patientId || 'MS-IND-89421',
-      timestamp: new Date().toISOString(),
+      deviceId: device.id,
+      patientId: device.patientId,
+      timestamp: ts,
       heartRate: Math.round(hr),
       spO2: Math.round(ox),
       motionMagnitude: Number(motion.toFixed(2)),
       fallSuspected: isFallSuspected,
-      batteryLevel: Math.round(batt),
+      batteryLevel: batt,
       status: isFallSuspected ? 'SUSPECTED_FALL' : 'ONLINE',
+      source: source || 'MAX30102',
+      qualityStatus: qualityStatus || 'valid',
+      simulationStatus: simulationStatus === 'SIMULATED' ? 'SIMULATED' : 'LIVE_HARDWARE',
     };
 
-    recordDeviceTelemetry(telemetryEntry);
+    const store = getStore();
+    store.telemetry.unshift(entry);
+    if (store.telemetry.length > 200) store.telemetry.pop();
+
+    device.lastSeen = ts;
+    device.lastHeartbeat = ts;
+    device.connectionStatus = 'ONLINE';
+    device.status = entry.status;
+    device.batteryLevel = batt;
+    await persistDeviceToBackend(device);
+    recordDeviceTelemetry(entry);
+
+    if (isFirebaseAdminConfigured && adminDb) {
+      try {
+        await adminDb.collection('deviceTelemetry').doc(entry.id).set(entry);
+      } catch (err) {
+        console.warn('[MediSync] Failed storing telemetry in Firestore:', err);
+      }
+    }
+
+    await recordDeviceAuthLog({
+      deviceId: device.id,
+      endpoint: '/api/devices/telemetry',
+      outcome: 'SUCCESS',
+      reason: `Ingested ${entry.source} HR=${entry.heartRate} SpO2=${entry.spO2} (${entry.simulationStatus})`,
+    });
 
     return NextResponse.json({
       success: true,
-      readingId: telemetryEntry.id,
-      timestamp: telemetryEntry.timestamp,
+      readingId: entry.id,
+      deviceId: device.id,
+      patientId: device.patientId,
+      simulationStatus: entry.simulationStatus,
+      timestamp: entry.timestamp,
       fallFlagged: isFallSuspected,
       message: isFallSuspected
-        ? 'Telemetry ingested: Suspected fall motion pattern flagged for caregiver notification.'
-        : 'Telemetry ingested successfully.',
+        ? 'Telemetry ingested: Suspected high-G motion flagged for verification.'
+        : 'Telemetry ingested cleanly.',
     });
   } catch (error: unknown) {
     const err = error as { message?: string };

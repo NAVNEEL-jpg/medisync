@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { HardwarePodView } from '@/components/three/HardwarePodView';
 import {
   PatientProfile,
   CareLinkDevice,
@@ -60,12 +61,28 @@ export function CaregiverDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPatient]);
 
-  const handleAcknowledgeAlert = (eventId: string) => {
+  const handleAcknowledgeAlert = async (eventId: string) => {
     acknowledgeEmergencyEvent(
       eventId,
       `${user?.displayName || 'Ananya Sharma'} (Caregiver)`,
       'Checked on patient. Reassurance spoken prompt dispatched and safety confirmed.'
     );
+    try {
+      await fetch(`/api/events/${encodeURIComponent(eventId)}/acknowledge`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-medisync-uid': user?.uid || 'demo-caregiver-01',
+          'x-medisync-role': user?.role || 'CAREGIVER',
+        },
+        body: JSON.stringify({
+          status: 'RESOLVED',
+          notes: 'Caregiver verified status and spoke reassurance.',
+        }),
+      });
+    } catch {
+      // fallback already persisted locally
+    }
     refreshData();
   };
 
@@ -205,7 +222,7 @@ export function CaregiverDashboard() {
                 CareLink Wearable Unit
               </span>
               <h2 className="font-serif text-[26px] text-[#f2eee4] mt-0.5">
-                {device?.deviceModel || 'ESP32-S3 CareLink Pendant'}
+                {device?.deviceModel || 'ESP32-WROOM-32D CareLink Pendant'}
               </h2>
             </div>
             <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#9ad0c6] tnum inline-flex items-center gap-1.5">
@@ -213,6 +230,25 @@ export function CaregiverDashboard() {
               {device?.batteryLevel ?? 86}%
             </span>
           </div>
+
+          <HardwarePodView
+            deviceId={device?.id || 'CARELINK-ESP32-001'}
+            status={
+              activeAlerts.length > 0
+                ? activeAlerts[0].eventType === 'SUSPECTED_FALL' ||
+                  activeAlerts[0].eventType === 'POTENTIAL_FALL'
+                  ? 'FALL_DETECTED'
+                  : 'SOS_TRIGGERED'
+                : device?.status === 'OFFLINE'
+                ? 'OFFLINE'
+                : 'ONLINE'
+            }
+            batteryLevel={device?.batteryLevel ?? 86}
+            bpm={latestTelemetry?.heartRate ?? selectedPatient.vitals.heartRate ?? 74}
+            spo2={latestTelemetry?.spO2 ?? selectedPatient.vitals.spO2 ?? 98}
+            isSimulated={device?.simulationStatus !== 'LIVE_HARDWARE'}
+            className="h-[205px]"
+          />
 
           <div className="grid grid-cols-2 gap-3 tnum">
             <div className="p-4 rounded-[16px] bg-[#102e31] border border-white/10">

@@ -27,7 +27,8 @@ import {
 import { useAuth, UserRole } from '@/context/AuthContext';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
-import { CareLinkDeviceGraphic } from '@/components/CareLinkDeviceGraphic';
+import { HeroPendantView, HeroPendantMode } from '@/components/three/HeroPendantView';
+import { PendantExplorer3D } from '@/components/three/PendantExplorer3D';
 import { DesignForBharatModal } from '@/components/DesignForBharatModal';
 import { GlobalMedicalNews } from '@/components/GlobalMedicalNews';
 import { LiveNewsMarquee } from '@/components/LiveNewsMarquee';
@@ -76,9 +77,9 @@ const CARE_STAGES = [
   {
     step: '01',
     short: 'Standby',
-    title: 'Continuous baseline on the wrist',
+    title: 'Continuous baseline on the chest',
     summary:
-      'Comfortable morning to night. ESP32-S3 samples resting pulse and SpO2 quietly with multi-day battery life.',
+      'Lightweight wearable lanyard powered by ESP32-WROOM-32D and a 3.7V 320mAh Li-Po cell samples pulse and motion on demand.',
     voiceEn: 'MediSync CareLink is active. Heart rate normal at 74 beats per minute.',
     voiceHi: 'मेडीसिंक केयरलिंक सक्रिय है। आपकी हृदय गति सामान्य है।',
     voiceBn: 'মেডিসিঙ্ক কেয়ারলিঙ্ক সক্রিয় আছে। আপনার হৃদস্পন্দন স্বাভাবিক রয়েছে।',
@@ -153,13 +154,13 @@ const CARE_STAGES = [
   {
     step: '08',
     short: 'ER Break-Glass',
-    title: 'Hospital doctors open ABDM FHIR records under 8.4s',
+    title: 'Hospital doctors inspect FHIR records under 8.4s',
     summary:
-      'Verified doctors trigger a logged Break-Glass scan to check drug contraindications, cardiac stents, and surgical history immediately.',
+      'Authenticated doctors trigger a logged Break-Glass scan to check drug contraindications, cardiac stents, and surgical history immediately.',
     voiceEn: 'Emergency Break-Glass view unlocked. Critical Penicillin allergy flagged.',
     voiceHi: 'इमरजेंसी ब्रेक-ग्लास खुला। पेनिसिलिन एलर्जी चेतावनी सक्रिय है।',
     voiceBn: 'জরুরি ব্রেক-গ্লাস সচল হয়েছে। পেনিসিলিন অ্যালার্জি সতর্কতা দেখানো হচ্ছে।',
-    badge: 'ABDM & HL7 FHIR v4.3',
+    badge: 'HL7 FHIR R4 / ABDM Schema',
   },
 ];
 
@@ -167,26 +168,26 @@ const ARCHITECTURE_NODES = [
   {
     step: '01',
     title: 'Wearable Sensor Node',
-    subtitle: 'ESP32-S3, MAX30102, MPU6050',
-    detail: 'Reads pulse, SpO2, fall vectors, and tactile SOS triggers with I2S voice feedback.',
+    subtitle: 'ESP32-WROOM-32D, MAX30102, MPU6050',
+    detail: 'Reads pulse, SpO2, free-fall/impact vectors, OLED status, and direct Wi-Fi HTTPS SOS packets.',
   },
   {
     step: '02',
-    title: 'Consent Relay & Queue',
-    subtitle: 'TLS MQTT, BLE & Offline Store',
-    detail: 'Routes low-bandwidth JSON payloads and queues rural ASHA enrollments safely offline.',
+    title: 'Per-Device Auth & Queue',
+    subtitle: 'HTTPS Bearer Token + Offline Buffer',
+    detail: 'Authenticates each physical unit independently via SHA-256 hashed secrets with idempotent deduplication.',
   },
   {
     step: '03',
-    title: 'ABDM Digital Vault',
-    subtitle: 'HL7 FHIR v4.3 Patient Record',
-    detail: 'Encrypted citizen timeline storing allergies, prescriptions, implants, and ICE contacts.',
+    title: 'Schema-Aligned Health Vault',
+    subtitle: 'HL7 FHIR R4 / ABDM Patient Model',
+    detail: 'Encrypted citizen timeline storing allergies, prescriptions, implants, and ICE contacts (pre-sandbox).',
   },
   {
     step: '04',
     title: 'Break-Glass Triage',
-    subtitle: 'QR Scan + Audit Ledger',
-    detail: 'Paramedics and ER physicians access life-critical data under 8.4 seconds with audit logs.',
+    subtitle: 'Revocable QR + Audit Ledger',
+    detail: 'Paramedics and ER physicians access life-critical data cleanly with logged audit accountability.',
   },
 ];
 
@@ -245,6 +246,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [voiceLang, setVoiceLang] = useState<'en' | 'hi' | 'bn'>('en');
   const [consoleState, setConsoleState] = useState<'normal' | 'sos' | 'fall'>('sos');
+  const [heroPendantMode, setHeroPendantMode] = useState<HeroPendantMode>('standby');
   const [caregiverAcked, setCaregiverAcked] = useState(false);
   const [showJudgeModal, setShowJudgeModal] = useState(false);
   const [showBiosurveillanceModal, setShowBiosurveillanceModal] = useState(false);
@@ -415,7 +417,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#eaf1e9] border border-[#dbe3dd] text-[12px] font-semibold text-[#17383a]">
                 <span className="w-2 h-2 rounded-full bg-[#df6657]" />
-                <span>ABDM &amp; HL7 FHIR v4.3 Compliant Emergency Vault</span>
+                <span>HL7 FHIR R4 / ABDM Schema-Aligned Emergency Vault (Demo)</span>
               </div>
 
               <h1 className="font-serif font-normal text-[48px] sm:text-[64px] lg:text-[78px] leading-[0.94] tracking-[-0.03em] text-[#17383a]">
@@ -423,7 +425,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
               </h1>
 
               <p className="text-[16px] sm:text-[18px] text-[#536b60] leading-[1.6] max-w-[560px]">
-                A pocket-sized emergency pendant, a consent-driven health vault, and an instant QR triage system. Built so older adults and vulnerable patients stay independent, and responders get life-saving context in seconds.
+                A pocket-sized ESP32 wearable pendant, a consent-driven health vault, and an instant revocable QR triage system. Built so older adults and vulnerable patients stay independent, and responders get life-saving context in seconds.
               </p>
 
               {/* Primary CTAs */}
@@ -443,7 +445,16 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
                   className="min-h-[48px] px-5 py-3 rounded-full bg-white text-[#17383a] border border-[#bacbc1] hover:border-[#366f68] hover:bg-[#edf2ed] font-semibold text-[14px] inline-flex items-center gap-2 transition cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-[#366f68]" />
-                  <span>Aadhaar / Facility Auth</span>
+                  <span>Citizen / Facility Auth</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleLaunchRole('ADMIN')}
+                  className="min-h-[48px] px-4 py-3 rounded-full bg-[#edf2ed] text-[#17383a] border border-[#dbe3dd] hover:border-[#366f68] font-semibold text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Cpu className="w-4 h-4 text-[#366f68]" />
+                  <span>Admin Device Registry</span>
                 </button>
               </div>
 
@@ -507,7 +518,51 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
 
             {/* Hero Right Hardware Stage */}
             <div className="lg:col-span-5">
-              <CareLinkDeviceGraphic interactive={true} activeMode="normal" />
+              <div className="rounded-[28px] bg-[#fafbf8] border border-[#dbe3dd] p-4 sm:p-5 shadow-lg space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#eaf1e9] text-[#164e3e] border border-[#b5d9ca]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#366f68]" />
+                      Simulated 3D Pendant
+                    </span>
+                  </div>
+                  <div className="inline-flex p-0.5 rounded-full bg-[#edf2ed] border border-[#dbe3dd] text-[11px] font-bold">
+                    {(['standby', 'sos', 'fall'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setHeroPendantMode(m)}
+                        className={`px-2.5 py-1 rounded-full capitalize cursor-pointer transition ${
+                          heroPendantMode === m
+                            ? m === 'sos'
+                              ? 'bg-[#df6657] text-white'
+                              : m === 'fall'
+                              ? 'bg-[#dfa345] text-[#17383a]'
+                              : 'bg-[#17383a] text-[#f2eee4]'
+                            : 'text-[#536b60] hover:text-[#17383a]'
+                        }`}
+                      >
+                        {m === 'sos' ? 'SOS' : m === 'fall' ? 'Fall' : 'Standby'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-[340px] sm:h-[380px] rounded-[22px] bg-gradient-to-br from-[#f5f7f4] via-[#edf2ed] to-[#e1ebe5] border border-[#dbe3dd]">
+                  <HeroPendantView
+                    mode={heroPendantMode}
+                    bpm={heroPendantMode === 'sos' ? 114 : heroPendantMode === 'fall' ? 102 : 74}
+                    spo2={heroPendantMode === 'sos' ? 95 : 98}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[#536b60] px-1">
+                  <span>Direct ESP32 Wi-Fi · 3.7V 320mAh Li-Po</span>
+                  <a href="#device" className="font-bold text-[#366f68] hover:underline">
+                    Inspect Internal CAD ↓
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -630,7 +685,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
             {ARCHITECTURE_NODES.map((node) => (
               <div
                 key={node.step}
@@ -642,7 +697,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
                       {node.step}
                     </span>
                     <span className="text-[11px] font-semibold text-[#366f68]">
-                      Verified layer
+                      Active Architecture
                     </span>
                   </div>
                   <h3 className="font-display font-bold text-[16px] text-[#17383a]">
@@ -659,6 +714,9 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
               </div>
             ))}
           </div>
+
+          {/* Interactive CareLink 3D Explorer (Wearable Lanyard / Exterior Hotspots / On-Demand Exploded CAD) */}
+          <PendantExplorer3D />
         </div>
       </section>
 
@@ -1128,7 +1186,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
               Ready to test the full emergency flow?
             </h2>
             <p className="text-[15px] text-[#c7dfd5] leading-relaxed">
-              Launch any role instantaneously with sample ABDM patients or create an authenticated Aadhaar citizen or trauma facility vault.
+              Launch any persona workspace instantaneously with seeded demo data (simulated vs live clearly labeled), provision ESP32 credentials in Admin Device Management, or register a citizen/hospital demo vault.
             </p>
           </div>
 
@@ -1158,7 +1216,7 @@ export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#536b60]">
           <MediSyncLogo size={32} subtitle={null} />
           <p className="text-center sm:text-right">
-            MediSync CareLink 2026 · ABDM &amp; HL7 FHIR v4.3 Compliant Emergency Vault
+            MediSync CareLink 2026 · Built by Navneel Dutta (EEE, IEM — MediSync Platform) &amp; Saptarshi Adhikari (AIML, MSIT — CareLink 3D Hardware) · HL7 FHIR R4 / ABDM Schema-Aligned
           </p>
         </div>
       </footer>

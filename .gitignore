@@ -47,3 +47,11 @@ __pycache__/
 next-env.d.ts
 
 .vercel
+
+
+# Local firmware secrets & scratch / non-runtime workspace assets
+firmware/carelink_provisioning.h
+3D_SCOPE_MAP.md
+/output/
+/poster-assets/
+/.agents/skills/poster-design-studio/

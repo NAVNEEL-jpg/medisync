@@ -1,0 +1,170 @@
+'use client';
+
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import {
+  Environment,
+  Lightformer,
+  OrbitControls,
+  PerspectiveCamera,
+  View,
+  useGLTF,
+} from '@react-three/drei';
+import { useThreeBridge } from './CareLinkThreeProvider';
+import { CareLinkFallbackSvg } from './CareLinkFallbackSvg';
+
+export type HeroPendantMode = 'standby' | 'sos' | 'fall';
+
+interface HeroPendantViewProps {
+  mode: HeroPendantMode;
+  bpm?: number;
+  spo2?: number;
+  className?: string;
+}
+
+interface HeroPendantMeshProps {
+  mode: HeroPendantMode;
+  reducedMotion: boolean;
+  onLoaded: () => void;
+}
+
+function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps) {
+  const gltf = useGLTF('/models/carelink-emergency-pendant.glb');
+  const rootRef = useRef<THREE.Group>(null);
+  const pulseLightRef = useRef<THREE.PointLight>(null);
+
+  const normalized = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const scale = 2.15 / (size.y || 1);
+    clone.position.copy(center).multiplyScalar(-1);
+    clone.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+
+    return { object: clone, scale };
+  }, [gltf.scene]);
+
+  useEffect(() => {
+    onLoaded();
+    return () => {
+      normalized.object.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry?.dispose?.();
+        }
+      });
+    };
+  }, [normalized, onLoaded]);
+
+  useFrame((state, delta) => {
+    if (!rootRef.current) return;
+    const t = state.clock.elapsedTime;
+    if (!reducedMotion) {
+      rootRef.current.rotation.y += delta * (mode === 'sos' ? 0.55 : 0.25);
+      rootRef.current.position.y = Math.sin(t * 1.4) * 0.045;
+      rootRef.current.rotation.z =
+        mode === 'fall' ? Math.sin(t * 4.5) * 0.08 : Math.sin(t * 0.9) * 0.02;
+    }
+
+    if (pulseLightRef.current) {
+      const base = mode === 'sos' ? 3.2 : mode === 'fall' ? 2.4 : 1.1;
+      const pulse = reducedMotion ? 1 : 0.75 + 0.25 * Math.sin(t * (mode === 'sos' ? 7.5 : 2.2));
+      pulseLightRef.current.intensity = base * pulse;
+    }
+  });
+
+  const accentHex =
+    mode === 'sos' ? '#df6657' : mode === 'fall' ? '#dfa345' : '#366f68';
+
+  return (
+    <>
+      <pointLight
+        ref={pulseLightRef}
+        position={[0.7, -0.4, 2.2]}
+        color={accentHex}
+        distance={6}
+        intensity={1.4}
+      />
+      <group ref={rootRef} scale={normalized.scale}>
+        <primitive object={normalized.object} />
+      </group>
+    </>
+  );
+}
+
+/**
+ * Hero CareLink Wearable 3D view rendered through the single shared `<Canvas>` `<View>` portal.
+ * Displays an instant lightweight SVG schematic until `/models/carelink-emergency-pendant.glb` loads,
+ * never preloads the 10 heavy internal CAD models, and honors High Contrast + Reduced Motion.
+ */
+export function HeroPendantView({
+  mode,
+  bpm = 74,
+  spo2 = 98,
+  className = '',
+}: HeroPendantViewProps) {
+  const { webglReady, reducedMotion } = useThreeBridge();
+  const [glbReady, setGlbReady] = useState(false);
+
+  return (
+    <div className={`relative w-full h-full overflow-hidden rounded-[26px] ${className}`}>
+      {/* Instant lightweight SVG placeholder (stays visible in High Contrast or before GLB stream finishes) */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-500 flex items-center justify-center pointer-events-none ${
+          webglReady && glbReady ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <CareLinkFallbackSvg
+          mode={mode}
+          bpm={bpm}
+          spo2={spo2}
+          label={webglReady ? 'Loading 3D Pendant Mesh...' : 'Accessible High-Contrast Twin'}
+        />
+      </div>
+
+      {/* Shared Single-Context 3D Portal Viewport */}
+      {webglReady && (
+        <View className="w-full h-full relative cursor-grab active:cursor-grabbing">
+          <PerspectiveCamera makeDefault position={[0, 0, 4.1]} fov={34} />
+          <ambientLight intensity={0.85} color="#f5f7f4" />
+          <directionalLight position={[3, 4.5, 4]} intensity={1.7} color="#ffffff" castShadow />
+          <directionalLight position={[-3, 1.5, -3]} intensity={0.8} color="#9ad0c6" />
+          <Environment resolution={64} frames={1}>
+            <Lightformer intensity={2.2} position={[0, 4, 3]} scale={[6, 2, 1]} color="#ffffff" />
+            <Lightformer intensity={1.5} position={[-4, 1, 2]} scale={[3, 4, 1]} color="#c7dfd5" />
+            <Lightformer intensity={1.2} position={[4, -2, -2]} scale={[3, 4, 1]} color="#f5e4dc" />
+          </Environment>
+
+          <Suspense fallback={null}>
+            <HeroPendantMesh
+              mode={mode}
+              reducedMotion={reducedMotion}
+              onLoaded={() => setGlbReady(true)}
+            />
+          </Suspense>
+
+          <OrbitControls
+            makeDefault
+            enableZoom={false}
+            enablePan={false}
+            enableDamping
+            dampingFactor={0.07}
+            minPolarAngle={Math.PI * 0.25}
+            maxPolarAngle={Math.PI * 0.78}
+          />
+        </View>
+      )}
+    </div>
+  );
+}

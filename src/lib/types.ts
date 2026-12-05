@@ -207,24 +207,60 @@ export interface OutbreakMetric {
 // ==================================================
 
 export type DeviceStatus = 'ONLINE' | 'OFFLINE' | 'EMERGENCY_SOS' | 'SUSPECTED_FALL';
+export type DeviceRegistrationStatus = 'ACTIVE' | 'DEACTIVATED' | 'REVOKED';
+export type SimulationStatus = 'LIVE_HARDWARE' | 'SIMULATED';
+export type EventLifecycleStatus =
+  | 'DETECTED'
+  | 'VERIFYING'
+  | 'CONFIRMED'
+  | 'ALERT_SENT'
+  | 'ACKNOWLEDGED'
+  | 'RESPONDER_ASSIGNED'
+  | 'RESOLVED'
+  | 'CANCELLED'
+  | 'ACTIVE';
+
+export interface ApprovedDeviceConfig {
+  configurationVersion: number;
+  fallThresholdG: number;
+  immobilityMs: number;
+  telemetryIntervalMs: number;
+  sosHoldMs: number;
+  buzzerEnabled: boolean;
+  hrMinBpm: number;
+  hrMaxBpm: number;
+  spo2MinPercent: number;
+  updatedAt: string;
+}
 
 export interface CareLinkDevice {
-  id: string; // e.g. 'CL-ESP32-9081'
+  id: string; // e.g. 'CARELINK-ESP32-001' or 'CL-ESP32-9081'
   patientId: string;
-  deviceModel: string; // 'CareLink Assist V1 (ESP32-WROOM-32)'
+  deviceModel: string; // 'CareLink Assist V1 (ESP32-WROOM-32D)'
   macAddress: string;
   firmwareVersion: string;
   batteryLevel: number; // 0-100%
   isCharging?: boolean;
   status: DeviceStatus;
+  registrationStatus?: DeviceRegistrationStatus;
+  connectionStatus?: 'ONLINE' | 'OFFLINE';
   lastHeartbeat: string;
+  lastSeen?: string;
   registeredAt: string;
   pairedBy: string;
+  credentialPrefix?: string; // Non-secret visible prefix e.g. "clk_9f4b..."
+  configurationVersion?: number;
+  approvedConfig?: ApprovedDeviceConfig;
+  rssiDbm?: number;
+  offlineQueueDepth?: number;
+  simulationStatus?: SimulationStatus;
   hardwareSpecs: {
     mcu: string;
     pulseOximeter: string;
     motionSensor: string;
     display: string;
+    battery?: string;
+    charging?: string;
     hasPhysicalSos: boolean;
     hasBuzzer: boolean;
   };
@@ -241,23 +277,42 @@ export interface DeviceTelemetry {
   fallSuspected: boolean; // Flagged when motion vector exceeds fall threshold
   batteryLevel: number;
   status: DeviceStatus;
+  source?: 'MAX30102' | 'MPU6050' | 'SIMULATOR';
+  qualityStatus?: 'valid' | 'poor_signal' | 'sensor_detached';
+  simulationStatus?: SimulationStatus;
 }
 
-export type EmergencyEventType = 'MANUAL_SOS' | 'SUSPECTED_FALL' | 'CRITICAL_VITALS' | 'DEVICE_DISCONNECT' | 'MISSED_CHECK_IN';
+export type EmergencyEventType = 'MANUAL_SOS' | 'SUSPECTED_FALL' | 'POTENTIAL_FALL' | 'CRITICAL_VITALS' | 'DEVICE_DISCONNECT' | 'MISSED_CHECK_IN';
+
+export interface EventStateTransition {
+  status: EventLifecycleStatus;
+  timestamp: string;
+  actor: string;
+  note?: string;
+}
 
 export interface EmergencyEvent {
   id: string;
+  clientEventId?: string;
   patientId: string;
   patientName: string;
   deviceId?: string;
   eventType: EmergencyEventType;
   severity: 'CRITICAL' | 'HIGH' | 'MODERATE';
   timestamp: string;
-  status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED';
+  status: EventLifecycleStatus;
+  simulationStatus?: SimulationStatus;
   vitalsSnapshot?: {
     heartRate?: number;
     spO2?: number;
     bloodPressure?: string;
+  };
+  medicalContextSnapshot?: {
+    bloodGroup?: string;
+    allergies?: string[];
+    conditions?: string[];
+    implants?: string[];
+    primaryContact?: string;
   };
   location?: {
     label: string;
@@ -269,10 +324,41 @@ export interface EmergencyEvent {
     phone: string;
     role: string;
     delivered: boolean;
+    channelStatus?: 'QUEUED_SIMULATED' | 'PROVIDER_NOT_CONFIGURED' | 'IN_APP_LOGGED' | 'SENT';
   }[];
+  stateHistory?: EventStateTransition[];
   acknowledgedBy?: string;
   resolvedAt?: string;
   notes?: string;
+}
+
+export interface DeviceCommand {
+  id: string;
+  deviceId: string;
+  commandType: 'UPDATE_CONFIG' | 'PLAY_BUZZER_TEST' | 'CANCEL_FALL_COUNTDOWN' | 'SYNC_QUEUE_NOW';
+  payload?: Record<string, unknown>;
+  status: 'PENDING' | 'DELIVERED' | 'EXECUTED' | 'FAILED';
+  issuedBy: string;
+  createdAt: string;
+  acknowledgedAt?: string;
+  executionNotes?: string;
+}
+
+export interface DeviceAuthLog {
+  id: string;
+  deviceId: string;
+  endpoint: string;
+  outcome: 'SUCCESS' | 'INVALID_TOKEN' | 'REVOKED' | 'DEACTIVATED' | 'SCOPE_DENIED' | 'RATE_LIMITED' | 'CREDENTIAL_ROTATED' | 'CREDENTIAL_PROVISIONED';
+  reason: string;
+  timestamp: string;
+}
+
+export interface RevocableQrTokenMeta {
+  tokenPrefix: string;
+  patientId: string;
+  status: 'ACTIVE' | 'REVOKED';
+  createdAt: string;
+  revokedAt?: string;
 }
 
 export interface CaregiverProfile {

@@ -248,7 +248,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                 5. How does the digital platform work?
               </h3>
               <p className="text-xs text-slate-300">
-                The MediSync digital platform acts as an ABDM-compliant national health record vault, linking physical devices, patient management, and AI assistance:
+                The MediSync digital platform acts as an ABDM schema-aligned health record vault (pre-sandbox demo), linking physical devices, patient management, and AI assistance:
               </p>
               <div className="space-y-2.5 text-xs">
                 <div className="p-3 rounded-xl bg-[#1b423d] border border-teal-500/30">
@@ -337,7 +337,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                     </tr>
                     <tr>
                       <td className="p-2.5 text-white font-medium">Rechargeable Li-Po & TP4056</td>
-                      <td className="p-2.5 text-slate-400">500mAh Battery + USB-C Charger</td>
+                      <td className="p-2.5 text-slate-400">3.7V 320mAh Battery + USB-C Charger</td>
                       <td className="p-2.5 text-right font-mono text-teal-400 font-bold">₹190</td>
                     </tr>
                     <tr>
@@ -369,7 +369,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                 <div className="p-3.5 rounded-2xl bg-[#1b423d] border border-white/10">
                   <h4 className="text-teal-400 font-bold text-sm mb-1">ABDM / ABHA National Federation</h4>
                   <p className="text-slate-300">
-                    Built upon the Ayushman Bharat Digital Mission (ABDM) guidelines. Profiles map to 14-digit ABHA numbers, ensuring interoperability across AIIMS, state civil hospitals, and rural primary health centers without vendor lock-in.
+                    Data models follow Ayushman Bharat Digital Mission (ABDM) and HL7 FHIR R4 field conventions (pre-sandbox prototype), mapping to 14-digit ABHA formats for future interoperability across clinics without vendor lock-in.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-[#1b423d] border border-white/10">

@@ -1,73 +1,68 @@
 import { NextResponse } from 'next/server';
-import { saveCareLinkDevice, getCareLinkDevices } from '@/lib/mockDatabase';
-import { CareLinkDevice } from '@/lib/types';
+import {
+  authenticateDashboardUser,
+  getAuthLogs,
+  listAllDevicesWithStatus,
+  provisionDeviceCredential,
+} from '@/lib/deviceAuth';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   try {
+    const actor = await authenticateDashboardUser(req);
+    if (!actor) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Authenticated Admin session required to provision devices.' },
+        { status: 401 }
+      );
+    }
+    if (actor.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Forbidden: Only Admin operators can provision CareLink device credentials.' },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
-    const { deviceId, patientId, macAddress, hardwareSecret, firmwareVersion, pairedBy } = body as {
+    const { deviceId, patientId, macAddress, firmwareVersion, pairedBy } = body as {
       deviceId?: string;
       patientId?: string;
       macAddress?: string;
-      hardwareSecret?: string;
       firmwareVersion?: string;
       pairedBy?: string;
     };
 
-    // 1. Validate mandatory fields
-    if (!deviceId || !patientId || !hardwareSecret) {
+    if (!deviceId || !patientId) {
       return NextResponse.json(
-        { error: 'Missing mandatory registration fields: deviceId, patientId, and hardwareSecret are required.' },
+        { error: 'Missing required fields: deviceId and patientId are mandatory.' },
         { status: 400 }
       );
     }
 
-    // 2. Validate hardware secret complexity (must be at least 8 chars)
-    if (hardwareSecret.length < 8) {
+    if (deviceId.trim().length < 4 || !/^[A-Za-z0-9_-]+$/.test(deviceId.trim())) {
       return NextResponse.json(
-        { error: 'Hardware provisioning secret is too short or insecure.' },
-        { status: 401 }
+        { error: 'deviceId must contain alphanumeric characters, dashes, or underscores (e.g. CARELINK-ESP32-001).' },
+        { status: 400 }
       );
     }
 
-    const cleanDeviceId = deviceId.trim().toUpperCase();
-    const cleanPatientId = patientId.trim();
-
-    // 3. Register or update device
-    const registeredDevice: CareLinkDevice = {
-      id: cleanDeviceId,
-      patientId: cleanPatientId,
-      deviceModel: 'CareLink Assist V1 (ESP32-WROOM-32)',
-      macAddress: macAddress || '24:6F:28:B4:9A:12',
-      firmwareVersion: firmwareVersion || 'v2.4.1-swasthya',
-      batteryLevel: 95,
-      isCharging: false,
-      status: 'ONLINE',
-      lastHeartbeat: new Date().toISOString(),
-      registeredAt: new Date().toISOString(),
-      pairedBy: pairedBy || 'Authorized Caregiver / Patient',
-      hardwareSpecs: {
-        mcu: 'Espressif ESP32 dual-core 240MHz',
-        pulseOximeter: 'Maxim MAX30102 High-Sensitivity PPG',
-        motionSensor: 'InvenSense MPU6050 6-Axis IMU (Acc+Gyro)',
-        display: '0.96" SSD1306 OLED (128x64 px I2C)',
-        hasPhysicalSos: true,
-        hasBuzzer: true,
-      },
-    };
-
-    saveCareLinkDevice(registeredDevice);
-
-    // 4. Issue device bearer token (mock token formatted for ESP32 storage)
-    const deviceToken = `cl_token_${cleanDeviceId.toLowerCase()}_${Buffer.from(cleanDeviceId + ':' + Date.now()).toString('base64url').slice(0, 16)}`;
+    const { device, rawToken } = await provisionDeviceCredential({
+      deviceId,
+      patientId,
+      macAddress,
+      firmwareVersion,
+      pairedBy: pairedBy || `${actor.role} (${actor.uid})`,
+      issuedByUid: actor.uid,
+    });
 
     return NextResponse.json({
       success: true,
-      message: 'CareLink device registered successfully.',
-      device: registeredDevice,
-      token: deviceToken,
+      message: 'CareLink device provisioned with unique per-device Bearer secret.',
+      device,
+      token: rawToken,
+      securityNotice:
+        'Copy this raw device token into your ESP32 Wi-Fi/NVS provisioning config now. MediSync stores only an HMAC-SHA256 hash and will never show this raw secret again.',
     });
   } catch (error: unknown) {
     const err = error as { message?: string };
@@ -76,4 +71,21 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(req: Request) {
+  const actor = await authenticateDashboardUser(req);
+  if (!actor) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const allDevices = await listAllDevicesWithStatus();
+  const devices = actor.role === 'ADMIN' ? allDevices : [];
+  const authLogs = actor.role === 'ADMIN' ? getAuthLogs() : [];
+
+  return NextResponse.json({
+    success: true,
+    devices,
+    authLogs,
+  });
 }

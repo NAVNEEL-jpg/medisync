@@ -1,21 +1,25 @@
 import { NextResponse } from 'next/server';
-import { recordEmergencyEvent, getEmergencyEvents, getCareLinkDeviceForPatient } from '@/lib/mockDatabase';
-import { EmergencyEvent } from '@/lib/types';
+import {
+  authenticateDeviceBearer,
+  authenticateDashboardUser,
+  getStore,
+  persistDeviceToBackend,
+  recordDeviceAuthLog,
+  resolveEmergencyMedicalContext,
+} from '@/lib/deviceAuth';
+import { adminDb, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
+import { recordEmergencyEvent } from '@/lib/mockDatabase';
+import { EmergencyEvent, SimulationStatus } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
-// In-memory debouncer map: patientId -> lastSosTimestampMs
-const activeSosDebounceMap = new Map<string, number>();
-
 export async function POST(req: Request) {
   try {
-    const authHeader = req.headers.get('authorization') || '';
     const body = await req.json();
-
     const {
       deviceId,
       patientId,
-      patientName,
+      clientEventId,
       heartRate,
       spO2,
       bloodPressure,
@@ -23,10 +27,11 @@ export async function POST(req: Request) {
       lat,
       lng,
       reason,
+      simulationStatus,
     } = body as {
       deviceId?: string;
       patientId?: string;
-      patientName?: string;
+      clientEventId?: string;
       heartRate?: number;
       spO2?: number;
       bloodPressure?: string;
@@ -34,76 +39,140 @@ export async function POST(req: Request) {
       lat?: number;
       lng?: number;
       reason?: string;
+      simulationStatus?: SimulationStatus;
     };
 
-    // 1. Device Authentication
-    if (!authHeader.startsWith('Bearer ') && !authHeader.startsWith('DeviceKey ') && !body.allowBypassAuth) {
-      return NextResponse.json(
-        { error: 'Unauthorized: Valid CareLink device credentials required for SOS transmission.' },
-        { status: 401 }
-      );
+    const hasBearer = (req.headers.get('authorization') || '').startsWith('Bearer ');
+    let resolvedDeviceId = (deviceId || 'CL-ESP32-9081').trim().toUpperCase();
+    let resolvedPatientId = (patientId || 'MS-IND-89421').trim();
+    let resolvedSimulation: SimulationStatus = simulationStatus || 'LIVE_HARDWARE';
+
+    if (hasBearer) {
+      const authResult = await authenticateDeviceBearer(req, {
+        claimedDeviceId: deviceId,
+        claimedPatientId: patientId,
+        endpoint: '/api/devices/sos',
+        rateLimitMs: 5000,
+      });
+      if (!authResult.ok) {
+        return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+      }
+      resolvedDeviceId = authResult.device.id;
+      resolvedPatientId = authResult.device.patientId;
+      resolvedSimulation = simulationStatus === 'SIMULATED' ? 'SIMULATED' : 'LIVE_HARDWARE';
+    } else {
+      const userActor = await authenticateDashboardUser(req);
+      if (!userActor) {
+        await recordDeviceAuthLog({
+          deviceId: resolvedDeviceId,
+          endpoint: '/api/devices/sos',
+          outcome: 'INVALID_TOKEN',
+          reason: 'Rejected unauthenticated SOS request (no Bearer credential or dashboard session)',
+        });
+        return NextResponse.json(
+          { error: 'Unauthorized: Valid CareLink Bearer token or authenticated portal session required.' },
+          { status: 401 }
+        );
+      }
+      resolvedSimulation = 'SIMULATED';
     }
 
-    const cleanPatientId = patientId || 'MS-IND-89421';
-
-    // 2. Prevent duplicate emergency event flood (60-second debounce)
-    const now = Date.now();
-    const lastSos = activeSosDebounceMap.get(cleanPatientId) || 0;
-    if (now - lastSos < 30000) {
+    const store = getStore();
+    const dedupeKey = clientEventId ? `${resolvedDeviceId}_${clientEventId.trim()}` : null;
+    if (dedupeKey && store.eventKeys.has(dedupeKey)) {
       return NextResponse.json({
         success: true,
-        debounced: true,
-        message: 'Active SOS beacon is already active and broadcasted for this patient. Caregivers are already notified.',
+        deduplicated: true,
+        message: 'SOS event already received and deduplicated.',
       });
     }
-    activeSosDebounceMap.set(cleanPatientId, now);
 
-    // 3. Create Emergency Event Record
+    const context = await resolveEmergencyMedicalContext(resolvedPatientId);
+    const now = new Date().toISOString();
+
     const emergencyEvent: EmergencyEvent = {
       id: `EVT-SOS-${Date.now()}`,
-      patientId: cleanPatientId,
-      patientName: patientName || 'Rajesh Kumar Sharma',
-      deviceId: deviceId || 'CL-ESP32-9081',
+      clientEventId: clientEventId?.trim(),
+      patientId: resolvedPatientId,
+      patientName: context.patientName || 'Registered CareLink Citizen',
+      deviceId: resolvedDeviceId,
       eventType: 'MANUAL_SOS',
       severity: 'CRITICAL',
-      timestamp: new Date().toISOString(),
-      status: 'ACTIVE',
-      vitalsSnapshot: {
-        heartRate: heartRate || 88,
-        spO2: spO2 || 97,
-        bloodPressure: bloodPressure || '134/86 mmHg',
+      timestamp: now,
+      status: 'ALERT_SENT',
+      simulationStatus: resolvedSimulation,
+      vitalsSnapshot:
+        heartRate || spO2
+          ? {
+              heartRate: heartRate ? Math.round(Number(heartRate)) : undefined,
+              spO2: spO2 ? Math.round(Number(spO2)) : undefined,
+              bloodPressure,
+            }
+          : undefined,
+      medicalContextSnapshot: {
+        bloodGroup: context.bloodGroup,
+        allergies: context.allergies,
+        conditions: context.conditions,
+        implants: context.implants,
+        primaryContact: context.primaryContact,
       },
       location: {
-        label: locationLabel || 'Sector 15, Jaipur, Rajasthan',
-        lat: lat || 26.9124,
-        lng: lng || 75.7873,
+        label: locationLabel || 'Registered Patient Residence Node',
+        lat,
+        lng,
       },
       notifiedContacts: [
         {
-          name: 'Ananya Sharma (Caregiver / Daughter)',
-          phone: '+91 98765 11223',
+          name: context.primaryContact || 'Primary Caregiver',
+          phone: 'Masked in dashboard feed',
           role: 'PRIMARY_CAREGIVER',
           delivered: true,
+          channelStatus: resolvedSimulation === 'SIMULATED' ? 'QUEUED_SIMULATED' : 'IN_APP_LOGGED',
         },
         {
-          name: '108 Emergency Ambulance Network',
-          phone: '108',
-          role: 'PARAMEDIC_DISPATCH',
-          delivered: true,
+          name: 'Emergency 112 / 108 CAD Bridge',
+          phone: 'Manual call trigger (no automated external dispatch API)',
+          role: 'PARAMEDIC_MANUAL_DIAL',
+          delivered: false,
+          channelStatus: 'PROVIDER_NOT_CONFIGURED',
         },
       ],
-      notes: reason || 'Physical tactile SOS button pressed on CareLink Assist wearable.',
+      stateHistory: [
+        { status: 'DETECTED', timestamp: now, actor: resolvedDeviceId, note: 'Physical/portal SOS activated' },
+        { status: 'CONFIRMED', timestamp: now, actor: resolvedDeviceId, note: 'Manual SOS skips fall countdown' },
+        { status: 'ALERT_SENT', timestamp: now, actor: 'MediSync Notification Policy', note: `Dashboard alert dispatched (${resolvedSimulation})` },
+      ],
+      notes: reason || 'Manual SOS emergency trigger activated.',
     };
 
+    store.events.unshift(emergencyEvent);
+    if (dedupeKey) store.eventKeys.add(dedupeKey);
+
+    const device = store.devices.get(resolvedDeviceId);
+    if (device) {
+      device.lastSeen = now;
+      device.connectionStatus = 'ONLINE';
+      device.status = 'EMERGENCY_SOS';
+      await persistDeviceToBackend(device);
+    }
+
     recordEmergencyEvent(emergencyEvent);
+
+    if (isFirebaseAdminConfigured && adminDb) {
+      try {
+        await adminDb.collection('emergencyEvents').doc(emergencyEvent.id).set(emergencyEvent);
+      } catch (err) {
+        console.warn('[MediSync] Failed saving SOS event to Firestore:', err);
+      }
+    }
 
     return NextResponse.json({
       success: true,
       eventId: emergencyEvent.id,
       timestamp: emergencyEvent.timestamp,
       status: emergencyEvent.status,
-      notifiedCount: emergencyEvent.notifiedContacts.length,
-      message: 'Emergency SOS beacon successfully authenticated, logged, and dispatched to authorized contacts.',
+      simulationStatus: emergencyEvent.simulationStatus,
+      message: 'Emergency SOS authenticated and posted to caregiver & clinician dashboards.',
     });
   } catch (error: unknown) {
     const err = error as { message?: string };

@@ -8,6 +8,8 @@ import { ClientDashboard } from '@/components/ClientDashboard';
 import { HospitalDashboard } from '@/components/HospitalDashboard';
 import { CaregiverDashboard } from '@/components/CaregiverDashboard';
 import { AssistanceCampKiosk } from '@/components/AssistanceCampKiosk';
+import { AdminDeviceManager } from '@/components/AdminDeviceManager';
+import { HardwarePodView } from '@/components/three/HardwarePodView';
 import { AssistiveModeBar } from '@/components/AssistiveModeBar';
 import { INITIAL_PATIENTS } from '@/lib/mockDatabase';
 import { PatientProfile } from '@/lib/types';
@@ -171,6 +173,7 @@ export default function Home() {
   const isHospitalRole = user.role === 'DOCTOR';
   const isCampWorkerRole = user.role === 'CAMP_WORKER';
   const isCaregiverRole = user.role === 'CAREGIVER';
+  const isAdminRole = user.role === 'ADMIN';
   const isPatientRole = user.role === 'PATIENT';
 
   return (
@@ -187,7 +190,7 @@ export default function Home() {
             </span>
             <span className="hidden sm:inline text-[#9ad0c6]/50">·</span>
             <span className="hidden sm:inline font-mono text-[12px] text-[#9ad0c6]">
-              FHIR R4 / ABDM Swasthya Node
+              HL7 FHIR R4 / ABDM Schema-Aligned
             </span>
           </div>
 
@@ -217,9 +220,12 @@ export default function Home() {
               subtitle="Assistive Healthcare Vault"
               subtitleClass="hidden sm:block text-[11px] text-[#536b60] font-medium"
             />
-            <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold bg-[#e5f1ec] text-[#164e3e] border border-[#b5d9ca]">
+            <span
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold bg-[#e5f1ec] text-[#164e3e] border border-[#b5d9ca]"
+              title="Data structures aligned with ABDM & HL7 FHIR R4 (Pre-Sandbox Demo)"
+            >
               <ShieldCheck className="w-4 h-4 text-[#366f68]" />
-              ABDM Verified
+              ABDM Schema-Aligned
             </span>
           </div>
 
@@ -231,6 +237,8 @@ export default function Home() {
                   <Building2 className="w-3.5 h-3.5 text-[#df6657]" />
                 ) : isCaregiverRole ? (
                   <HeartHandshake className="w-3.5 h-3.5 text-[#366f68]" />
+                ) : isAdminRole ? (
+                  <Cpu className="w-3.5 h-3.5 text-[#17383a]" />
                 ) : (
                   <User className="w-3.5 h-3.5 text-[#366f68]" />
                 )}
@@ -292,6 +300,15 @@ export default function Home() {
             >
               ASHA Kiosk
             </button>
+            <button
+              onClick={() => quickLoginAs('ADMIN')}
+              className={`flex-1 lg:flex-initial px-2.5 sm:px-3 py-1 rounded-full font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                isAdminRole ? 'bg-[#17383a] text-[#f2eee4]' : 'text-[#536b60] hover:text-[#17383a]'
+              }`}
+              title="Switch to Admin Device Management"
+            >
+              Admin
+            </button>
           </div>
         </div>
       </header>
@@ -304,7 +321,19 @@ export default function Home() {
         )}
 
         {/* Dynamic Role-Based Views */}
-        {isCaregiverRole ? (
+        {isAdminRole ? (
+          <AdminDeviceManager
+            hardwarePreview={
+              <HardwarePodView
+                deviceId="CARELINK-ESP32-001"
+                status="ONLINE"
+                batteryLevel={88}
+                isSimulated={false}
+                className="h-full min-h-[260px]"
+              />
+            }
+          />
+        ) : isCaregiverRole ? (
           <CaregiverDashboard />
         ) : isCampWorkerRole ? (
           <AssistanceCampKiosk onPatientEnrolled={(p) => handleUpdatePatient(p)} />
@@ -323,10 +352,10 @@ export default function Home() {
         <div className="max-w-[1320px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] font-body text-[#536b60]">
           <span className="flex items-center gap-2 font-medium text-[#17383a]">
             <Heart className="w-4 h-4 text-[#df6657]" />
-            © 2026 MediSync CareLink · Accessible Healthcare &amp; Assistive Tech
+            © 2026 MediSync CareLink · Navneel Dutta (EEE, IEM) &amp; Saptarshi Adhikari (AIML, MSIT)
           </span>
           <span className="font-mono text-[12px] text-[#536b60]">
-            ABDM Node · HL7 FHIR v4.3 Compliant
+            HL7 FHIR R4 / ABDM Schema-Aligned · Demo Simulation Notice Applied
           </span>
         </div>
       </footer>

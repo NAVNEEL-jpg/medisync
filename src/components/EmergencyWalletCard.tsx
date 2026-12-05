@@ -86,101 +86,132 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
             </div>
           </div>
 
-          {/* PHYSICAL CARD VISUAL */}
-          {cardSide === 'FRONT' ? (
-            <div className="bg-[#0f172a] text-white rounded-3xl p-6 shadow-2xl border-2 border-slate-700 min-h-[360px] flex flex-col justify-between relative overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 shadow-sm">
-                    <img src="/medisync-logo.jpg" alt="MediSync" className="w-full h-full object-cover" />
+          {/* PHYSICAL CARD VISUAL (GPU CSS 3D Flip Container) */}
+          <div className="perspective-1000 w-full">
+            <div
+              className={`relative w-full min-h-[360px] preserve-3d transition-transform duration-500 ${
+                cardSide === 'BACK' ? 'rotate-y-180' : ''
+              }`}
+            >
+              {/* FRONT PROFILE */}
+              <div className="backface-hidden bg-[#0f172a] text-white rounded-3xl p-6 shadow-2xl border-2 border-slate-700 min-h-[360px] flex flex-col justify-between relative overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 shadow-sm">
+                      <img src="/medisync-logo.jpg" alt="MediSync" className="w-full h-full object-cover" />
+                    </div>
+                    <div>
+                      <span className="font-black text-sm tracking-tight text-white block leading-none">
+                        MediSync Trauma Card
+                      </span>
+                      <span className="text-[9px] uppercase font-bold text-[#9ad0c6]">
+                        REVOCABLE EMERGENCY PASS • ZERO-BATTERY BACKUP
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="font-black text-sm tracking-tight text-white block leading-none">
-                      MediSync Trauma Card
+
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-[#102e31] text-[#9ad0c6] border border-white/15">
+                      NFC READY
                     </span>
-                    <span className="text-[9px] uppercase font-bold text-[#9ad0c6]">
-                      GLOBAL CLINICAL REGISTRY • T-1 EMT READY
+                    <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-red-950 text-red-300 border border-red-800">
+                      {patient?.organDonor ? 'DONOR YES' : 'TRIAGE ID'}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-[#102e31] text-[#9ad0c6] border border-white/15">
-                    NFC ARMORED
+                {/* Card Body */}
+                <div className="my-4 flex items-center justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-xl text-slate-300">
+                      {(patient?.fullName || 'Rajesh Sharma')
+                        .split(' ')
+                        .map((w) => w[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+
+                    <div>
+                      <span className="text-[9px] uppercase font-bold text-slate-400">PATIENT NAME</span>
+                      <h4 className="text-xl font-black text-white font-sans">
+                        {patient?.fullName || 'Rajesh Sharma'}
+                      </h4>
+                      <p className="text-[10px] text-slate-400">
+                        DOB: {patient?.dob || '1958-04-12'} · Blood: {patient?.bloodGroup || 'B+'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <span className="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px]">
+                        BLOOD: {patient?.bloodGroup || 'B+'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-800 font-bold text-[10px]">
+                        {patient?.allergies?.[0]?.allergen || 'CHECK LIVE VAULT FOR ALLERGIES'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-white rounded-2xl text-slate-900 flex flex-col items-center shadow-lg border-2 border-sky-400 shrink-0">
+                    <QRCodeSVG
+                      value={`https://medisync-signal4.vercel.app/emergency/${(patient?.id || 'MS-IND-89421').replace('#', '')}?token=CL-REV-${(patient?.id || 'MS-IND-89421').replace('#', '')}-SECURE`}
+                      size={96}
+                      level="M"
+                      marginSize={1}
+                    />
+                    <span className="text-[8px] font-black uppercase mt-1 tracking-tighter">
+                      TOKEN LOOKUP ONLY
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+                  <span>{patient?.id || 'MS-IND-89421'}</span>
+                  <span>
+                    PRIMARY ICE: {patient?.emergencyContacts?.[0]?.phone || '+91 98765 43210'}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-red-950 text-red-300 border border-red-800">
-                    DONOR YES
-                  </span>
+                  <span className="text-emerald-400 font-bold">FHIR SCHEMA</span>
                 </div>
               </div>
 
-              {/* Card Body */}
-              <div className="my-4 flex items-center justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-xl text-slate-300">
-                    MV
+              {/* BACK MATRIX */}
+              <div className="backface-hidden rotate-y-180 absolute inset-0 bg-white rounded-3xl p-6 shadow-2xl border-2 border-slate-300 min-h-[360px] flex flex-col justify-between text-xs text-slate-800">
+                <div>
+                  <div className="flex items-center justify-between border-b pb-2">
+                    <span className="font-black text-xs uppercase tracking-wider text-slate-900">
+                      Comprehensive Clinical Directives
+                    </span>
+                    <span className="text-[10px] font-bold text-[#17383a] bg-[#eaf1e9] px-2 py-0.5 rounded">
+                      ABDM Schema-Aligned
+                    </span>
                   </div>
 
-                  <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-400">PATIENT NAME</span>
-                    <h4 className="text-xl font-black text-white font-sans">Marcus S. Vance</h4>
-                    <p className="text-[10px] text-slate-400">DOB: 14-OCT-1988 (35y)</p>
-                  </div>
-
-                  <div className="flex gap-1.5 pt-1">
-                    <span className="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px]">
-                      BLOOD: O-NEG
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-800 font-bold text-[10px]">
-                      PENICILLIN - SEVERE PEANUT
-                    </span>
+                  <div className="mt-3 space-y-2.5">
+                    <p>
+                      <strong>Diagnosed:</strong>{' '}
+                      {patient?.existingConditions?.join(', ') || 'Type 2 Diabetes, Hypertension'}
+                    </p>
+                    <p>
+                      <strong>Implants / Surgeries:</strong>{' '}
+                      {patient?.surgeriesAndImplants && patient.surgeriesAndImplants.length > 0
+                        ? patient.surgeriesAndImplants.join(', ')
+                        : 'None reported on file'}
+                    </p>
+                    <p>
+                      <strong>Emergency Meds:</strong>{' '}
+                      {patient?.prescriptions?.map((p) => p.medicationName).join(', ') ||
+                        'Refer to authenticated triage view'}
+                    </p>
                   </div>
                 </div>
 
-                <div className="p-2.5 bg-white rounded-2xl text-slate-900 flex flex-col items-center shadow-lg border-2 border-sky-400 shrink-0">
-                  <QRCodeSVG
-                    value={`https://medisync.vercel.app/emergency/${(patient?.id || 'MED-8849-0091-TX').replace('#', '')}`}
-                    size={96}
-                    level="M"
-                    marginSize={1}
-                  />
-                  <span className="text-[8px] font-black uppercase mt-1 tracking-tighter">
-                    EMT SCAN DIRECT
-                  </span>
+                <div className="pt-2 border-t text-[10px] text-slate-500 flex justify-between">
+                  <span>EMT Directive: Scan QR token or dial local emergency 108 / 112 manually</span>
+                  <span>Revocable ID Card</span>
                 </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
-                <span>MED-8849-0091-TX</span>
-                <span>PRIMARY ICE: +1 (555) 942-3810 (Elena - Wife)</span>
-                <span className="text-emerald-400 font-bold">ACTIVE NODE 04</span>
               </div>
             </div>
-          ) : (
-            <div className="bg-white rounded-3xl p-6 shadow-2xl border-2 border-slate-300 min-h-[360px] flex flex-col justify-between text-xs text-slate-800">
-              <div>
-                <div className="flex items-center justify-between border-b pb-2">
-                  <span className="font-black text-xs uppercase tracking-wider text-slate-900">
-                    Comprehensive Clinical Matrix
-                  </span>
-                  <span className="text-[10px] font-bold text-[#17383a] bg-sky-50 px-2 py-0.5 rounded">
-                    NEMID Certified
-                  </span>
-                </div>
-
-                <div className="mt-3 space-y-2.5">
-                  <p><strong>Diagnosed:</strong> Type 1 Diabetes Mellitus, Essential Hypertension, Asthma</p>
-                  <p><strong>Implants:</strong> Cardiac Pacemaker Dual Chamber (MRI Conditional Only)</p>
-                  <p><strong>Emergency Meds:</strong> Insulin Glargine, Lisinopril, Ventolin Inhaler</p>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t text-[10px] text-slate-500 flex justify-between">
-                <span>EMT Directive: In event of unresponsive trauma, dial 112 / 911</span>
-                <span>ISO 7810 ID-1 Standard</span>
-              </div>
-            </div>
-          )}
+          </div>
 
           {/* Dynamic Sync Active Notice */}
           <div className="p-3 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] text-xs text-slate-600 flex items-center justify-between">

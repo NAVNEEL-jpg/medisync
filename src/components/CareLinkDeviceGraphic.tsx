@@ -52,9 +52,9 @@ const CALLOUTS = [
   },
   {
     id: 'battery',
-    title: '7-Day Battery + Passive QR',
-    desc: 'Low-power ESP32-S3 sleep mode lasts all week, and the anodized backplate carries an unpowered ABDM QR tag.',
-    spec: 'USB-C LiPo + Laser QR',
+    title: '3.7V 320mAh Li-Po + Passive QR',
+    desc: 'Low-power ESP32-WROOM-32D deep-sleep mode extends standby while an unpowered revocable QR tag provides zero-battery emergency backup.',
+    spec: '3.7V 320mAh USB-C + Laser QR',
   },
 ];
 
@@ -185,7 +185,7 @@ export function CareLinkDeviceGraphic({
                 <span className="text-[12px] font-bold tracking-wider uppercase">SOS</span>
               </button>
               <span className="mt-2 text-[11px] text-[#b4ccc8] font-medium">
-                {interactive ? 'Tap SOS button or switch modes below' : 'ESP32-S3 CareLink Pendant'}
+                {interactive ? 'Tap SOS button or switch modes below' : 'ESP32-WROOM-32D CareLink Pendant'}
               </span>
             </div>
 

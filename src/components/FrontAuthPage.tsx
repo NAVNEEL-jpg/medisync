@@ -250,7 +250,7 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
           <div className="space-y-4 pt-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[12px] font-semibold text-[#9ad0c6]">
               <span className="w-2 h-2 rounded-full bg-[#df6657]" />
-              <span>ABDM &amp; HL7 FHIR Compliant Network</span>
+              <span>HL7 FHIR R4 / ABDM Schema-Aligned Vault</span>
             </div>
 
             <h1 className="font-serif font-normal text-[44px] xl:text-[50px] leading-[1.0] tracking-[-0.02em] text-[#f2eee4]">
@@ -274,7 +274,7 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
                 <p className="text-[14px] font-bold text-[#f2eee4] tnum">
                   &lt; 8.4s Average EMT Scan
                 </p>
-                <p className="text-[12px] text-[#9ad0c6]">Aadhaar &amp; ABDM Verified</p>
+                <p className="text-[12px] text-[#9ad0c6]">Aadhaar Format &amp; ABDM Schema-Aligned</p>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-[#df6657] text-white text-[11px] font-bold">
                 24/7 Ready
@@ -712,7 +712,7 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
           </div>
 
           <p className="text-center text-[12px] text-[#536b60]">
-            © 2026 MediSync · National Emergency Medical Information Database · ABDM Compliant
+            © 2026 MediSync CareLink · Navneel Dutta &amp; Saptarshi Adhikari · HL7 FHIR R4 / ABDM Schema-Aligned
           </p>
         </div>
       </main>

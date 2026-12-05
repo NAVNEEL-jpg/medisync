@@ -742,3 +742,29 @@ html.font-scale-xl button {
   min-height: 48px;
   min-width: 48px;
 }
+
+/* ==========================================================================
+   GPU CSS 3D PERSPECTIVE UTILITIES (Spatial Flip Cards & Reduced Motion)
+   ========================================================================== */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preserve-3d {
+    transition-duration: 0.01ms !important;
+  }
+}

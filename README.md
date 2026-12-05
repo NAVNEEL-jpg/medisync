@@ -10,12 +10,12 @@
   [![React 19](https://img.shields.io/badge/React-19.2.8-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
   [![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini%203-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
   [![Firebase](https://img.shields.io/badge/Firebase-Firestore%20%26%20Auth-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/)
-  [![ESP32 IoT](https://img.shields.io/badge/Hardware-ESP32%20%7C%20MAX30102%20%7C%20MPU6050-E7352C?style=for-the-badge)](firmware/esp32_carelink_main.ino)
-  [![ABDM & HL7 FHIR](https://img.shields.io/badge/Standards-ABDM%20%7C%20HL7%20FHIR%20v4.3-10B981?style=for-the-badge)](https://abdm.gov.in/)
+  [![ESP32 IoT](https://img.shields.io/badge/Hardware-ESP32--WROOM--32D%20%7C%20MAX30102%20%7C%20MPU6050-E7352C?style=for-the-badge)](firmware/esp32_carelink_main.ino)
+  [![ABDM & HL7 FHIR](https://img.shields.io/badge/Schema-HL7%20FHIR%20R4%20%7C%20ABDM%20Aligned-10B981?style=for-the-badge)](https://abdm.gov.in/)
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
   <p align="center">
-    <b>An end-to-end assistive healthcare ecosystem uniting an affordable sub-₹1,800 ESP32 wearable device, an accessible ABDM-aligned digital health vault, and a consent-governed care network for elderly citizens, family caregivers, and rural frontline workers.</b>
+    <b>An assistive healthcare & IoT ecosystem uniting an ESP32-WROOM-32D direct-Wi-Fi wearable pendant (3.7V 320mAh Li-Po + CAD 3D showcase), an ABDM/FHIR schema-aligned health vault, CSPRNG per-device authentication, and a 5-workspace care network.</b>
   </p>
 
   <p align="center">
@@ -44,13 +44,21 @@
 | **Ananya Sharma** *(Family Caregiver)* | `ananya.sharma@carelink.in` | `CAREGIVER` | Scoped Patient Consent, Real-Time Telemetry Feeds, Suspected Fall Alerts, Medication Adherence, Emergency Dial Ring |
 | **Dr. Vivek Mehra** *(Trauma ER Lead)* | `dr.mehra@sms.hospital.in` | `DOCTOR` | Emergency Triage Break-Glass, IoT Live Telemetry Graphs, Suspected Fall Timeline, Source-Attributed AI Summaries |
 | **Sunita Sharma** *(ASHA Camp Facilitator)* | `asha.sunita@health.rajasthan.gov.in` | `CAMP_WORKER` | Offline-First Outreach Kiosk, IndexedDB Sync Queue, Local Laminated QR Card Generation |
+| **Vikram Nair** *(IoT Fleet Security Admin)* | `admin@medisync-carelink.org` | `ADMIN` | Provision CSPRNG Bearer tokens, rotate/revoke devices, inspect 401/403 auth logs, dispatch `BUZZ_LOCATE` commands |
 
-### 🚀 10-Second Quick Start for Judges
-1. Open the application locally (`npm run dev` at `http://localhost:3000`).
-2. Explore the **Public Showcase Landing Page** to inspect the 3D-styled CareLink device visual, problem statement, and social impact.
-3. Click the top banner button **"Open Evaluation Dossier"** for a complete breakdown of the 8 Design for Bharat evaluation criteria.
-4. Use the role switcher in the header to effortlessly transition between **Patient**, **Caregiver**, **Doctor**, and **ASHA Kiosk** views.
-5. In the Patient View, click **"Assistive Mode"** to experience the WCAG AAA High-Contrast theme, font scaling, and trilingual Hindi/Bengali audio synthesis.
+> [!NOTE]
+> **Truthful Simulation & Certification Boundary:** Demo workspaces clearly distinguish seeded simulated readings (`Simulated Twin`) from real `LIVE_HARDWARE` telemetry. Data structures align with HL7 FHIR R4 and ABDM conventions as a pre-sandbox prototype; live SMS/112 telephony and government ABDM/Aadhaar production APIs are not active without external carrier/sandbox credentials.
+
+### Architecture Highlights (v2.0 Integrated)
+1. **Direct ESP32 Wi-Fi First:** Each physical unit (`ESP32-WROOM-32D` + `MAX30102` + `MPU6050` + `0.96" OLED` + tactile `SOS` + `85dB Piezo` + `3.7V 320mAh Li-Po`) authenticates directly over HTTPS using a per-device Bearer token provisioned once in **Admin Device Management** (`clk_...`) and stored hashed (`HMAC-SHA256`) in Firestore.
+2. **Two-Way Sync & Offline Idempotency:** Firmware supports a separated **10-second Potential Fall countdown** (`DETECTED -> VERIFYING -> CONFIRMED`) distinct from instant `MANUAL_SOS`, queues telemetry/events offline, deduplicates retries via `clientEventId`, reports heartbeats (`/api/devices/heartbeat`), polls zero-PHI thresholds (`/api/devices/config`), and acknowledges remote locate pings (`/api/devices/commands`).
+3. **Single-Context 3D CAD Explorer (`@react-three/fiber` v9 + `drei` `<View>`):** Saptarshi Adhikari's CareLink 3D pendant runs on 1 persistent WebGL `<Canvas>` context across Hero, Wearable Lanyard, Interactive Hotspots, and Logged-In Hardware Twins—while **lazy-loading the 10 heavy internal CAD `.glb` models (~22 MB)** only when a user opens Exploded Parts mode.
+
+### 🚀 10-Second Quick Start
+1. Open the app locally (`npm run dev` at `http://localhost:3000`).
+2. Explore the interactive **Hero 3D Pendant** (`Standby / SOS / Fall`) and scroll to **Explore CareLink Inside & Out** (`Wearable Lanyard`, `Inspect Exterior`, or on-demand `Exploded Parts`).
+3. Use the role switcher to test **Patient**, **Caregiver**, **Doctor**, **ASHA Kiosk**, and **Admin** (`AdminDeviceManager`).
+4. In Patient View, enable **Assistive Mode** for WCAG AAA high contrast, scalable typography, trilingual (`En / Hi / Bn`) TTS, and revocable QR tokens.
 
 ---
 
@@ -391,47 +399,34 @@ medisync/
 │   │   ├── bug_report.md
 │   │   └── feature_request.md
 │   └── PULL_REQUEST_TEMPLATE.md
-├── public/                        # Static assets & brand media
-│   ├── emergency_wallet_card_ad.jpg  # Physical Smart Card promotional banner
-│   ├── hero_medical_bg.jpg           # Clinical hero background imagery
-│   ├── login-hero.jpg                # Authentication showcase artwork
-│   ├── medisync-logo.jpg             # High-resolution brand logo
-│   └── favicon.ico
+├── firmware/
+│   ├── carelink_provisioning.example.h  # Per-device Wi-Fi & Bearer token header template (raw secret git-ignored)
+│   └── esp32_carelink_main.ino          # Direct HTTPS firmware (fall countdown, offline queue, commands)
+├── public/
+│   └── models/                          # CareLink 3D GLBs & binary scan (10 exploded CAD models lazy-loaded on demand)
 ├── src/
-│   ├── app/                       # Next.js 16 App Router
-│   │   ├── api/                   # Serverless Backend API Routes
-│   │   │   ├── gemini/            # Google Gemini AI routes (analyze, chat, interactions)
-│   │   │   ├── news/              # Real-time medical news API
-│   │   │   └── patients/          # Patient lookup & record update endpoints
-│   │   ├── globals.css            # Medical design tokens, animations & utility classes
-│   │   ├── layout.tsx             # Root layout with fonts (Playfair, Outfit, DM Sans)
-│   │   └── page.tsx               # Dynamic role-based root router
-│   ├── components/                # Modular React 19 UI Components
-│   │   ├── ui/                    # Reusable atom components (Card, Button, Badge, TabBar)
-│   │   ├── AiHealthBot.tsx        # Floating Google Gemini 24/7 Health Assistant
-│   │   ├── AssistanceCampKiosk.tsx# Rural health camp field registration interface
-│   │   ├── ClientDashboard.tsx    # Citizen Health Vault (5 sub-pages)
-│   │   ├── EmergencyLookup.tsx    # Paramedic high-speed patient lookup
-│   │   ├── EmergencyPatientView.tsx# Triage HUD view for first responders
-│   │   ├── EmergencyWalletCard.tsx# Printable & interactive emergency card
-│   │   ├── FrontAuthPage.tsx      # Landing page, role switch & 1-click demo entry
-│   │   ├── GlobalMedicalNews.tsx  # Live medical news & outbreak radar
-│   │   ├── HospitalDashboard.tsx  # Doctor & Trauma Center terminal (5 sub-pages + Enrolled Directory)
-│   │   ├── HospitalEnrollPatientModal.tsx # Multi-step manual admission, document upload & unique ID generator
-│   │   ├── HospitalQrScannerModal.tsx # Validated hospital QR/barcode scanner with strict security gate
-│   │   ├── LiveNewsMarquee.tsx    # Breaking emergency health alert ticker
-│   │   ├── MediSyncLogo.tsx       # Vectorized brand identity component
-│   │   ├── PatientQRCode.tsx      # High-density patient emergency QR renderer
-│   │   └── PatientQrPreviewModal.tsx # Patient unique ID & printable QR badge modal
-│   ├── context/
-│   │   └── AuthContext.tsx        # Multi-role authentication & demo credentials context
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── devices/                 # register, credentials/{rotate,revoke}, telemetry, events, sos, heartbeat, config, commands, status
+│   │   │   ├── events/[eventId]/        # Event lifecycle acknowledgment
+│   │   │   ├── qr/                      # Revocable CSPRNG QR token issuance & verification
+│   │   │   ├── gemini/                  # Google Gemini assistive clinical endpoints
+│   │   │   ├── news/live/               # Outbreak ticker (graceful without optional NEWS_API_KEY)
+│   │   │   └── patients/                # Vitals, events, lookup & profile updates
+│   │   └── emergency/[id]/              # Read-only emergency lookup w/ server revocation gate
+│   ├── components/
+│   │   ├── three/                       # CareLinkThreeProvider, CareLinkCanvasInner, HeroPendantView, PendantExplorer3D, HardwarePodView
+│   │   ├── AdminDeviceManager.tsx       # Section 30 Admin fleet provisioning, secret rotation/revocation & auth logs
+│   │   ├── CaregiverDashboard.tsx       # Caregiver Command Desk + shared 3D pod twin
+│   │   ├── ClientDashboard.tsx          # Citizen Health Vault
+│   │   ├── DeviceManagement.tsx         # Paired hardware inspector + simulation controls
+│   │   ├── EmergencyWalletCard.tsx      # GPU CSS 3D spatial flip card + revocable token QR
+│   │   ├── HospitalDashboard.tsx        # Doctor & Trauma Center ER Terminal
+│   │   └── PatientQRCode.tsx            # Server-backed revocable QR badge
 │   └── lib/
-│       ├── firebase.ts            # Firebase client initialization
-│       ├── firestoreService.ts    # Database abstraction layer
-│       ├── gemini.ts              # Gemini multi-model fallback & prompt pipelines
-│       ├── mockDatabase.ts        # Comprehensive clinical seed profiles
-│       ├── newsData.ts            # Clinical dispatches & outbreak metrics
-│       └── types.ts               # Core TypeScript interfaces (HL7 FHIR compliant)
+│       ├── deviceAuth.ts                # CSPRNG token issuance, HMAC-SHA256 hashing, Bearer & RBAC guards
+│       ├── firebaseAdmin.ts             # Modular Firebase Admin SDK w/ env warning fallback
+│       └── types.ts                     # HL7 FHIR R4 & Section 30 IoT types
 ├── ARCHITECTURE.md                # In-depth architectural & technical specification
 ├── CONTRIBUTING.md                # Open source contribution guidelines
 ├── LICENSE                        # MIT License
@@ -463,19 +458,10 @@ Healthcare applications demand uncompromising standards of privacy and security:
 
 ---
 
-## 👥 The MediSync Team & Hackathon Submission
+## 👥 Creators & Attribution
 
-* **Team Name**: **Signal4**
-* **Track**: Web Development (HEALTHCARE)
-* **Project**: MediSync — Unified Emergency Health Vault & Instant Trauma Relay
-* **Live Deployment**: [https://medisync-signal4.vercel.app](https://medisync-signal4.vercel.app)
-* **Repository**: [https://github.com/NAVNEEL-jpg/medisync](https://github.com/NAVNEEL-jpg/medisync)
-* **License**: [MIT](LICENSE)
-
-### Team Members
-1. **Debanjan Sen** *(Team Leader)*
-2. **Navneel Dutta**
-3. **Swastik Mitra**
-4. **Rohan Kundu**
-
-*Created with ❤️ by Team Signal4 for the Hackathon to save lives in the Golden Hour.*
+- **Navneel Dutta** *(EEE, IEM, 2nd Year)* — MediSync Digital Health Vault, Backend APIs, Section 30 Security Architecture & Multi-Persona Clinical Portal
+- **Saptarshi Adhikari** *(AIML, MSIT, 2nd Year)* — CareLink 3D Hardware CAD Visualization (`public/models/`), Pendant Stages, & Embedded Concept
+- **Live Deployment:** [https://medisync-signal4.vercel.app](https://medisync-signal4.vercel.app)
+- **Repository:** [https://github.com/NAVNEEL-jpg/medisync](https://github.com/NAVNEEL-jpg/medisync)
+- **License:** [MIT](LICENSE)

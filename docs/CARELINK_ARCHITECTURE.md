@@ -101,16 +101,17 @@ Unlike fragmented health apps or expensive imported wearables, CareLink integrat
 | **Optical Biosensing** | Maxim MAX30102 | Dual Red (660nm) and Infrared (880nm) optical LEDs with photodetectors for photoplethysmography (PPG) pulse rate and SpO2 estimation. |
 | **Motion Tracking** | InvenSense MPU6050 | 3-axis accelerometer and 3-axis gyroscope. Algorithm monitors total vector acceleration $a = \sqrt{a_x^2 + a_y^2 + a_z^2}$. |
 | **User Interface** | 0.96" SSD1306 OLED | 128x64 monochrome I2C display. Legible in direct sunlight with low power draw (<15mA). Displays vitals without smartphone dependence. |
-| **Emergency Trigger** | Tactile Switch | Hardware-interrupt connected to GPIO 14 with internal pull-up. Always active even during sleep loops. |
-| **Auditory Alert** | 85dB Piezo Siren | Driven by PWM on GPIO 15 at 2.4kHz to alert nearby family members or neighbors. |
-| **Power Management** | 3.7V 500mAh Li-Po + TP4056 | Recharged via standard USB-C cable; battery voltage monitored via ADC pin 34. |
+| **Emergency Trigger** | Tactile Switch | Connected to GPIO 25 (`INPUT_PULLUP`) for manual SOS hold or canceling false fall countdowns. |
+| **Auditory Alert** | 85dB Piezo Siren | Driven by non-blocking GPIO 26 PWM tone sequences (`BUZZ_LOCATE` & SOS). |
+| **Power Management** | 3.7V 320mAh Li-Po + USB-C | Sized strictly to enclosure CAD geometry; battery voltage monitored via ADC pin 34. |
 
 ---
 
 ## 5. Technology Stack Summary
 
 - **Frontend:** Next.js 16.3.5 (App Router), React 19.2.8, TypeScript 5, Tailwind CSS v4.
-- **Backend:** Next.js Route Handlers (`/api/devices/*`, `/api/gemini/*`, `/api/patients/*`).
-- **Database & Auth:** Firebase Web SDK v12.19.0 (Auth, Firestore) with in-memory & `localStorage` fallback layer.
-- **Artificial Intelligence:** Google Gemini API via `@google/genai` (v2.23.0) with fallback chain (`gemini-3.7-flash`, `gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-3.5-flash`).
-- **Firmware:** Arduino C++ for ESP32.
+- **Interactive 3D:** Three.js + React Three Fiber v9 + Drei (`<View>` single WebGL context w/ on-demand CAD `.glb` streaming).
+- **Backend & Security:** Next.js Node Route Handlers (`firebase-admin` v14 + CSPRNG Bearer token auth + HMAC-SHA256 keystore).
+- **Database & Auth:** Firebase Web SDK (Client Auth, Firestore) with RBAC + hardened `firestore.rules`.
+- **Artificial Intelligence:** Google Gemini API via `@google/genai` with clinical scope guardrails.
+- **Firmware:** Arduino C++ for ESP32 (`firmware/esp32_carelink_main.ino`).
