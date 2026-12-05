@@ -286,7 +286,10 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
 
       {/* One-Time Raw Secret Panel */}
       {oneTimeSecret && (
-        <div className="rounded-[20px] p-5 bg-[#102e31] text-[#f2eee4] border-2 border-[#72aaa0] space-y-3">
+        <div
+          data-demo-target="adm-secret-panel"
+          className="rounded-[20px] p-5 bg-[#102e31] text-[#f2eee4] border-2 border-[#72aaa0] space-y-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[#9ad0c6] text-[12px] font-bold uppercase tracking-wider">
               <KeyRound className="w-4 h-4" />
@@ -390,7 +393,11 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
             </div>
 
             <div className="sm:col-span-2 pt-1">
-              <button type="submit" className="ms-btn-primary min-h-[44px]">
+              <button
+                type="submit"
+                data-demo-target="adm-submit-btn"
+                className="ms-btn-primary min-h-[44px]"
+              >
                 <KeyRound className="w-4 h-4" />
                 <span>Register Device &amp; Generate Unique Token</span>
               </button>
@@ -406,7 +413,10 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
       </div>
 
       {/* Provisioned Devices Table */}
-      <div className="rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] space-y-4">
+      <div
+        data-demo-target="adm-registry-list"
+        className="rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] space-y-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-[26px] text-[#17383a]">
             Registered Hardware Registry
@@ -509,7 +519,10 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
       </div>
 
       {/* Communication & Auth Failure Logs */}
-      <div className="rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] space-y-4">
+      <div
+        data-demo-target="adm-auth-logs"
+        className="rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] space-y-4"
+      >
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-[26px] text-[#17383a] flex items-center gap-2">
             <Terminal className="w-5 h-5 text-[#366f68]" />

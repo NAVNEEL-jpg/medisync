@@ -52,6 +52,7 @@ export function SimulationConsoleSection() {
             <button
               key={sc.id}
               type="button"
+              data-demo-target={`sim-scenario-${sc.id}`}
               onClick={() => setScenarioId(sc.id)}
               className={`min-h-[40px] px-3.5 py-2 rounded-full text-[12px] sm:text-[13px] font-semibold border transition cursor-pointer ${
                 scenarioId === sc.id
@@ -69,7 +70,10 @@ export function SimulationConsoleSection() {
         </div>
 
         {/* Connected 3-Pane Clinical Paper Grid */}
-        <div className="rounded-[24px] bg-[#f8faf6] text-[#17383a] border border-[#dbe3dd] overflow-hidden grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#e1e9e1]">
+        <div
+          data-demo-target="sim-tri-pane"
+          className="rounded-[24px] bg-[#f8faf6] text-[#17383a] border border-[#dbe3dd] overflow-hidden grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#e1e9e1]"
+        >
           {/* Pane 01: Patient Pendant */}
           <div className="p-6 space-y-5 flex flex-col justify-between">
             <div className="space-y-5">

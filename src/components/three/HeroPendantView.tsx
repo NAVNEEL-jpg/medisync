@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   Environment,
   Lightformer,
@@ -21,6 +21,39 @@ interface HeroPendantViewProps {
   bpm?: number;
   spo2?: number;
   className?: string;
+}
+
+interface HeroCameraPose {
+  distance: number;
+  azimuth: number;
+  revision: number;
+}
+
+function HeroCameraController({ pose }: { pose: HeroCameraPose }) {
+  const { camera } = useThree();
+  const targetRef = useRef(new THREE.Vector3(0, 0, 4.1));
+  const activeTweenRef = useRef(false);
+
+  useEffect(() => {
+    if (pose.revision === 0) return;
+    targetRef.current.set(
+      Math.sin(pose.azimuth) * pose.distance,
+      0.12,
+      Math.cos(pose.azimuth) * pose.distance
+    );
+    activeTweenRef.current = true;
+  }, [pose]);
+
+  useFrame((_, delta) => {
+    if (!activeTweenRef.current) return;
+    camera.position.lerp(targetRef.current, 1 - Math.exp(-5.5 * delta));
+    camera.lookAt(0, 0, 0);
+    if (camera.position.distanceTo(targetRef.current) <= 0.03) {
+      activeTweenRef.current = false;
+    }
+  });
+
+  return null;
 }
 
 interface HeroPendantMeshProps {
@@ -105,8 +138,7 @@ function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps
 
 /**
  * Hero CareLink Wearable 3D view rendered through the single shared `<Canvas>` `<View>` portal.
- * Displays an instant lightweight SVG schematic until `/models/carelink-emergency-pendant.glb` loads,
- * never preloads the 10 heavy internal CAD models, and honors High Contrast + Reduced Motion.
+ * Exposes imperative zoom & orbit controls to CareLinkThreeProvider without recreating the canvas.
  */
 export function HeroPendantView({
   mode,
@@ -114,8 +146,38 @@ export function HeroPendantView({
   spo2 = 98,
   className = '',
 }: HeroPendantViewProps) {
-  const { webglReady, reducedMotion } = useThreeBridge();
+  const { webglReady, reducedMotion, registerHeroHandlers } = useThreeBridge();
   const [glbReady, setGlbReady] = useState(false);
+  const [cameraPose, setCameraPose] = useState<HeroCameraPose>({
+    distance: 4.1,
+    azimuth: 0,
+    revision: 0,
+  });
+
+  useEffect(() => {
+    registerHeroHandlers({
+      zoomIn: () =>
+        setCameraPose((prev) => ({
+          ...prev,
+          distance: 2.75,
+          revision: prev.revision + 1,
+        })),
+      zoomOut: () =>
+        setCameraPose((prev) => ({
+          distance: 4.1,
+          azimuth: 0,
+          revision: prev.revision + 1,
+        })),
+      orbitRotate: (azimuthOffsetRad: number) =>
+        setCameraPose((prev) => ({
+          ...prev,
+          azimuth: prev.azimuth + azimuthOffsetRad,
+          revision: prev.revision + 1,
+        })),
+    });
+
+    return () => registerHeroHandlers(null);
+  }, [registerHeroHandlers]);
 
   return (
     <div className={`relative w-full h-full overflow-hidden rounded-[26px] ${className}`}>
@@ -137,6 +199,7 @@ export function HeroPendantView({
       {webglReady && (
         <View className="w-full h-full relative cursor-grab active:cursor-grabbing">
           <PerspectiveCamera makeDefault position={[0, 0, 4.1]} fov={34} />
+          <HeroCameraController pose={cameraPose} />
           <ambientLight intensity={0.85} color="#f5f7f4" />
           <directionalLight position={[3, 4.5, 4]} intensity={1.7} color="#ffffff" castShadow />
           <directionalLight position={[-3, 1.5, -3]} intensity={0.8} color="#9ad0c6" />

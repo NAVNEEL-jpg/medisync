@@ -39,6 +39,7 @@ export function ArchitectureSection() {
 
             <button
               type="button"
+              data-demo-target="arch-dossier-btn"
               onClick={() => setShowDossier(true)}
               className="min-h-[44px] px-5 py-2.5 rounded-full bg-white border border-[#bacbc1] hover:border-[#366f68] text-[#17383a] text-[13px] font-semibold inline-flex items-center gap-2 shrink-0 transition cursor-pointer"
             >
@@ -47,7 +48,7 @@ export function ArchitectureSection() {
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div data-demo-target="arch-layers" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {ARCHITECTURE_NODES.map((node) => (
               <div
                 key={node.step}
@@ -76,7 +77,10 @@ export function ArchitectureSection() {
           </div>
 
           {/* Direct Wi-Fi & Offline Recovery Flow Strip */}
-          <div className="rounded-[24px] bg-[#163638] text-[#f2eee4] p-6 sm:p-8 space-y-6">
+          <div
+            data-demo-target="arch-transport"
+            className="rounded-[24px] bg-[#163638] text-[#f2eee4] p-6 sm:p-8 space-y-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#9ad0c6] font-bold">
@@ -88,6 +92,7 @@ export function ArchitectureSection() {
               </div>
               <Link
                 href="/admin/devices"
+                data-demo-target="nav-admin-devices"
                 className="min-h-[42px] px-4 py-2 rounded-full bg-[#f2eee4] text-[#17383a] hover:bg-white text-[13px] font-bold inline-flex items-center gap-1.5"
               >
                 <span>Open Admin Token Registry</span>
@@ -134,7 +139,10 @@ export function ArchitectureSection() {
       </section>
 
       {/* Section 2: Assumptions vs Field Reality + Dignity */}
-      <section className="bg-[#edf2ed] border-b border-[#dbe3dd] py-14 sm:py-20">
+      <section
+        data-demo-target="arch-reality-check"
+        className="bg-[#edf2ed] border-b border-[#dbe3dd] py-14 sm:py-20"
+      >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
           <div className="rounded-[22px] bg-[#fafbf8] border border-[#dbe3dd] p-6 sm:p-8">
             <div className="flex items-center gap-2 text-[12px] font-bold text-[#366f68] mb-2">

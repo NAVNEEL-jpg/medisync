@@ -51,8 +51,10 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
             </div>
           </div>
           <button
+            data-demo-target="dossier-close-btn"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Close Evaluation Dossier"
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

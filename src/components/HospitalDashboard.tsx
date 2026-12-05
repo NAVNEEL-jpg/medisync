@@ -462,13 +462,20 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     <Search className="w-4 h-4 text-[var(--color-foreground-muted)] absolute left-3.5 top-3.5" />
                     <input
                       type="text"
+                      data-demo-target="er-search-input"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Enter Patient ID (e.g. MS-IND-DQ1Q1), ABHA ID, or Aadhaar..."
                       className={`${inputClass} pl-10 font-mono`}
                     />
                   </div>
-                  <Button type="submit" variant="primary" icon={<ArrowRight className="w-4 h-4" />} className="w-full sm:w-auto min-h-[44px]">
+                  <Button
+                    type="submit"
+                    data-demo-target="er-search-btn"
+                    variant="primary"
+                    icon={<ArrowRight className="w-4 h-4" />}
+                    className="w-full sm:w-auto min-h-[44px]"
+                  >
                     Retrieve Vault
                   </Button>
                 </form>
@@ -482,7 +489,10 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
               </Card>
 
               {/* Active Patient Clinical Overview Banner */}
-              <div className="p-6 rounded-2xl bg-[#163638] text-white shadow-lg border border-slate-700/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div
+                data-demo-target="er-overview-banner"
+                className="p-6 rounded-2xl bg-[#163638] text-white shadow-lg border border-slate-700/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+              >
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-[#366f68] flex items-center justify-center font-display font-black text-white text-2xl shadow-md shrink-0">
                     +

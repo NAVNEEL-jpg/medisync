@@ -121,6 +121,7 @@ export function CareInPracticeTour({ activeSlug }: CareInPracticeTourProps) {
                 <Link
                   key={stage.slug}
                   href={`/care-in-practice/${stage.slug}`}
+                  data-demo-target={`tour-stage-${stage.slug}`}
                   onClick={() => setAutoAdvance(false)}
                   aria-current={selected ? 'step' : undefined}
                   className={`min-h-[46px] p-3 rounded-[14px] border text-left transition flex items-center gap-3 ${
@@ -143,7 +144,10 @@ export function CareInPracticeTour({ activeSlug }: CareInPracticeTourProps) {
           </div>
 
           {/* Active Slide Card + Trilingual Voice */}
-          <div className="lg:col-span-7 rounded-[24px] bg-[#edf2ed] border border-[#dbe3dd] p-6 sm:p-8 space-y-6">
+          <div
+            data-demo-target="tour-stage-card"
+            className="lg:col-span-7 rounded-[24px] bg-[#edf2ed] border border-[#dbe3dd] p-6 sm:p-8 space-y-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="px-3 py-1 rounded-full bg-white border border-[#dbe3dd] text-[12px] font-semibold text-[#17383a] tnum">
                 Stage {currentStage.step} · {currentStage.badge}

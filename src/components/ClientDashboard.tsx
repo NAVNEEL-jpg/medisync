@@ -110,22 +110,11 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   const [profileName, setProfileName] = useState(patient.fullName || '');
   const [profilePhone, setProfilePhone] = useState(patient.mobileNumber || user?.phoneNumber || '');
   const [profileAadhaar, setProfileAadhaar] = useState(patient.aadhaarNumber || user?.aadhaarNumber || '');
-  const [profileBlood, setProfileBlood] = useState(patient.bloodGroup || 'O+');
+  const [profileBlood, setProfileBlood] = useState<PatientProfile['bloodGroup']>(patient.bloodGroup || 'O+');
   const [profileAddress, setProfileAddress] = useState(patient.address || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [copiedId, setCopiedId] = useState(false);
-
-  // Synchronize profile state when patient changes
-  React.useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setProfileName(patient.fullName || '');
-      setProfilePhone(patient.mobileNumber || user?.phoneNumber || '');
-      setProfileAadhaar(patient.aadhaarNumber || user?.aadhaarNumber || '');
-      setProfileBlood(patient.bloodGroup || 'O+');
-      setProfileAddress(patient.address || '');
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [patient, user]);
+  const [syncedPatientKey, setSyncedPatientKey] = useState(`${patient.id}:${user?.uid || ''}`);
 
   // Determine if this is a demo user vs new patient with incomplete info
   const isDemoUser = user?.uid === 'demo-pat-01' || user?.email === 'rajesh.sharma@gmail.com' || user?.authProvider === 'demo';
@@ -138,7 +127,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   const [setupAadhaar, setSetupAadhaar] = useState(patient.aadhaarNumber || '');
   const [setupDob, setSetupDob] = useState(patient.dob || '');
   const [setupGender, setSetupGender] = useState<'Male' | 'Female' | 'Other'>(patient.gender || 'Male');
-  const [setupBlood, setSetupBlood] = useState(patient.bloodGroup || 'O+');
+  const [setupBlood, setSetupBlood] = useState<PatientProfile['bloodGroup']>(patient.bloodGroup || 'O+');
   const [setupContactName, setSetupContactName] = useState(patient.emergencyContacts?.[0]?.name || '');
   const [setupContactRel, setSetupContactRel] = useState(patient.emergencyContacts?.[0]?.relationship || 'Parent');
   const [setupContactPhone, setSetupContactPhone] = useState(patient.emergencyContacts?.[0]?.phone || patient.mobileNumber || '');
@@ -159,6 +148,39 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   const [customAllergyInput, setCustomAllergyInput] = useState('');
   const [customConditionInput, setCustomConditionInput] = useState('');
 
+  // Adjust draft form state during render when patient/user selection changes
+  const nextSyncKey = `${patient.id}:${user?.uid || ''}`;
+  if (syncedPatientKey !== nextSyncKey) {
+    setSyncedPatientKey(nextSyncKey);
+    setProfileName(patient.fullName || '');
+    setProfilePhone(patient.mobileNumber || user?.phoneNumber || '');
+    setProfileAadhaar(patient.aadhaarNumber || user?.aadhaarNumber || '');
+    setProfileBlood(patient.bloodGroup || 'O+');
+    setProfileAddress(patient.address || '');
+    setSetupName(patient.fullName || '');
+    setSetupAadhaar(patient.aadhaarNumber || '');
+    setSetupDob(patient.dob || '');
+    setSetupGender(patient.gender || 'Male');
+    setSetupBlood(patient.bloodGroup || 'O+');
+    setSetupContactName(patient.emergencyContacts?.[0]?.name || '');
+    setSetupContactRel(patient.emergencyContacts?.[0]?.relationship || 'Parent');
+    setSetupContactPhone(patient.emergencyContacts?.[0]?.phone || patient.mobileNumber || '');
+    setSetupAllergies(
+      patient.allergies && patient.allergies.length > 0
+        ? patient.allergies.map(a => a.allergen)
+        : ['No Known Allergies']
+    );
+    setSetupConditions(
+      patient.existingConditions && patient.existingConditions.length > 0
+        ? patient.existingConditions
+        : ['None (Healthy)']
+    );
+    setSetupBp(patient.vitals?.bloodPressure && patient.vitals.bloodPressure !== '--/--' ? patient.vitals.bloodPressure : '');
+    setSetupHeartRate(patient.vitals?.heartRate || 0);
+    setSetupSpo2(patient.vitals?.spO2 || 0);
+    setSetupAddress(patient.address || '');
+  }
+
   // Auto-prompt setup modal if profile is incomplete on initial mount for new users
   React.useEffect(() => {
     if (isProfileIncomplete) {
@@ -168,34 +190,6 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       return () => clearTimeout(timer);
     }
   }, [isProfileIncomplete]);
-
-  React.useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSetupName(patient.fullName || '');
-      setSetupAadhaar(patient.aadhaarNumber || '');
-      setSetupDob(patient.dob || '');
-      setSetupGender(patient.gender || 'Male');
-      setSetupBlood(patient.bloodGroup || 'O+');
-      setSetupContactName(patient.emergencyContacts?.[0]?.name || '');
-      setSetupContactRel(patient.emergencyContacts?.[0]?.relationship || 'Parent');
-      setSetupContactPhone(patient.emergencyContacts?.[0]?.phone || patient.mobileNumber || '');
-      setSetupAllergies(
-        patient.allergies && patient.allergies.length > 0
-          ? patient.allergies.map(a => a.allergen)
-          : ['No Known Allergies']
-      );
-      setSetupConditions(
-        patient.existingConditions && patient.existingConditions.length > 0
-          ? patient.existingConditions
-          : ['None (Healthy)']
-      );
-      setSetupBp(patient.vitals?.bloodPressure && patient.vitals.bloodPressure !== '--/--' ? patient.vitals.bloodPressure : '');
-      setSetupHeartRate(patient.vitals?.heartRate || 0);
-      setSetupSpo2(patient.vitals?.spO2 || 0);
-      setSetupAddress(patient.address || '');
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [patient]);
 
   const toggleAllergy = (allergen: string) => {
     if (allergen === 'No Known Allergies') {
@@ -257,12 +251,12 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
     const updatedAllergies = isNoKnownAllergies
       ? []
       : setupAllergies
-          .filter(a => a !== 'No Known Allergies')
-          .map(allergen => ({
-            allergen,
-            severity: 'CRITICAL' as const,
-            reaction: 'Severe reaction — notify triage and consult physician',
-          }));
+        .filter(a => a !== 'No Known Allergies')
+        .map(allergen => ({
+          allergen,
+          severity: 'CRITICAL' as const,
+          reaction: 'Severe reaction — notify triage and consult physician',
+        }));
 
     const updatedContacts = setupContactPhone ? [
       {
@@ -282,7 +276,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       aadhaarNumber: setupAadhaar || patient.aadhaarNumber,
       dob: setupDob || patient.dob,
       gender: setupGender,
-      bloodGroup: setupBlood as PatientProfile['bloodGroup'],
+      bloodGroup: setupBlood,
       address: setupAddress || patient.address,
       allergies: updatedAllergies,
       existingConditions: setupConditions.filter(c => c !== 'None (Healthy)'),
@@ -560,7 +554,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       fullName: profileName,
       mobileNumber: profilePhone,
       aadhaarNumber: profileAadhaar,
-      bloodGroup: profileBlood as PatientProfile['bloodGroup'],
+      bloodGroup: profileBlood,
       address: profileAddress,
     });
     try {
@@ -596,17 +590,17 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
       {/* ── NAVIGATION STRIP ───────────────────────────────────────────── */}
       <nav className="w-full rounded-2xl sm:rounded-3xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3.5"
-           style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+        style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
         <div className="flex items-center gap-1.5 overflow-x-auto py-1 max-w-full no-scrollbar shrink-0">
           {navItems.map((item) => {
             const isActive = currentPage === item.id;
             return (
               <button
                 key={item.id}
+                data-demo-target={`vault-tab-${item.id}`}
                 onClick={() => setCurrentPage(item.id as 1 | 2 | 3 | 4 | 5 | 6)}
-                className={`ms-nav-btn press-scale shrink-0 ${
-                  isActive ? 'active' : item.isPromo ? 'promo' : 'inactive'
-                }`}
+                className={`ms-nav-btn press-scale shrink-0 ${isActive ? 'active' : item.isPromo ? 'promo' : 'inactive'
+                  }`}
               >
                 {item.icon}
                 <span className="text-[13.5px] sm:text-[15.5px] font-bold">{item.label}</span>
@@ -638,7 +632,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
           {/* ── ONBOARDING BANNER FOR INCOMPLETE PROFILE ── */}
           {isProfileIncomplete && (
             <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg border border-amber-400/30 animate-fadeInUp"
-                 style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4338ca 100%)' }}>
+              style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4338ca 100%)' }}>
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300">
@@ -671,11 +665,11 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* ── VITALS CARD (dark navy — the memorable element) ─────────── */}
           <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-9 space-y-5 sm:space-y-7"
-               style={{ background: 'var(--clr-navy)', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'var(--shadow-xl)' }}>
+            style={{ background: 'var(--clr-navy)', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'var(--shadow-xl)' }}>
 
             {/* Card header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
-                 style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '18px' }}>
+              style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '18px' }}>
               <div className="space-y-1">
                 <div className="flex items-center justify-between sm:justify-start gap-2.5">
                   <div className="flex items-center gap-2">
@@ -691,7 +685,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   </div>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white"
-                    style={{ fontFamily: 'var(--font-hero)' }}>
+                  style={{ fontFamily: 'var(--font-hero)' }}>
                   My Health Records
                 </h1>
                 <p className="text-sm sm:text-base md:text-lg font-body" style={{ color: '#94A3B8' }}>
@@ -760,7 +754,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     Heart Rate
                   </span>
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0"
-                       style={{ background: 'rgba(244,63,94,0.15)' }}>
+                    style={{ background: 'rgba(244,63,94,0.15)' }}>
                     <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-heartbeat" style={{ color: '#F43F5E' }} />
                   </div>
                 </div>
@@ -798,7 +792,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     Blood Pressure
                   </span>
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0"
-                       style={{ background: 'rgba(245,158,11,0.15)' }}>
+                    style={{ background: 'rgba(245,158,11,0.15)' }}>
                     <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: '#F59E0B' }} />
                   </div>
                 </div>
@@ -838,7 +832,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     Oxygen Level
                   </span>
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0"
-                       style={{ background: 'rgba(56,189,248,0.15)' }}>
+                    style={{ background: 'rgba(56,189,248,0.15)' }}>
                     <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: '#38BDF8' }} />
                   </div>
                 </div>
@@ -879,7 +873,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     Blood Sugar
                   </span>
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0"
-                       style={{ background: 'rgba(245,132,92,0.15)' }}>
+                    style={{ background: 'rgba(245,132,92,0.15)' }}>
                     <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: 'var(--clr-coral)' }} />
                   </div>
                 </div>
@@ -906,13 +900,13 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {/* 4 Summary Columns Grid: Test Results, Medicines, Procedures, Allergies */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-5"
-                 style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: '6px' }}>
+              style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: '6px' }}>
 
               {/* Column 1: Test Results */}
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                       style={{ background: 'rgba(56,189,248,0.15)' }}>
+                    style={{ background: 'rgba(56,189,248,0.15)' }}>
                     <Activity className="w-4 h-4" style={{ color: '#38BDF8' }} />
                   </div>
                   <span className="text-base font-display font-bold" style={{ color: '#F1F5F9' }}>
@@ -924,11 +918,11 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   {patient.diagnostics && patient.diagnostics.length > 0 ? (
                     patient.diagnostics.map((d: DiagnosticRecord) => (
                       <div key={d.id} className="p-3.5 rounded-2xl space-y-2"
-                           style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-display font-bold text-sm sm:text-base leading-tight" style={{ color: '#F8FAFC' }}>{d.testName}</span>
                           <span className="px-2.5 py-1 rounded-lg text-xs font-bold font-mono shrink-0"
-                                style={{ background: 'rgba(245,158,11,0.15)', color: '#FCD34D', border: '1px solid rgba(245,158,11,0.25)' }}>
+                            style={{ background: 'rgba(245,158,11,0.15)', color: '#FCD34D', border: '1px solid rgba(245,158,11,0.25)' }}>
                             {d.value} {d.unit}
                           </span>
                         </div>
@@ -942,7 +936,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     ))
                   ) : (
                     <div className="p-5 rounded-2xl text-center space-y-2"
-                         style={{ background: 'rgba(255,255,200,0.02)', border: '1px dashed rgba(255,255,255,0.15)' }}>
+                      style={{ background: 'rgba(255,255,200,0.02)', border: '1px dashed rgba(255,255,255,0.15)' }}>
                       <Activity className="w-6 h-6 mx-auto text-slate-400" />
                       <p className="text-sm font-semibold text-slate-200">No Lab Tests Recorded Yet</p>
                       <p className="text-xs text-slate-400">Add lab or pathology reports using the form below.</p>
@@ -961,7 +955,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                       style={{ background: 'rgba(16,185,129,0.15)' }}>
+                    style={{ background: 'rgba(16,185,129,0.15)' }}>
                     <Stethoscope className="w-4 h-4" style={{ color: 'var(--clr-mint)' }} />
                   </div>
                   <span className="text-base font-display font-bold" style={{ color: '#F1F5F9' }}>
@@ -973,11 +967,11 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   {patient.prescriptions && patient.prescriptions.length > 0 ? (
                     patient.prescriptions.map((p: PrescriptionDoc) => (
                       <div key={p.id} className="p-3.5 rounded-2xl space-y-2"
-                           style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-display font-bold text-sm sm:text-base" style={{ color: '#F8FAFC' }}>{p.medicationName}</span>
                           <span className="px-2.5 py-1 rounded-lg text-xs font-bold font-mono shrink-0"
-                                style={{ background: 'rgba(16,185,129,0.15)', color: '#6EE7B7', border: '1px solid rgba(16,185,129,0.25)' }}>
+                            style={{ background: 'rgba(16,185,129,0.15)', color: '#6EE7B7', border: '1px solid rgba(16,185,129,0.25)' }}>
                             {p.dosage}
                           </span>
                         </div>
@@ -991,7 +985,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     ))
                   ) : (
                     <div className="p-5 rounded-2xl text-center space-y-2"
-                         style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
                       <Stethoscope className="w-6 h-6 mx-auto text-slate-400" />
                       <p className="text-sm font-semibold text-slate-200">No Prescriptions Logged</p>
                       <p className="text-xs text-slate-400">Keep track of your active daily medications.</p>
@@ -1010,7 +1004,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                       style={{ background: 'rgba(245,132,92,0.15)' }}>
+                    style={{ background: 'rgba(245,132,92,0.15)' }}>
                     <Scissors className="w-4 h-4" style={{ color: 'var(--clr-coral)' }} />
                   </div>
                   <span className="text-base font-display font-bold" style={{ color: '#F1F5F9' }}>
@@ -1022,11 +1016,11 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   {patient.surgicalLogs && patient.surgicalLogs.length > 0 ? (
                     patient.surgicalLogs.map((s: SurgicalRecord) => (
                       <div key={s.id} className="p-3.5 rounded-2xl space-y-2"
-                           style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-display font-bold text-sm sm:text-base leading-tight" style={{ color: '#F8FAFC' }}>{s.procedureName}</span>
                           <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold shrink-0"
-                                style={{ background: 'rgba(245,132,92,0.15)', color: 'var(--clr-coral)', border: '1px solid rgba(245,132,92,0.25)' }}>
+                            style={{ background: 'rgba(245,132,92,0.15)', color: 'var(--clr-coral)', border: '1px solid rgba(245,132,92,0.25)' }}>
                             {s.surgeryDate}
                           </span>
                         </div>
@@ -1040,7 +1034,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     ))
                   ) : (
                     <div className="p-5 rounded-2xl text-center space-y-2"
-                         style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
                       <Scissors className="w-6 h-6 mx-auto text-slate-400" />
                       <p className="text-sm font-semibold text-slate-200">No Surgical History</p>
                       <p className="text-xs text-slate-400">No past surgeries or implants recorded.</p>
@@ -1060,7 +1054,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                         style={{ background: 'rgba(239,68,68,0.15)' }}>
+                      style={{ background: 'rgba(239,68,68,0.15)' }}>
                       <ShieldAlert className="w-4 h-4" style={{ color: '#F87171' }} />
                     </div>
                     <span className="text-base font-display font-bold" style={{ color: '#F1F5F9' }}>
@@ -1086,18 +1080,18 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                       const isModerate = a.severity === 'MODERATE';
                       return (
                         <div key={idx} className="p-3.5 rounded-2xl space-y-2 relative group"
-                             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                           <div className="flex items-start justify-between gap-2">
                             <span className="font-display font-bold text-sm sm:text-base leading-tight" style={{ color: '#F8FAFC' }}>
                               {a.allergen}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-bold font-mono uppercase"
-                                    style={{
-                                      background: isCritical ? 'rgba(239,68,68,0.2)' : isModerate ? 'rgba(245,158,11,0.2)' : 'rgba(59,130,246,0.2)',
-                                      color: isCritical ? '#FCA5A5' : isModerate ? '#FCD34D' : '#93C5FD',
-                                      border: `1px solid ${isCritical ? 'rgba(239,68,68,0.35)' : isModerate ? 'rgba(245,158,11,0.35)' : 'rgba(59,130,246,0.35)'}`
-                                    }}>
+                                style={{
+                                  background: isCritical ? 'rgba(239,68,68,0.2)' : isModerate ? 'rgba(245,158,11,0.2)' : 'rgba(59,130,246,0.2)',
+                                  color: isCritical ? '#FCA5A5' : isModerate ? '#FCD34D' : '#93C5FD',
+                                  border: `1px solid ${isCritical ? 'rgba(239,68,68,0.35)' : isModerate ? 'rgba(245,158,11,0.35)' : 'rgba(59,130,246,0.35)'}`
+                                }}>
                                 {a.severity || 'RECORDED'}
                               </span>
                               <button
@@ -1125,7 +1119,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     })
                   ) : patient.hasNoKnownAllergies || patient.hasCompletedSetup ? (
                     <div className="p-5 rounded-2xl text-center space-y-2"
-                         style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)' }}>
+                      style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)' }}>
                       <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                         <Check className="w-4 h-4" />
                       </div>
@@ -1140,7 +1134,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     </div>
                   ) : (
                     <div className="p-5 rounded-2xl text-center space-y-2"
-                         style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.15)' }}>
                       <ShieldAlert className="w-6 h-6 mx-auto text-slate-400" />
                       <p className="text-sm font-semibold text-slate-200">No Documented Allergies</p>
                       <p className="text-xs text-slate-400">Add drug, food, or chemical sensitivities to protect against adverse events.</p>
@@ -1160,15 +1154,15 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* AI SYMPTOM ASSISTANT */}
           <div className="relative rounded-2xl sm:rounded-3xl p-4 sm:p-8 text-white overflow-hidden space-y-4 sm:space-y-5"
-               style={{ background: 'linear-gradient(135deg, var(--clr-navy) 0%, #1A2F5A 50%, #162244 100%)', border: '1px solid rgba(245,132,92,0.25)', boxShadow: 'var(--shadow-lg)' }}>
+            style={{ background: 'linear-gradient(135deg, var(--clr-navy) 0%, #1A2F5A 50%, #162244 100%)', border: '1px solid rgba(245,132,92,0.25)', boxShadow: 'var(--shadow-lg)' }}>
             {/* Coral glow accent top-right */}
             <div className="absolute top-0 right-0 w-56 h-56 rounded-full opacity-10 pointer-events-none"
-                 style={{ background: 'radial-gradient(circle, var(--clr-coral) 0%, transparent 70%)', transform: 'translate(30%, -30%)' }} />
+              style={{ background: 'radial-gradient(circle, var(--clr-coral) 0%, transparent 70%)', transform: 'translate(30%, -30%)' }} />
 
             <div className="relative z-10 space-y-1">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0"
-                     style={{ background: 'rgba(245,132,92,0.15)', border: '1px solid rgba(245,132,92,0.25)' }}>
+                  style={{ background: 'rgba(245,132,92,0.15)', border: '1px solid rgba(245,132,92,0.25)' }}>
                   <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: 'var(--clr-coral)' }} />
                 </div>
                 <div>
@@ -1228,7 +1222,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {aiSuccessMsg && (
               <div className="relative z-10 flex items-center gap-3 p-4 rounded-2xl font-semibold text-sm animate-fadeInUp"
-                   style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.30)', color: '#6EE7B7' }}>
+                style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.30)', color: '#6EE7B7' }}>
                 <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: 'var(--clr-mint)' }} />
                 <span>{aiSuccessMsg}</span>
               </div>
@@ -1237,7 +1231,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* ADD / UPDATE HEALTH RECORD */}
           <div id="record-form-section" className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 space-y-5 sm:space-y-7"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>
             <div className="pb-3.5 sm:pb-4" style={{ borderBottom: '1.5px solid var(--color-border)' }}>
               <h2 className="text-xl sm:text-3xl font-display font-extrabold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
                 Add to my health records
@@ -1622,7 +1616,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* LEFT: CRITICAL EMERGENCY QR CARD */}
           <div className="lg:col-span-6 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-6 text-center flex flex-col items-center"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
             <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -1650,7 +1644,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {/* Security Verification Bar */}
             <div className="w-full pt-3.5 sm:pt-4 border-t border-[var(--color-border)] flex items-center justify-center gap-2 text-xs sm:text-sm font-mono text-center"
-                 style={{ color: 'var(--color-foreground-muted)' }}>
+              style={{ color: 'var(--color-foreground-muted)' }}>
               <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Protected by Server-Verified Revocable Lookup Token</span>
             </div>
@@ -1661,7 +1655,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {/* Digital Health Card */}
             <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-6"
-                 style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+              style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
                   <h2 className="text-xl sm:text-3xl font-display font-extrabold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
@@ -1687,7 +1681,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 <div className="flex items-center justify-between border-b border-white/15 pb-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-white/20">
-                      <Image src="/medisync-logo.jpg" alt="MediSync" width={32} height={32} className="w-full h-full object-cover" />
+                      <Image src="/medisync-logo.jpg" alt="MediSync" width={24} height={24} className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <span className="font-display font-bold text-sm tracking-tight text-white block leading-none">
@@ -1801,7 +1795,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     return (
                       <span key={i} className="inline-flex items-center gap-2 text-[12px]">
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono shrink-0"
-                              style={{ background: col.bg, color: col.fg }}>{item.tag}</span>
+                          style={{ background: col.bg, color: col.fg }}>{item.tag}</span>
                         <span className="text-slate-200 font-body">{item.text}</span>
                         <span className="text-slate-600 mx-2">·</span>
                       </span>
@@ -1814,7 +1808,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* 24/7 RAPID DISPATCH DIRECTORY */}
           <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-6"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--color-border)] pb-3.5 sm:pb-4 gap-2">
               <div className="space-y-0.5">
                 <h2 className="text-xl sm:text-3xl font-display font-extrabold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
@@ -1882,7 +1876,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {/* Epidemic Watch Alert Banner */}
             <div className="p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-sm"
-                 style={{ background: 'rgba(220, 38, 38, 0.06)', borderColor: 'rgba(220, 38, 38, 0.25)' }}>
+              style={{ background: 'rgba(220, 38, 38, 0.06)', borderColor: 'rgba(220, 38, 38, 0.25)' }}>
               <div className="flex items-center gap-3 font-medium" style={{ color: '#7F1D1D' }}>
                 <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
                 <span>
@@ -1899,7 +1893,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
           {/* LIVE MEDICAL WIRE */}
           <div className="rounded-3xl p-5 sm:p-8 shadow-sm space-y-5"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1928,7 +1922,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
         <div className="max-w-4xl mx-auto space-y-6 animate-pageFadeSlide">
 
           <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-7"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--color-border)] pb-3.5 sm:pb-4 gap-3">
               <div className="space-y-1">
                 <h2 className="text-xl sm:text-3xl font-display font-extrabold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
@@ -2051,7 +2045,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
         <div className="max-w-4xl mx-auto space-y-6 animate-pageFadeSlide">
 
           <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-7"
-               style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
+            style={{ background: 'var(--color-surface)', border: '1.5px solid var(--color-border)' }}>
             <div className="border-b border-[var(--color-border)] pb-3.5 sm:pb-4 space-y-1.5">
               <h2 className="text-xl sm:text-3xl font-display font-extrabold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
                 Order your emergency wallet card
@@ -2367,7 +2361,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Gender</label>
                     <select
                       value={setupGender}
-                      onChange={(e) => setSetupGender(e.target.value as 'Male' | 'Female' | 'Other')}
+                      onChange={(e) => setSetupGender(e.target.value as PatientProfile['gender'])}
                       className={selectClass}
                     >
                       <option value="Male">Male</option>
@@ -2459,13 +2453,12 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                         key={allergen}
                         type="button"
                         onClick={() => toggleAllergy(allergen)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                          isSelected
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${isSelected
                             ? allergen === 'No Known Allergies'
                               ? 'bg-emerald-600 text-white shadow-xs'
                               : 'bg-rose-600 text-white shadow-xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
+                          }`}
                       >
                         {isSelected && <Check className="w-3 h-3" />}
                         <span>{allergen}</span>
@@ -2516,13 +2509,12 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                         key={cond}
                         type="button"
                         onClick={() => toggleCondition(cond)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                          isSelected
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${isSelected
                             ? cond === 'None (Healthy)'
                               ? 'bg-emerald-600 text-white shadow-xs'
                               : 'bg-amber-500 text-white shadow-xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
+                          }`}
                       >
                         {isSelected && <Check className="w-3 h-3" />}
                         <span>{cond}</span>
@@ -2627,12 +2619,12 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       {showVitalsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/55 backdrop-blur-sm animate-fadeIn">
           <div className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp">
-            
+
             {/* Modal Header */}
             <div className="p-4 sm:p-6 pb-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                     style={{ background: 'rgba(245,132,92,0.15)', border: '1px solid rgba(245,132,92,0.30)' }}>
+                  style={{ background: 'rgba(245,132,92,0.15)', border: '1px solid rgba(245,132,92,0.30)' }}>
                   <Activity className="w-5 h-5 text-rose-500" />
                 </div>
                 <div>
@@ -2658,11 +2650,10 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <button
                 type="button"
                 onClick={() => setVitalsModalTab('edit')}
-                className={`px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-display font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
-                  vitalsModalTab === 'edit'
+                className={`px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-display font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${vitalsModalTab === 'edit'
                     ? 'border-rose-500 text-rose-600 bg-white shadow-xs'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <Edit3 className="w-4 h-4" />
                 <span>Update Measurements</span>
@@ -2670,11 +2661,10 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <button
                 type="button"
                 onClick={() => setVitalsModalTab('history')}
-                className={`px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-display font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${
-                  vitalsModalTab === 'history'
+                className={`px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-display font-bold transition flex items-center gap-2 border-b-2 cursor-pointer ${vitalsModalTab === 'history'
                     ? 'border-rose-500 text-rose-600 bg-white shadow-xs'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <History className="w-4 h-4 text-amber-500" />
                 <span>Measurement History ({patient.vitalsHistory?.length || 0})</span>
@@ -2902,13 +2892,12 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 setCurrentPage(item.id as 1 | 2 | 3 | 4 | 5 | 6);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer press-scale ${
-                isActive
+              className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition-all min-w-[50px] min-h-[44px] cursor-pointer press-scale ${isActive
                   ? 'text-[var(--clr-coral)] font-bold'
                   : item.isPromo
-                  ? 'text-rose-600'
-                  : 'text-[var(--color-foreground-muted)]'
-              }`}
+                    ? 'text-rose-600'
+                    : 'text-[var(--color-foreground-muted)]'
+                }`}
             >
               <div className={`p-1 rounded-lg ${isActive ? 'bg-[var(--clr-coral-light)]' : ''}`}>
                 {React.cloneElement(item.icon as React.ReactElement<{ className?: string }>, { className: 'w-4 h-4' })}

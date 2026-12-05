@@ -515,31 +515,79 @@ function PartsExplodedGroup({
   );
 }
 
+const PART_CAMERA_VECTORS: Record<string, [number, number, number]> = {
+  front_shell: [0.35, 0.25, 2.7],
+  clear_cover: [0.3, 0.3, 2.4],
+  oled: [0.22, 0.38, 2.15],
+  sos: [0.25, -0.45, 2.15],
+  esp32: [0.42, 0.14, 1.95],
+  max: [0.55, 0.1, 1.9],
+  mpu: [1.05, 0.62, 1.9],
+  speaker: [-1.05, 0.62, 1.9],
+  battery: [0.85, -0.1, -1.95],
+  usbc: [0.65, -0.95, -2.0],
+  rear_shell: [0.2, 0.15, -2.6],
+};
+
+interface ExplorerCameraCommand {
+  distanceScale: number;
+  azimuthDelta: number;
+  focusedPartId: string | null;
+  revision: number;
+}
+
 function CameraPresetController({
   preset,
   stage,
+  command,
 }: {
   preset: CameraAnglePreset;
   stage: ExplorerStage;
+  command: ExplorerCameraCommand;
 }) {
   const { camera } = useThree();
-  const targetVec = useMemo(() => new THREE.Vector3(0, 0, 4.1), []);
+  const targetRef = useRef(new THREE.Vector3(0, 0, 4.1));
+  const activeTweenRef = useRef(false);
 
   useEffect(() => {
+    const base = new THREE.Vector3(0, 0, 4.1);
     if (stage === 'parts') {
-      targetVec.set(2.3, 0.7, 3.6);
-      return;
+      const partVec = command.focusedPartId
+        ? PART_CAMERA_VECTORS[command.focusedPartId]
+        : undefined;
+      if (partVec && command.distanceScale < 0.85) {
+        base.set(partVec[0], partVec[1], partVec[2]);
+      } else {
+        base.set(
+          2.3 * command.distanceScale,
+          0.7 * command.distanceScale,
+          3.6 * command.distanceScale
+        );
+      }
+    } else if (preset === 'side') {
+      base.set(4.1 * command.distanceScale, 0.2, 0.1);
+    } else if (preset === 'back') {
+      base.set(0, 0.15, -4.1 * command.distanceScale);
+    } else if (preset === 'top') {
+      base.set(0, 4.0 * command.distanceScale, 0.6);
+    } else {
+      base.set(0, 0, 4.1 * command.distanceScale);
     }
-    if (preset === 'side') targetVec.set(4.1, 0.2, 0.1);
-    else if (preset === 'back') targetVec.set(0, 0.15, -4.1);
-    else if (preset === 'top') targetVec.set(0, 4.0, 0.6);
-    else targetVec.set(0, 0, 4.1);
-  }, [preset, stage, targetVec]);
+
+    if (Math.abs(command.azimuthDelta) > 0.001) {
+      base.applyAxisAngle(new THREE.Vector3(0, 1, 0), command.azimuthDelta);
+    }
+
+    targetRef.current.copy(base);
+    activeTweenRef.current = true;
+  }, [preset, stage, command]);
 
   useFrame((_, delta) => {
-    if (camera.position.distanceTo(targetVec) > 0.02) {
-      camera.position.lerp(targetVec, 1 - Math.exp(-5 * delta));
-      camera.lookAt(0, 0, 0);
+    if (!activeTweenRef.current) return;
+    camera.position.lerp(targetRef.current, 1 - Math.exp(-5.2 * delta));
+    camera.lookAt(0, 0, 0);
+    if (camera.position.distanceTo(targetRef.current) <= 0.025) {
+      activeTweenRef.current = false;
     }
   });
 
@@ -547,7 +595,7 @@ function CameraPresetController({
 }
 
 export function PendantExplorer3D() {
-  const { webglReady, reducedMotion } = useThreeBridge();
+  const { webglReady, reducedMotion, registerExplorerHandlers } = useThreeBridge();
   const [stage, setStage] = useState<ExplorerStage>('wearable');
   const [anglePreset, setAnglePreset] = useState<CameraAnglePreset>('front');
   const [wireframe, setWireframe] = useState(false);
@@ -556,6 +604,66 @@ export function PendantExplorer3D() {
   const [selectedId, setSelectedId] = useState<string>('esp32');
   const [scanLoaded, setScanLoaded] = useState(false);
   const [partsLoadedOnce, setPartsLoadedOnce] = useState(false);
+  const [cameraCommand, setCameraCommand] = useState<ExplorerCameraCommand>({
+    distanceScale: 1,
+    azimuthDelta: 0,
+    focusedPartId: null,
+    revision: 0,
+  });
+
+  useEffect(() => {
+    registerExplorerHandlers({
+      zoomIn: () =>
+        setCameraCommand((prev) => ({
+          ...prev,
+          distanceScale: 0.65,
+          revision: prev.revision + 1,
+        })),
+      zoomOut: () =>
+        setCameraCommand((prev) => ({
+          distanceScale: 1,
+          azimuthDelta: 0,
+          focusedPartId: null,
+          revision: prev.revision + 1,
+        })),
+      orbitRotate: (azimuthOffsetRad: number) =>
+        setCameraCommand((prev) => ({
+          ...prev,
+          azimuthDelta: prev.azimuthDelta + azimuthOffsetRad,
+          revision: prev.revision + 1,
+        })),
+      triggerExplodedView: (factor = 0.85) => {
+        setStage('parts');
+        setExplodeFactor(factor);
+        setCameraCommand((prev) => ({
+          ...prev,
+          distanceScale: 0.92,
+          focusedPartId: null,
+          revision: prev.revision + 1,
+        }));
+      },
+      setExplorerStage: (nextStage: ExplorerStage) => {
+        setStage(nextStage);
+        if (nextStage === 'device') {
+          setAnglePreset('front');
+        }
+      },
+      focusPart: (partId: string) => {
+        setStage('parts');
+        setExplodeFactor(0.9);
+        setSelectedId(partId);
+        setCameraCommand((prev) => ({
+          ...prev,
+          distanceScale: 0.64,
+          azimuthDelta: 0,
+          focusedPartId: partId,
+          revision: prev.revision + 1,
+        }));
+      },
+    });
+
+    return () => registerExplorerHandlers(null);
+  }, [registerExplorerHandlers]);
 
   const selectedSpec = useMemo(
     () => COMPONENT_CATALOG.find((c) => c.id === selectedId) || COMPONENT_CATALOG[0],
@@ -576,7 +684,10 @@ export function PendantExplorer3D() {
   };
 
   return (
-    <div className="bg-white rounded-[26px] border border-[#dbe3dd] shadow-lg overflow-hidden">
+    <div
+      data-demo-target="cad-explorer"
+      className="bg-white rounded-[26px] border border-[#dbe3dd] shadow-lg overflow-hidden"
+    >
       {/* Top Stage Header Bar */}
       <div className="px-4 sm:px-6 py-4 bg-[#fafbf8] border-b border-[#dbe3dd] flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -602,6 +713,7 @@ export function PendantExplorer3D() {
         >
           <button
             role="tab"
+            data-demo-target="cad-tab-wearable"
             aria-selected={stage === 'wearable'}
             onClick={() => setStage('wearable')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
@@ -614,6 +726,7 @@ export function PendantExplorer3D() {
           </button>
           <button
             role="tab"
+            data-demo-target="cad-tab-device"
             aria-selected={stage === 'device'}
             onClick={() => {
               setStage('device');
@@ -629,6 +742,7 @@ export function PendantExplorer3D() {
           </button>
           <button
             role="tab"
+            data-demo-target="cad-tab-parts"
             aria-selected={stage === 'parts'}
             onClick={() => setStage('parts')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -713,6 +827,7 @@ export function PendantExplorer3D() {
             <div className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full border border-[#dbe3dd] shadow-xs">
               <button
                 type="button"
+                data-demo-target="cad-wireframe-btn"
                 onClick={() => setWireframe((w) => !w)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all ${
                   wireframe ? 'bg-[#366f68] text-white' : 'text-[#536b60] hover:text-[#17383a]'
@@ -723,6 +838,7 @@ export function PendantExplorer3D() {
               </button>
               <button
                 type="button"
+                data-demo-target="cad-auto-btn"
                 onClick={() => setAutoRotate((r) => !r)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all ${
                   autoRotate ? 'bg-[#17383a] text-white' : 'text-[#536b60] hover:text-[#17383a]'
@@ -759,7 +875,11 @@ export function PendantExplorer3D() {
           {webglReady && (
             <View className="w-full h-[380px] sm:h-[460px] relative cursor-grab active:cursor-grabbing">
               <PerspectiveCamera makeDefault position={[0, 0, 4.1]} fov={35} />
-              <CameraPresetController preset={anglePreset} stage={stage} />
+              <CameraPresetController
+                preset={anglePreset}
+                stage={stage}
+                command={cameraCommand}
+              />
 
               <ambientLight intensity={0.85} color="#f5f7f4" />
               <directionalLight position={[3.2, 4.5, 4]} intensity={1.75} castShadow />
@@ -805,7 +925,10 @@ export function PendantExplorer3D() {
         {/* Right: Selected Component Details & 11-Part Hardware Selector */}
         <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-5 bg-[#fafbf8]">
           {/* Active Component Detail Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#dbe3dd] shadow-xs space-y-2.5">
+          <div
+            data-demo-target="cad-detail-card"
+            className="p-4 sm:p-5 rounded-2xl bg-white border border-[#dbe3dd] shadow-xs space-y-2.5"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#eaf1e9] border border-[#c7dfd5] flex items-center justify-center shrink-0">
@@ -848,6 +971,7 @@ export function PendantExplorer3D() {
                   <button
                     key={item.id}
                     type="button"
+                    data-demo-target={`cad-part-${item.id}`}
                     onClick={() => {
                       setSelectedId(item.id);
                       if (stage === 'wearable') setStage('parts');
@@ -873,6 +997,7 @@ export function PendantExplorer3D() {
                   <button
                     key={item.id}
                     type="button"
+                    data-demo-target={`cad-part-${item.id}`}
                     onClick={() => {
                       setSelectedId(item.id);
                       setStage('parts');

@@ -57,6 +57,7 @@ export function HardwareShowcaseSection() {
                   <button
                     key={item.id}
                     type="button"
+                    data-demo-target={`hw-${item.id}-btn`}
                     onClick={() =>
                       setScenarioId(
                         item.id === 'sos'
@@ -85,6 +86,7 @@ export function HardwareShowcaseSection() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/architecture"
+                data-demo-target="nav-architecture"
                 className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[13px] font-semibold inline-flex items-center gap-2 transition"
               >
                 <Wifi className="w-4 h-4 text-[#9ad0c6]" />

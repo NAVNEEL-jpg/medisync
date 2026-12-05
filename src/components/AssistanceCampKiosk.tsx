@@ -231,7 +231,9 @@ export function AssistanceCampKiosk({ onPatientEnrolled }: AssistanceCampKioskPr
       </div>
 
       {/* Offline Queue Manager */}
-      <OfflineSyncManager />
+      <div data-demo-target="asha-offline-manager">
+        <OfflineSyncManager />
+      </div>
 
       {successPatient && (
         <div className="rounded-[18px] p-4 bg-[#e5f1ec] border border-[#b5d9ca] flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#164e3e]">
@@ -251,7 +253,10 @@ export function AssistanceCampKiosk({ onPatientEnrolled }: AssistanceCampKioskPr
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Enrollment Form (8 cols) */}
-        <div className="lg:col-span-8 rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)]">
+        <div
+          data-demo-target="asha-enroll-form"
+          className="lg:col-span-8 rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)]"
+        >
           <h2 className="font-serif text-[26px] text-[#17383a] mb-4 flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-[#366f68]" />
             <span>Register Camp Citizen</span>

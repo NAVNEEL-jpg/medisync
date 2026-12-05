@@ -190,6 +190,7 @@ export function PatientQRCode({
       {/* GPU CSS 3D Spatial Flip Card: Front (Revocable QR) / Back (Directives) */}
       <div className="perspective-1000 w-full max-w-[280px]">
         <div
+          data-demo-target="qr-flip-card"
           onClick={() => setCardFlipped((f) => !f)}
           role="button"
           tabIndex={0}

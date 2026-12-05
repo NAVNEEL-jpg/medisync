@@ -1,38 +1,129 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useAssistive } from '@/context/AssistiveContext';
+import { useTelemetry } from '@/context/TelemetryContext';
+import type { ExplorerStage } from './PendantExplorer3D';
 
 const CareLinkCanvasInner = dynamic(
   () => import('./CareLinkCanvasInner').then((mod) => mod.CareLinkCanvasInner),
   { ssr: false }
 );
 
+export interface HeroCameraHandlers {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  orbitRotate: (azimuthOffsetRad: number) => void;
+}
+
+export interface ExplorerCameraHandlers {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  orbitRotate: (azimuthOffsetRad: number) => void;
+  triggerExplodedView: (explodeFactor?: number) => void;
+  setExplorerStage: (stage: ExplorerStage) => void;
+  focusPart: (partId: string) => void;
+}
+
+export interface ThreeControllerActions {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  orbitRotate: (azimuthOffsetRad: number) => void;
+  triggerExplodedView: (explodeFactor?: number) => void;
+  setExplorerStage: (stage: ExplorerStage) => void;
+  focusPart: (partId: string) => void;
+  setAlertState: (mode: 'standby' | 'sos' | 'fall') => void;
+}
+
 interface ThreeBridgeContextValue {
   webglReady: boolean;
   highContrastDisabled: boolean;
   reducedMotion: boolean;
   contextLost: boolean;
+  controller: ThreeControllerActions;
+  registerHeroHandlers: (handlers: HeroCameraHandlers | null) => void;
+  registerExplorerHandlers: (handlers: ExplorerCameraHandlers | null) => void;
 }
+
+const NOOP_CONTROLLER: ThreeControllerActions = {
+  zoomIn: () => {},
+  zoomOut: () => {},
+  orbitRotate: () => {},
+  triggerExplodedView: () => {},
+  setExplorerStage: () => {},
+  focusPart: () => {},
+  setAlertState: () => {},
+};
 
 const ThreeBridgeContext = createContext<ThreeBridgeContextValue>({
   webglReady: false,
   highContrastDisabled: false,
   reducedMotion: false,
   contextLost: false,
+  controller: NOOP_CONTROLLER,
+  registerHeroHandlers: () => {},
+  registerExplorerHandlers: () => {},
 });
 
 export function useThreeBridge() {
   return useContext(ThreeBridgeContext);
 }
 
+export function useThreeController(): ThreeControllerActions {
+  return useContext(ThreeBridgeContext).controller;
+}
+
 export function CareLinkThreeProvider({ children }: { children: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { prefs } = useAssistive();
+  const { setScenarioId } = useTelemetry();
   const [webglSupported, setWebglSupported] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+
+  const heroHandlersRef = useRef<HeroCameraHandlers | null>(null);
+  const explorerHandlersRef = useRef<ExplorerCameraHandlers | null>(null);
+
+  const registerHeroHandlers = useCallback((handlers: HeroCameraHandlers | null) => {
+    heroHandlersRef.current = handlers;
+  }, []);
+
+  const registerExplorerHandlers = useCallback((handlers: ExplorerCameraHandlers | null) => {
+    explorerHandlersRef.current = handlers;
+  }, []);
+
+  const controller = useMemo<ThreeControllerActions>(
+    () => ({
+      zoomIn: () => {
+        explorerHandlersRef.current?.zoomIn();
+        heroHandlersRef.current?.zoomIn();
+      },
+      zoomOut: () => {
+        explorerHandlersRef.current?.zoomOut();
+        heroHandlersRef.current?.zoomOut();
+      },
+      orbitRotate: (azimuthOffsetRad: number) => {
+        explorerHandlersRef.current?.orbitRotate(azimuthOffsetRad);
+        heroHandlersRef.current?.orbitRotate(azimuthOffsetRad);
+      },
+      triggerExplodedView: (explodeFactor?: number) => {
+        explorerHandlersRef.current?.triggerExplodedView(explodeFactor);
+      },
+      setExplorerStage: (stage: ExplorerStage) => {
+        explorerHandlersRef.current?.setExplorerStage(stage);
+      },
+      focusPart: (partId: string) => {
+        explorerHandlersRef.current?.focusPart(partId);
+      },
+      setAlertState: (mode: 'standby' | 'sos' | 'fall') => {
+        setScenarioId(
+          mode === 'sos' ? 'manual-sos' : mode === 'fall' ? 'suspected-fall' : 'normal-day'
+        );
+      },
+    }),
+    [setScenarioId]
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -69,6 +160,9 @@ export function CareLinkThreeProvider({ children }: { children: React.ReactNode 
         highContrastDisabled: prefs.highContrast,
         reducedMotion,
         contextLost,
+        controller,
+        registerHeroHandlers,
+        registerExplorerHandlers,
       }}
     >
       <div ref={containerRef} className="relative min-h-full flex flex-col flex-1 w-full">

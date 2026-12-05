@@ -10,6 +10,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import { AssistiveProvider } from '@/context/AssistiveContext';
 import { TelemetryProvider } from '@/context/TelemetryContext';
 import { CareLinkThreeProvider } from '@/components/three/CareLinkThreeProvider';
+import { AutonomousDemoProvider } from '@/context/AutonomousDemoContext';
+import { DemoDirectorOverlay } from '@/components/DemoDirectorOverlay';
 import { PersistentShell } from '@/components/layout/PersistentShell';
 
 export const viewport: Viewport = {
@@ -72,7 +74,10 @@ export default function RootLayout({
           <AssistiveProvider>
             <TelemetryProvider>
               <CareLinkThreeProvider>
-                <PersistentShell>{children}</PersistentShell>
+                <AutonomousDemoProvider>
+                  <PersistentShell>{children}</PersistentShell>
+                  <DemoDirectorOverlay />
+                </AutonomousDemoProvider>
               </CareLinkThreeProvider>
             </TelemetryProvider>
           </AssistiveProvider>

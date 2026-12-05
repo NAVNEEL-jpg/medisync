@@ -136,7 +136,10 @@ export function LandingPage() {
 
             {/* Hero Right Hardware Stage */}
             <div className="lg:col-span-5">
-              <div className="rounded-[28px] bg-[#fafbf8] border border-[#dbe3dd] p-4 sm:p-5 shadow-lg space-y-3">
+              <div
+                data-demo-target="hero-card"
+                className="rounded-[28px] bg-[#fafbf8] border border-[#dbe3dd] p-4 sm:p-5 shadow-lg space-y-3"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#eaf1e9] text-[#164e3e] border border-[#b5d9ca]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#366f68]" />
@@ -147,6 +150,7 @@ export function LandingPage() {
                       <button
                         key={m}
                         type="button"
+                        data-demo-target={`hero-${m}-btn`}
                         onClick={() =>
                           setScenarioId(
                             m === 'sos'
@@ -184,6 +188,7 @@ export function LandingPage() {
                   <span>Direct ESP32 Wi-Fi · 3.7V 320mAh Li-Po</span>
                   <Link
                     href="/hardware"
+                    data-demo-target="hero-inspect-cad-link"
                     className="font-bold text-[#366f68] hover:underline"
                   >
                     Inspect Full 3D CAD →
@@ -196,7 +201,9 @@ export function LandingPage() {
       </section>
 
       {/* Live Epidemiological Alert Marquee */}
-      <LiveNewsMarquee />
+      <div data-demo-target="live-medical-wire">
+        <LiveNewsMarquee />
+      </div>
 
       {/* 2. Dedicated Sub-Pages & Subdomain Hub Grid */}
       <section className="bg-[#f5f7f4] border-b border-[#dbe3dd] py-14 sm:py-20">
@@ -231,6 +238,7 @@ export function LandingPage() {
                 <Link
                   key={card.href}
                   href={card.href}
+                  data-demo-target={`nav-card-${card.href.replace('/', '') || 'home'}`}
                   className="group p-5 rounded-[20px] bg-white border border-[#dbe3dd] hover:border-[#366f68] hover:shadow-md transition flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
@@ -353,7 +361,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
+            <div data-demo-target="need-stats" className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
               {NEED_STATS.map((stat) => (
                 <div
                   key={stat.index}
@@ -406,6 +414,7 @@ export function LandingPage() {
 
             <button
               type="button"
+              data-demo-target="radar-open-btn"
               onClick={() => setShowBiosurveillanceModal(true)}
               className="min-h-[46px] px-6 py-3 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[14px] font-semibold inline-flex items-center gap-2 shrink-0 transition cursor-pointer"
             >
@@ -496,6 +505,7 @@ export function LandingPage() {
               </div>
               <button
                 type="button"
+                data-demo-target="radar-close-btn"
                 onClick={() => setShowBiosurveillanceModal(false)}
                 className="w-9 h-9 rounded-full border border-[#dbe3dd] bg-[#f5f7f4] hover:bg-[#edf2ed] text-[#17383a] flex items-center justify-center cursor-pointer"
                 aria-label="Close Biosurveillance Radar"

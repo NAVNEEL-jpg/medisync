@@ -110,11 +110,10 @@ export function CaregiverDashboard() {
                 key={pat.id}
                 type="button"
                 onClick={() => setSelectedPatient(pat)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer border ${
-                  active
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer border ${active
                     ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
                     : 'bg-white text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
-                }`}
+                  }`}
               >
                 {pat.fullName}
               </button>
@@ -158,6 +157,7 @@ export function CaregiverDashboard() {
               </a>
               <button
                 type="button"
+                data-demo-target="cg-ack-btn"
                 onClick={() => handleAcknowledgeAlert(activeAlerts[0].id)}
                 className="min-h-[40px] px-4 py-2 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[12px] font-bold cursor-pointer"
               >
@@ -206,8 +206,8 @@ export function CaregiverDashboard() {
                   ? 'FALL_DETECTED'
                   : 'SOS_TRIGGERED'
                 : device?.status === 'OFFLINE'
-                ? 'OFFLINE'
-                : 'ONLINE'
+                  ? 'OFFLINE'
+                  : 'ONLINE'
             }
             batteryLevel={device?.batteryLevel ?? 86}
             bpm={latestTelemetry?.heartRate ?? selectedPatient.vitals.heartRate ?? 74}
@@ -248,6 +248,7 @@ export function CaregiverDashboard() {
 
           <button
             type="button"
+            data-demo-target="cg-voice-btn"
             onClick={handlePingPatientVoice}
             className="w-full min-h-[42px] rounded-full bg-[#f2eee4] text-[#17383a] hover:bg-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
           >
@@ -321,14 +322,14 @@ export function CaregiverDashboard() {
               <div className="grid sm:grid-cols-2 gap-3">
                 {(selectedPatient.prescriptions.length > 0
                   ? selectedPatient.prescriptions.slice(0, 4).map((p) => ({
-                      name: p.medicationName,
-                      dosage: p.dosage,
-                      frequency: p.frequency,
-                    }))
+                    name: p.medicationName,
+                    dosage: p.dosage,
+                    frequency: p.frequency,
+                  }))
                   : [
-                      { name: 'Metformin 500mg', dosage: 'After Breakfast', frequency: 'OD' },
-                      { name: 'Atorvastatin 10mg', dosage: 'Bedtime', frequency: 'HS' },
-                    ]
+                    { name: 'Metformin 500mg', dosage: 'After Breakfast', frequency: 'OD' },
+                    { name: 'Atorvastatin 10mg', dosage: 'Bedtime', frequency: 'HS' },
+                  ]
                 ).map((med, idx) => (
                   <div
                     key={idx}
@@ -374,11 +375,10 @@ export function CaregiverDashboard() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            ev.status === 'ACTIVE'
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${ev.status === 'ACTIVE'
                               ? 'bg-[#f5e4dc] text-[#9b2c1f]'
                               : 'bg-[#e5f1ec] text-[#164e3e]'
-                          }`}
+                            }`}
                         >
                           {ev.status}
                         </span>

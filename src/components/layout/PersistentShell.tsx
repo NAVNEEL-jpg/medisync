@@ -17,10 +17,13 @@ import {
   WifiOff,
   LogOut,
   ShieldCheck,
+  Play,
+  Square,
 } from 'lucide-react';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useAssistive } from '@/context/AssistiveContext';
+import { useAutonomousDemo } from '@/context/AutonomousDemoContext';
 import { DesignForBharatModal } from '@/components/DesignForBharatModal';
 
 const PRIMARY_NAV = [
@@ -44,6 +47,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const { user, logOut } = useAuth();
   const { prefs, setLanguage, setHighContrast } = useAssistive();
+  const { isRunning: demoRunning, startDemo, stopDemo } = useAutonomousDemo();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDossierModal, setShowDossierModal] = useState(false);
 
@@ -90,6 +94,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-demo-target={`nav-link-${item.href}`}
                   aria-current={active ? 'page' : undefined}
                   className={`px-3 py-1.5 rounded-full text-[13px] font-semibold transition-all whitespace-nowrap ${
                     active
@@ -103,8 +108,27 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Persistent Assistive + Auth Controls */}
+          {/* Persistent Assistive + Automate + Auth Controls */}
           <div className="hidden sm:flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-demo-target="automate-btn"
+              onClick={() => (demoRunning ? stopDemo() : startDemo(0))}
+              title={demoRunning ? 'Stop Automated 4-Min Demo' : 'Start 4-Min Automate Voice & Cursor Tour'}
+              className={`min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 ${
+                demoRunning
+                  ? 'bg-[#102e31] text-[#f2eee4] border border-[#72aaa0]'
+                  : 'bg-[#df6657] hover:bg-[#c54f40] text-white'
+              }`}
+            >
+              {demoRunning ? (
+                <Square className="w-3 h-3 fill-current" />
+              ) : (
+                <Play className="w-3 h-3 fill-current" />
+              )}
+              <span>{demoRunning ? 'Stop Auto' : 'Automate'}</span>
+            </button>
+
             <button
               type="button"
               onClick={nextLanguage}
@@ -170,14 +194,35 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full border border-[#dbe3dd] bg-white text-[#17383a]"
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-demo-target="automate-btn-mobile"
+              onClick={() => (demoRunning ? stopDemo() : startDemo(0))}
+              className={`sm:hidden min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                demoRunning
+                  ? 'bg-[#102e31] text-[#f2eee4] border border-[#72aaa0]'
+                  : 'bg-[#df6657] text-white'
+              }`}
+              aria-label={demoRunning ? 'Stop Automated Demo' : 'Start Automated Demo'}
+            >
+              {demoRunning ? (
+                <Square className="w-3 h-3 fill-current" />
+              ) : (
+                <Play className="w-3 h-3 fill-current" />
+              )}
+              <span>{demoRunning ? 'Stop' : 'Automate'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full border border-[#dbe3dd] bg-white text-[#17383a]"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {/* Dedicated Deep-Linkable Workspace Bar (1-click switching with active-route highlight) */}
@@ -196,6 +241,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={ws.href}
                     href={ws.href}
+                    data-demo-target={`ws-link-${ws.href}`}
                     aria-current={active ? 'page' : undefined}
                     className={`px-2.5 py-1 rounded-full text-[11px] sm:text-[12px] font-semibold whitespace-nowrap transition-all shrink-0 ${
                       active
