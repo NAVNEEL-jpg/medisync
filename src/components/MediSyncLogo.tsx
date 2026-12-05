@@ -1,12 +1,11 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 
 interface MediSyncLogoProps {
-  /** Size of the logo icon in px — the icon is always square */
+  /** Size of the logo icon in px — always square with asymmetric CareLink squircle corners */
   size?: number;
-  /** Show the wordmark "MediSync" next to the icon (default: true) */
+  /** Show the wordmark "MediSync CareLink" next to the icon (default: true) */
   showWordmark?: boolean;
   /** Subtitle text below the wordmark. Pass null to hide. */
   subtitle?: string | null;
@@ -14,53 +13,75 @@ interface MediSyncLogoProps {
   subtitleClass?: string;
   /** Wordmark colour override */
   wordmarkClass?: string;
+  /** Render for dark pine surfaces */
+  inverted?: boolean;
   className?: string;
 }
 
 /**
- * Reusable MediSync logo component.
- *
- * Usage:
- *   <MediSyncLogo />                       — icon + wordmark
- *   <MediSyncLogo size={32} />             — smaller icon + wordmark
- *   <MediSyncLogo showWordmark={false} />  — icon only
- *   <MediSyncLogo subtitle="Healthcare terminal" />
+ * CareLink Botanical Clinical Brand Mark & Dual-Font Wordmark.
+ * Asymmetric squircle (14px 14px 14px 5px) in Deep Pine (#17383a) housing
+ * the silhouette mark in Warm Cream (#f2f6ef) with an Emergency Coral (#df6657) medical cross.
  */
 export function MediSyncLogo({
   size = 40,
   showWordmark = true,
   subtitle = 'Technology That Cares. Healthcare That Reaches Everyone.',
-  subtitleClass = 'text-[10px] text-[var(--color-foreground-muted)] font-medium',
-  wordmarkClass = 'font-display font-bold text-[16px] tracking-tight text-[var(--color-foreground)]',
+  subtitleClass,
+  wordmarkClass,
+  inverted = false,
   className = '',
 }: MediSyncLogoProps) {
+  const defaultWordmark = inverted
+    ? 'font-display font-bold text-[17px] tracking-tight text-[#f2eee4]'
+    : 'font-display font-bold text-[17px] tracking-tight text-[#17383a]';
+  const defaultCareLink = inverted
+    ? 'font-serif italic text-[19px] font-normal text-[#9ad0c6] leading-none'
+    : 'font-serif italic text-[19px] font-normal text-[#366f68] leading-none';
+  const defaultSubtitle = inverted
+    ? 'text-[11px] text-[#b4ccc8] font-medium'
+    : 'text-[11px] text-[#536b60] font-medium';
+
   return (
     <div className={`flex items-center gap-3 ${className}`}>
-      {/* Logo icon — the uploaded MediSync logo image */}
       <div
-        className="rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-sm border border-teal-500/20"
-        style={{ width: size, height: size }}
+        className="shrink-0 flex items-center justify-center rounded-[14px_14px_14px_5px] overflow-hidden border border-[#17383a]/15"
+        style={{ width: size, height: size, backgroundColor: '#17383a' }}
       >
-        <Image
-          src="/medisync-logo.jpg"
-          alt="MediSync CareLink Logo"
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 64 64"
+          fill="none"
           width={size}
           height={size}
-          className="object-cover w-full h-full"
-          priority
-        />
+          aria-hidden="true"
+        >
+          <rect width="64" height="64" rx="18" fill="#17383a" />
+          <path
+            d="M32 13c-7.5 0-13.5 5.8-13.5 13v17.5c0 4.4 3.5 7.9 7.9 7.9h11.2c4.4 0 7.9-3.5 7.9-7.9V26c0-7.2-6-13-13.5-13Z"
+            stroke="#f2f6ef"
+            strokeWidth="3.4"
+          />
+          <path
+            d="M32 30v12M26 36h12"
+            stroke="#df6657"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <circle cx="32" cy="24" r="2.2" fill="#f2f6ef" />
+        </svg>
       </div>
 
       {showWordmark && (
-        <div>
-          <div className="flex items-center gap-1.5">
-            <span className={wordmarkClass}>MediSync</span>
-            <span className="text-[12px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-600 border border-teal-500/20">
-              CareLink
-            </span>
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className={wordmarkClass || defaultWordmark}>MediSync</span>
+            <span className={defaultCareLink}>CareLink</span>
           </div>
           {subtitle && (
-            <p className={`${subtitleClass} block leading-none mt-1`}>{subtitle}</p>
+            <p className={`${subtitleClass || defaultSubtitle} block leading-tight mt-0.5 truncate max-w-[320px]`}>
+              {subtitle}
+            </p>
           )}
         </div>
       )}

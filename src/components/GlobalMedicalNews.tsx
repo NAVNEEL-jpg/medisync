@@ -139,7 +139,7 @@ export function GlobalMedicalNews() {
       <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 text-xs shadow-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="opacity-90 absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
           </span>
           <span className="font-extrabold text-emerald-700 tracking-wider uppercase text-[11px] flex items-center gap-1.5">
@@ -155,7 +155,7 @@ export function GlobalMedicalNews() {
           <button
             onClick={() => fetchLiveNews(searchQuery, activeFilter)}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold border border-sky-200 transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#366f68] font-bold border border-[#dbe3dd] transition cursor-pointer disabled:opacity-50"
             title="Refresh breaking medical news"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -178,11 +178,11 @@ export function GlobalMedicalNews() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search medical news (e.g. measles, dengue, cardiac, oncology, FDA recall)..."
-            className="w-full text-xs pl-10 pr-20 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0284c7] text-slate-900 placeholder:text-slate-400 font-medium"
+            className="w-full text-xs pl-10 pr-20 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-hidden focus:ring-2 focus:ring-[#366f68] text-slate-900 placeholder:text-slate-400 font-medium"
           />
           <button
             type="submit"
-            className="absolute right-1.5 top-1.5 px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded-lg text-xs font-bold transition"
+            className="absolute right-1.5 top-1.5 px-3 py-1.5 bg-[#17383a] hover:bg-[#102e31] text-white rounded-lg text-xs font-bold transition"
           >
             Search
           </button>
@@ -194,7 +194,7 @@ export function GlobalMedicalNews() {
             onClick={() => setActiveFilter('all')}
             className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition ${
               activeFilter === 'all'
-                ? 'bg-[#0284c7] text-white shadow-xs'
+                ? 'bg-[#17383a] text-white shadow-xs'
                 : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -250,7 +250,7 @@ export function GlobalMedicalNews() {
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold text-sky-700 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-[#366f68] tracking-wider">
                   Planetary Biosurveillance Relay
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900">
@@ -259,17 +259,17 @@ export function GlobalMedicalNews() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 opacity-90"></span>
                   4 Critical Bio-Clusters
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e5f1ec] text-[#164e3e]">
                   11 Sentinel Stations
                 </span>
               </div>
             </div>
 
             {/* Interactive Biosurveillance Canvas Map Simulation */}
-            <div className="h-56 rounded-xl bg-gradient-to-tr from-slate-950 via-[#0c1424] to-slate-900 border border-slate-800 relative overflow-hidden flex flex-col justify-between p-4 text-white">
+            <div className="h-56 rounded-xl bg-[#163638] border border-slate-800 relative overflow-hidden flex flex-col justify-between p-4 text-white">
               {/* Grid Lines */}
               <div
                 className="absolute inset-0 opacity-15 pointer-events-none"
@@ -282,7 +282,7 @@ export function GlobalMedicalNews() {
               {/* Vector Pins */}
               <div className="relative z-10 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300">
-                  <Globe2 className="w-4 h-4 text-sky-400" />
+                  <Globe2 className="w-4 h-4 text-[#9ad0c6]" />
                   <span>Sentinel Grid Coordinate Tracking</span>
                 </div>
                 <span className="text-[10px] bg-red-600/80 px-2 py-0.5 rounded text-white font-mono font-bold">
@@ -293,7 +293,7 @@ export function GlobalMedicalNews() {
               {/* Simulated Map Graphic with Interactive Bio-Coordinates */}
               <div className="relative z-10 my-auto grid grid-cols-3 gap-4 text-center">
                 {/* Cluster 1 */}
-                <div className="bg-slate-900/80 border border-red-500/60 p-2.5 rounded-xl backdrop-blur-xs">
+                <div className="bg-[#1b423d] border border-red-500/60 p-2.5 rounded-xl backdrop-blur-xs">
                   <span className="w-2 h-2 rounded-full bg-red-500 inline-block animate-pulse mb-1"></span>
                   <p className="text-xs font-bold text-white">Kie-Ntem, Eq. Guinea</p>
                   <p className="text-[10px] text-red-400 font-mono">Marburg Virus (VHF)</p>
@@ -301,7 +301,7 @@ export function GlobalMedicalNews() {
                 </div>
 
                 {/* Cluster 2 */}
-                <div className="bg-slate-900/80 border border-amber-500/60 p-2.5 rounded-xl backdrop-blur-xs">
+                <div className="bg-[#1b423d] border border-amber-500/60 p-2.5 rounded-xl backdrop-blur-xs">
                   <span className="w-2 h-2 rounded-full bg-amber-500 inline-block mb-1"></span>
                   <p className="text-xs font-bold text-white">Global Flyway Monitoring</p>
                   <p className="text-[10px] text-amber-400 font-mono">H5N1 Clade 2.3.4.4b</p>
@@ -309,10 +309,10 @@ export function GlobalMedicalNews() {
                 </div>
 
                 {/* Cluster 3 */}
-                <div className="bg-slate-900/80 border border-sky-500/60 p-2.5 rounded-xl backdrop-blur-xs">
+                <div className="bg-[#1b423d] border border-sky-500/60 p-2.5 rounded-xl backdrop-blur-xs">
                   <span className="w-2 h-2 rounded-full bg-sky-500 inline-block mb-1"></span>
                   <p className="text-xs font-bold text-white">Entebbe, Uganda</p>
-                  <p className="text-[10px] text-sky-400 font-mono">Sudan Ebolavirus Trial</p>
+                  <p className="text-[10px] text-[#9ad0c6] font-mono">Sudan Ebolavirus Trial</p>
                   <p className="text-[9px] text-slate-400 mt-0.5">Ring-Vaccination Active</p>
                 </div>
               </div>
@@ -323,7 +323,7 @@ export function GlobalMedicalNews() {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => alert('Exporting Epi-Cluster Vector (.JSON/HL7)...')}
-                    className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1"
+                    className="text-[#9ad0c6] hover:text-sky-300 font-bold flex items-center gap-1"
                   >
                     <FileDown className="w-3.5 h-3.5" />
                     <span>Export Epi-Cluster Vector (.JSON/HL7)</span>
@@ -336,7 +336,7 @@ export function GlobalMedicalNews() {
           {/* Verified Clinical Dispatches Header */}
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#0284c7]" />
+              <ShieldCheck className="w-4 h-4 text-[#366f68]" />
               Verified Clinical Dispatches
             </h3>
             <span className="text-xs text-slate-500 font-medium">
@@ -360,7 +360,7 @@ export function GlobalMedicalNews() {
               filteredDispatches.map((dispatch) => (
                 <div
                   key={dispatch.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 transition hover:border-[#0284c7]/60"
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 transition hover:border-[#366f68]/60"
                 >
                 {/* Meta Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -370,7 +370,7 @@ export function GlobalMedicalNews() {
                         dispatch.category === 'CRITICAL OUTBREAK'
                           ? 'bg-red-100 text-red-800'
                           : dispatch.category === 'BREAKTHROUGH THERAPEUTIC'
-                          ? 'bg-sky-100 text-sky-800'
+                          ? 'bg-[#e5f1ec] text-[#164e3e]'
                           : dispatch.category === 'PEER REVIEWED CLINICAL TRIAL'
                           ? 'bg-blue-100 text-blue-800'
                           : 'bg-amber-100 text-amber-800'
@@ -410,7 +410,7 @@ export function GlobalMedicalNews() {
                     <ul className="space-y-1 text-slate-700">
                       {dispatch.emergencyTakeaways.map((takeaway, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#0284c7] mt-1.5 shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#17383a] mt-1.5 shrink-0" />
                           <span>{takeaway}</span>
                         </li>
                       ))}
@@ -420,9 +420,9 @@ export function GlobalMedicalNews() {
 
                 {/* Paramedic Dosing Box */}
                 {dispatch.paramedicDosing && (
-                  <div className="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200 grid sm:grid-cols-2 gap-2 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] grid sm:grid-cols-2 gap-2 text-xs">
                     <div>
-                      <p className="font-bold text-sky-900 text-[11px] uppercase">
+                      <p className="font-bold text-[#17383a] text-[11px] uppercase">
                         EMS / PARAMEDIC DOSING
                       </p>
                       <p className="text-slate-800 mt-0.5 font-medium">
@@ -430,7 +430,7 @@ export function GlobalMedicalNews() {
                       </p>
                     </div>
                     <div>
-                      <p className="font-bold text-sky-900 text-[11px] uppercase">
+                      <p className="font-bold text-[#17383a] text-[11px] uppercase">
                         EMERGENCY REBOUND PROFILE
                       </p>
                       <p className="text-slate-800 mt-0.5 font-medium">
@@ -471,7 +471,7 @@ export function GlobalMedicalNews() {
                         className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition text-xs shadow-xs ${
                           dispatch.actionButtonType === 'danger'
                             ? 'bg-red-600 hover:bg-red-700 text-white'
-                            : 'bg-[#0284c7] hover:bg-[#0369a1] text-white'
+                            : 'bg-[#17383a] hover:bg-[#102e31] text-white'
                         }`}
                       >
                         <span>{dispatch.actionButtonText}</span>
@@ -483,7 +483,7 @@ export function GlobalMedicalNews() {
                         className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition text-xs shadow-xs ${
                           dispatch.actionButtonType === 'danger'
                             ? 'bg-red-600 hover:bg-red-700 text-white'
-                            : 'bg-[#0284c7] hover:bg-[#0369a1] text-white'
+                            : 'bg-[#17383a] hover:bg-[#102e31] text-white'
                         }`}
                       >
                         <span>{dispatch.actionButtonText}</span>
@@ -533,7 +533,7 @@ export function GlobalMedicalNews() {
                 <Radio className="w-4 h-4 text-red-600 animate-pulse" />
                 <h4 className="font-extrabold text-slate-900 text-sm">Global NGO Relay</h4>
               </div>
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#e5f1ec] text-[#164e3e]">
                 STREAM ONLINE
               </span>
             </div>
@@ -545,7 +545,7 @@ export function GlobalMedicalNews() {
             <div className="p-3 rounded-xl bg-slate-950 text-white space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold flex items-center gap-1.5 text-red-400">
-                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                  <span className="w-2 h-2 rounded-full bg-red-500 opacity-90"></span>
                   MSF Goma Trauma Hub
                 </span>
                 <span className="text-slate-400 font-mono text-[10px]">Ch. 04 Secure</span>
@@ -568,7 +568,7 @@ export function GlobalMedicalNews() {
               <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
                 <button
                   onClick={() => alert('Tuning in to MSF Goma encrypted frequency...')}
-                  className="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold transition flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-[#366f68] hover:bg-[#2a5953] text-white font-bold transition flex items-center gap-1"
                 >
                   <Volume2 className="w-3 h-3" />
                   <span>Monitor Frequency</span>
@@ -599,7 +599,7 @@ export function GlobalMedicalNews() {
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span className="font-semibold text-slate-800 text-[11px]">{item.name}</span>
                   </div>
-                  <span className="font-mono text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded">
+                  <span className="font-mono text-[10px] font-bold text-[#366f68] bg-sky-50 px-2 py-0.5 rounded">
                     {item.score}
                   </span>
                 </div>
@@ -619,7 +619,7 @@ export function GlobalMedicalNews() {
                 <button
                   key={i}
                   onClick={() => setSearchQuery(tag.replace('#', ''))}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-mono font-medium border border-sky-200 transition"
+                  className="text-xs px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-[#e5f1ec] text-[#164e3e] font-mono font-medium border border-[#dbe3dd] transition"
                 >
                   {tag}
                 </button>
@@ -628,7 +628,7 @@ export function GlobalMedicalNews() {
           </div>
 
           {/* Emergency Triage Pager */}
-          <div className="bg-gradient-to-br from-[#0f172a] to-slate-900 text-white rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="bg-[#163638] text-white rounded-2xl p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-amber-400" />
               <h4 className="font-extrabold text-sm">Emergency Triage Pager</h4>
@@ -661,7 +661,7 @@ export function GlobalMedicalNews() {
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold rounded-xl transition shadow-xs"
+                  className="w-full py-2.5 bg-[#17383a] hover:bg-[#102e31] text-white font-bold rounded-xl transition shadow-xs"
                 >
                   Activate Clinical Alerts
                 </button>

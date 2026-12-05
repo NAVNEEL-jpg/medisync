@@ -28,7 +28,6 @@ export function Modal({
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Trap focus & handle ESC
   useEffect(() => {
     if (!open) return;
 
@@ -38,7 +37,6 @@ export function Modal({
         return;
       }
 
-      // Focus trap
       if (e.key === 'Tab' && dialogRef.current) {
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -65,7 +63,6 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  // Auto-focus first element
   useEffect(() => {
     if (open && dialogRef.current) {
       const first = dialogRef.current.querySelector<HTMLElement>(
@@ -79,15 +76,13 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#102e31]/45 backdrop-blur-sm"
         style={{ animation: 'backdrop-in 200ms ease-out both' }}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal content */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -95,20 +90,19 @@ export function Modal({
         aria-label={title}
         className={`
           relative z-10 w-full ${sizeStyles[size]}
-          bg-white rounded-2xl
-          shadow-xl border border-[var(--color-border)]/30
+          bg-[#fafbf8] rounded-[22px]
+          shadow-[var(--shadow-xl)] border border-[#dbe3dd]
           overflow-hidden
           ${className}
         `}
-        style={{ animation: 'modal-in 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both' }}
+        style={{ animation: 'modal-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
       >
-        {/* Header */}
         {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--color-border)]/30">
-            <h2 className="text-subtitle">{title}</h2>
+          <div className="flex items-center justify-between px-6 py-4 border-b border-[#dbe3dd] bg-white">
+            <h2 className="font-serif text-xl text-[#17383a]">{title}</h2>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[var(--color-foreground-muted)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] transition-colors cursor-pointer press-scale"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full text-[#536b60] hover:bg-[#edf2ed] hover:text-[#17383a] transition-colors cursor-pointer press-scale"
               aria-label="Close dialog"
             >
               <X className="w-4 h-4" />
@@ -116,12 +110,11 @@ export function Modal({
           </div>
         )}
 
-        {/* Body */}
         <div className={title ? '' : 'relative'}>
           {!title && (
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 z-10 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer press-scale"
+              className="absolute top-4 right-4 z-10 w-9 h-9 inline-flex items-center justify-center rounded-full text-[#536b60] hover:bg-[#edf2ed] hover:text-[#17383a] transition-colors cursor-pointer press-scale"
               aria-label="Close dialog"
             >
               <X className="w-4 h-4" />

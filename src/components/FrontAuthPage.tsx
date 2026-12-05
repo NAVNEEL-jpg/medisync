@@ -1,135 +1,129 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAuth, UserRole } from '@/context/AuthContext';
-import { Button } from '@/components/ui/Button';
-import { DarkInput } from '@/components/ui/Input';
-import { DarkCard } from '@/components/ui/Card';
-import { DarkTabBar } from '@/components/ui/TabBar';
-import { Badge } from '@/components/ui/Badge';
 import {
   Shield,
   Activity,
-  Building2,
-  User,
-  Mail,
+  QrCode,
   Phone,
   Fingerprint,
-  ArrowRight,
+  Mail,
   Lock,
   Eye,
   EyeOff,
-  Stethoscope,
-  CheckCircle2,
+  User,
+  Building2,
+  FileBadge,
+  HeartPulse,
+  ArrowRight,
   AlertCircle,
-  Sparkles,
-  QrCode,
+  CheckCircle2,
+  Stethoscope,
 } from 'lucide-react';
+import { useAuth, UserRole } from '@/context/AuthContext';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
+import { Input } from '@/components/ui/Input';
+import { TabBar } from '@/components/ui/TabBar';
+import { Button } from '@/components/ui/Button';
 
 interface FrontAuthPageProps {
   onEnterDashboard?: (targetRole?: UserRole) => void;
+  onBack?: () => void;
 }
 
 interface ParsedAuthError {
   title: string;
   message: string;
-  type: 'unauthorized_domain' | 'email_in_use' | 'invalid_credential' | 'user_not_found' | 'general';
+  suggestion?: string;
+  type:
+    | 'unauthorized_domain'
+    | 'email_in_use'
+    | 'invalid_credential'
+    | 'user_not_found'
+    | 'general';
 }
 
 function parseAuthError(err: unknown): ParsedAuthError {
   const error = err as { code?: string; message?: string };
   const code = error?.code || '';
-  const msg = error?.message || String(err);
+  const msg = error?.message || 'Authentication failed. Please try again.';
 
   if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
     return {
-      title: 'Firebase Authorized Domain Required',
-      message: 'This domain (medisync-signal4.vercel.app) is not yet added in your Firebase Console. In Firebase, go to Authentication → Settings → Authorized domains and add this domain.',
       type: 'unauthorized_domain',
+      title: 'Domain Authorization Pending',
+      message: 'This domain is not yet whitelisted in your Firebase Auth settings.',
+      suggestion: 'Use an instant demo portal below or create a local profile right now.',
     };
   }
-  if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use') || msg.toLowerCase().includes('already registered')) {
+  if (code === 'auth/email-already-in-use' || msg.includes('already registered')) {
     return {
-      title: 'Account Already Exists',
-      message: 'An account with this email is already registered. Shifted to Sign in.',
       type: 'email_in_use',
+      title: 'Account Already Registered',
+      message: 'An account with this email already exists in MediSync.',
+      suggestion: 'Switched to Sign In so you can enter your password directly.',
     };
   }
   if (
     code === 'auth/user-not-found' ||
     msg.includes('user-not-found') ||
-    msg.toLowerCase().includes('no account exists') ||
-    msg.toLowerCase().includes('create an account first') ||
-    msg.toLowerCase().includes('please sign up first')
+    msg.includes('No account found')
   ) {
     return {
-      title: 'No Account Found',
-      message: 'No account exists for this email. Shifted to Create account.',
       type: 'user_not_found',
+      title: 'Account Not Found',
+      message: 'No existing MediSync profile matched those credentials.',
+      suggestion: 'Switched to Create Account so you can register in under a minute.',
     };
   }
   if (
-    code === 'auth/invalid-credential' ||
     code === 'auth/wrong-password' ||
-    msg.includes('invalid-credential') ||
-    msg.includes('wrong-password') ||
-    msg.toLowerCase().includes('invalid email or password') ||
-    msg.toLowerCase().includes('access denied')
+    code === 'auth/invalid-credential' ||
+    msg.includes('Incorrect password')
   ) {
     return {
-      title: 'Invalid Email or Password',
-      message: 'The email or password entered is incorrect. Access denied.',
       type: 'invalid_credential',
+      title: 'Incorrect Email or Password',
+      message: 'The password did not match our records for this account.',
+      suggestion: 'Check spelling or launch the instant Citizen or Doctor demo below.',
     };
   }
   return {
-    title: 'Authentication Notice',
-    message: msg.replace(/^Firebase:\s*/i, '').replace(/Error\s*\([^)]*\):\s*/i, ''),
     type: 'general',
+    title: 'Verification Attention Required',
+    message: msg.replace(/^Firebase:\s*/i, '').replace(/\(auth\/.*?\)\.?/g, '').trim(),
   };
 }
 
-export function FrontAuthPage({ onEnterDashboard }: FrontAuthPageProps) {
-  const {
-    user,
-    signIn,
-    signUpCitizen,
-    signUpOrganisation,
-    quickLoginAs,
-    isFirebaseActive,
-  } = useAuth();
+export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) {
+  const { signIn, signUpCitizen, signUpOrganisation, quickLoginAs } = useAuth();
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authRole, setAuthRole] = useState<'citizen' | 'organisation'>('citizen');
 
-  // Fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
   const [authError, setAuthError] = useState<ParsedAuthError | null>(null);
-  const [authNotice, setAuthNotice] = useState<{
-    title: string;
-    message: string;
-  } | null>(null);
+  const [authNotice, setAuthNotice] = useState<{ title: string; message: string } | null>(null);
   const [isEmailSubmitting, setIsEmailSubmitting] = useState(false);
   const [isOrgSubmitting, setIsOrgSubmitting] = useState(false);
   const isAnySubmitting = isEmailSubmitting || isOrgSubmitting;
 
-  // Citizen
+  // Citizen fields
   const [citizenName, setCitizenName] = useState('');
   const [aadhaarNumber, setAadhaarNumber] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [bloodGroup, setBloodGroup] = useState('O+');
 
-  // Organisation
+  // Organisation fields
   const [orgName, setOrgName] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
   const [officerName, setOfficerName] = useState('');
   const [orgType, setOrgType] = useState('Hospital & Trauma Center');
   const [orgPhone, setOrgPhone] = useState('');
 
-  // Aadhaar formatter
   const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '').slice(0, 12);
     const formatted = raw.replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -159,31 +153,37 @@ export function FrontAuthPage({ onEnterDashboard }: FrontAuthPageProps) {
     setAuthError(null);
     setAuthNotice(null);
     setIsEmailSubmitting(true);
+
     try {
       if (authMode === 'login') {
         await signIn(email, password);
         onEnterDashboard?.('PATIENT');
       } else {
         validateAadhaarAndPhone();
-        await signUpCitizen({ name: citizenName, aadhaarNumber, phoneNumber, email, password, bloodGroup });
+        await signUpCitizen({
+          name: citizenName,
+          aadhaarNumber,
+          phoneNumber,
+          email,
+          password,
+          bloodGroup,
+        });
         onEnterDashboard?.('PATIENT');
       }
-    } catch (err: unknown) {
+    } catch (err) {
       const parsed = parseAuthError(err);
       if (parsed.type === 'user_not_found') {
         setAuthMode('signup');
         setAuthNotice({
-          title: 'No Account Found — Switched to Sign Up',
-          message: `No account exists for ${email}. Please complete registration below to create your medical vault.`,
+          title: 'No Account Found: Switched to Sign Up',
+          message: 'Complete your Aadhaar and mobile details below to activate your health vault.',
         });
-        setAuthError(null);
       } else if (parsed.type === 'email_in_use') {
         setAuthMode('login');
         setAuthNotice({
-          title: 'Account Already Exists — Switched to Sign In',
-          message: `An account for ${email} is already registered. Please enter your password to sign in.`,
+          title: 'Account Already Exists: Switched to Sign In',
+          message: 'Enter your password below to unlock your existing health vault.',
         });
-        setAuthError(null);
       } else {
         setAuthError(parsed);
       }
@@ -197,30 +197,37 @@ export function FrontAuthPage({ onEnterDashboard }: FrontAuthPageProps) {
     setAuthError(null);
     setAuthNotice(null);
     setIsOrgSubmitting(true);
+
     try {
       if (authMode === 'login') {
         await signIn(email, password);
         onEnterDashboard?.('DOCTOR');
       } else {
-        await signUpOrganisation({ orgName, licenseNumber, officerName, orgType, phoneNumber: orgPhone, email, password });
+        await signUpOrganisation({
+          orgName,
+          licenseNumber,
+          officerName,
+          orgType,
+          phoneNumber: orgPhone,
+          email,
+          password,
+        });
         onEnterDashboard?.('DOCTOR');
       }
-    } catch (err: unknown) {
+    } catch (err) {
       const parsed = parseAuthError(err);
       if (parsed.type === 'user_not_found') {
         setAuthMode('signup');
         setAuthNotice({
-          title: 'Facility Not Found — Switched to Registration',
-          message: `No account exists for ${email}. Please register your hospital/clinic node below.`,
+          title: 'Facility Not Found: Switched to Registration',
+          message: 'Enter your institutional license and nodal officer details below.',
         });
-        setAuthError(null);
       } else if (parsed.type === 'email_in_use') {
         setAuthMode('login');
         setAuthNotice({
-          title: 'Facility Already Registered — Switched to Sign In',
-          message: `An account for ${email} is already registered. Please enter your password to sign in.`,
+          title: 'Facility Already Registered: Switched to Sign In',
+          message: 'Sign in with your facility email and credentials below.',
         });
-        setAuthError(null);
       } else {
         setAuthError(parsed);
       }
@@ -234,279 +241,204 @@ export function FrontAuthPage({ onEnterDashboard }: FrontAuthPageProps) {
   const isPhoneValid = phoneNumber.replace(/\D/g, '').length >= 10;
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col overflow-x-hidden font-display">
-      {/* Background */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat scale-105"
-        style={{
-          backgroundImage: `url('/login-hero.jpg')`,
-          filter: 'blur(3px) brightness(0.22)',
-        }}
-      />
-      <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#030B1A]/85 via-[#030B1A]/90 to-[#030B1A]/98" />
+    <div className="min-h-screen w-full bg-[#f5f7f4] text-[#17383a] grid lg:grid-cols-12">
+      {/* Left Desktop Proof Panel (Deep Pine Anchor #163638) */}
+      <aside className="hidden lg:flex lg:col-span-5 bg-[#163638] text-[#f2eee4] p-10 xl:p-12 flex-col justify-between border-r border-[#102e31]">
+        <div className="space-y-8">
+          <MediSyncLogo size={42} inverted subtitle="Emergency Medical Database" />
 
-      {/* ── Header ─────────────────────────────────────── */}
-      <header className="relative z-10 w-full px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between">
-        <MediSyncLogo
-          size={36}
-          subtitle="Emergency Medical Database"
-          subtitleClass="text-[10px] sm:text-[11px] text-slate-400 font-medium"
-          wordmarkClass="font-bold text-white text-base sm:text-lg tracking-tight"
-        />
+          <div className="space-y-4 pt-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[12px] font-semibold text-[#9ad0c6]">
+              <span className="w-2 h-2 rounded-full bg-[#df6657]" />
+              <span>ABDM &amp; HL7 FHIR Compliant Network</span>
+            </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Badge variant="success" dot className="hidden md:inline-flex !bg-emerald-500/10 !border-emerald-500/20 !text-emerald-400">
-            System active
-          </Badge>
-          {onEnterDashboard && (
-            <Button
-              variant="outline"
-              size="sm"
-              iconRight={<ArrowRight className="w-3.5 h-3.5" />}
-              onClick={() => onEnterDashboard()}
-              className="!bg-transparent !text-cyan-300 !border-cyan-400/30 hover:!bg-cyan-500/10 text-xs sm:text-sm px-2.5 sm:px-3 py-1.5"
-            >
-              <span className="hidden xs:inline">Explore Dashboard</span>
-              <span className="xs:hidden">Dashboard</span>
-            </Button>
-          )}
-        </div>
-      </header>
-
-      {/* ── Main Content ───────────────────────────────── */}
-      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-8 grid lg:grid-cols-12 gap-3.5 lg:gap-10 items-center">
-
-        {/* Desktop-Only Hero Showcase (Hidden on mobile to prioritize login on small screens) */}
-        <div className="hidden lg:block lg:col-span-6 space-y-4 sm:space-y-5 animate-slideInLeft">
-          <div className="flex items-center gap-2 delay-75 animate-fadeIn">
-            <Badge variant="info" dot className="!bg-cyan-500/10 !border-cyan-400/25 !text-cyan-300 text-[10px] sm:text-xs">
-              24/7 Emergency Access Network
-            </Badge>
-            <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono hidden sm:inline-block">
-              ABDM &amp; HL7 FHIR Compliant
-            </span>
-          </div>
-
-          <div className="space-y-2 animate-fadeIn delay-150">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.12]">
-              Critical Information.
-              <br />
-              <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-                Faster Care.
-              </span>
+            <h1 className="font-serif font-normal text-[44px] xl:text-[50px] leading-[1.0] tracking-[-0.02em] text-[#f2eee4]">
+              Universal Emergency Medical Vault
             </h1>
 
-            <p className="text-[14px] sm:text-[15px] text-slate-300 leading-relaxed max-w-lg font-body">
-              Medical history at first responders&apos; fingertips, when every second counts. Connect ambulances, trauma centers, and citizen vaults with instant emergency triage.
+            <p className="text-[15px] text-[#c7dfd5] leading-relaxed">
+              Medical history at responders&apos; fingertips when seconds matter. Connect trauma bays, ambulances, ASHA kiosks, and citizen health IDs seamlessly.
             </p>
           </div>
 
-          {/* Hero Visual Card */}
-          <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-cyan-500/30 shadow-2xl shadow-cyan-950/60 group bg-slate-900/80 animate-slideInUp delay-250">
-            <div className="relative aspect-[16/9] w-full overflow-hidden">
-              <img
-                src="/login-hero.jpg"
-                alt="MediSync Emergency Field Triage"
-                className="w-full h-full object-cover object-center transform transition-transform duration-700 group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#030B1A] via-[#030B1A]/25 to-transparent" />
-
-              {/* Floating Top Badge */}
-              <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#030B1A]/85 backdrop-blur-md border border-white/15 shadow-lg animate-fadeIn delay-500">
-                <div className="w-5 h-5 rounded-md overflow-hidden shrink-0">
-                  <img src="/medisync-logo.jpg" alt="MediSync" className="w-full h-full object-cover" />
-                </div>
-                <span className="text-[11px] font-display font-semibold text-white tracking-wide">
-                  Live ER Triage Terminal
-                </span>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
-
-              {/* Floating Bottom HUD Stats */}
-              <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 right-3 sm:right-4 flex items-center justify-between gap-2 animate-slideInUp delay-600">
-                <div className="px-3 py-1.5 rounded-xl bg-[#030B1A]/90 backdrop-blur-md border border-cyan-400/30 text-white shadow-md">
-                  <p className="text-[9px] text-cyan-300 font-mono font-semibold uppercase tracking-wider">Field Response</p>
-                  <p className="text-[12px] sm:text-[13px] font-display font-bold">&lt; 8.4s Average EMT Scan</p>
-                </div>
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold shadow-md">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Aadhaar &amp; ABDM Verified</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Metrics */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
-            {[
-              { icon: <Shield className="w-3.5 h-3.5 text-cyan-400" />, title: 'Aadhaar Biometric', desc: 'One-scan patient ID' },
-              { icon: <Activity className="w-3.5 h-3.5 text-rose-400" />, title: 'Break-Glass Audit', desc: 'Tamper-evident ER log' },
-              { icon: <QrCode className="w-3.5 h-3.5 text-emerald-400" />, title: 'Zero-Battery QR', desc: 'Instant paramedic link' },
-            ].map((item, i) => (
-              <div
-                key={item.title}
-                className={`p-2.5 sm:p-3 rounded-xl bg-white/[0.04] border border-white/8 backdrop-blur-xs animate-slideInUp`}
-                style={{ animationDelay: `${400 + i * 80}ms` }}
-              >
-                <div className="flex items-center gap-1.5 mb-1">
-                  {item.icon}
-                  <h3 className="text-[11px] sm:text-[12px] font-semibold text-white truncate">{item.title}</h3>
-                </div>
-                <p className="text-[10px] text-slate-400 leading-tight truncate font-body">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Mobile Compact Hero (< lg) */}
-        <div className="lg:hidden col-span-12 text-center space-y-1.5 py-1 animate-fadeIn">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-[11px] font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>National Health Vault · ABDM Node</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            Universal Emergency Medical Vault
-          </h1>
-          <p className="text-[12px] text-slate-300 max-w-xs mx-auto font-body">
-            Instant triage &amp; secure emergency medical history.
-          </p>
-        </div>
-
-        {/* Right Column — Auth Portal (Centered & compact on iPhone/mobile) */}
-        <div className="col-span-12 lg:col-span-6 animate-slideInFromRight delay-100 w-full max-w-md mx-auto lg:max-w-none">
-          <div className="glass rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-2xl shadow-black/50">
-
-            {/* In-Card Brand Banner */}
-            <div className="flex items-center gap-2.5 sm:gap-3 pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-white/10">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shrink-0 border border-cyan-400/30 shadow-md shadow-cyan-500/10">
-                <img src="/medisync-logo.jpg" alt="MediSync Logo" className="w-full h-full object-cover" />
-              </div>
-              <div>
-                <h2 className="text-white font-display font-bold text-[14px] sm:text-[15px] leading-tight">
-                  MediSync Access Portal
-                </h2>
-                <p className="text-slate-400 text-[10px] sm:text-[11px] font-body mt-0.5">
-                  Universal Emergency Medical Vault
-                </p>
-              </div>
-            </div>
-
-            {/* Mode Tabs */}
-            <DarkTabBar
-              tabs={[
-                { id: 'login', label: 'Sign in' },
-                { id: 'signup', label: 'Create account' },
-              ]}
-              activeTab={authMode}
-              onTabChange={(id) => {
-                setAuthMode(id as 'login' | 'signup');
-                setAuthError(null);
-                setAuthNotice(null);
-              }}
-              className="mb-3.5 sm:mb-5"
+          {/* Triage Visual Frame */}
+          <div className="relative rounded-[20px] overflow-hidden border border-white/15 bg-[#102e31] group">
+            <img
+              src="/login-hero.jpg"
+              alt="MediSync Emergency Field Triage"
+              className="w-full h-52 object-cover object-center opacity-85"
             />
+            <div className="p-4 bg-[#102e31]/95 border-t border-white/10 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[14px] font-bold text-[#f2eee4] tnum">
+                  &lt; 8.4s Average EMT Scan
+                </p>
+                <p className="text-[12px] text-[#9ad0c6]">Aadhaar &amp; ABDM Verified</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#df6657] text-white text-[11px] font-bold">
+                24/7 Ready
+              </span>
+            </div>
+          </div>
 
-            {/* Role Selector */}
-            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 mb-3.5 sm:mb-5">
-              <DarkCard
-                selected={authRole === 'citizen'}
-                onClick={() => { setAuthRole('citizen'); setAuthError(null); setAuthNotice(null); }}
-                className="p-2.5 sm:p-3 flex items-center gap-2 sm:gap-3"
-                interactive
-              >
-                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  authRole === 'citizen' ? 'bg-cyan-500 text-white' : 'bg-white/5 text-slate-400'
-                }`}>
-                  <User className="w-4 h-4" />
+          {/* 3 Verification Pillars */}
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { icon: Shield, title: 'Aadhaar Biometric', desc: '12-digit patient ID' },
+              { icon: Activity, title: 'Break-Glass Audit', desc: 'Tamper-evident ER log' },
+              { icon: QrCode, title: 'Zero-Battery QR', desc: 'Instant camera triage' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="p-3 rounded-[14px] bg-white/[0.05] border border-white/10 space-y-1"
+                >
+                  <Icon className="w-4 h-4 text-[#9ad0c6]" />
+                  <p className="text-[12px] font-bold text-[#f2eee4] leading-tight">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-[#b4ccc8] leading-tight">{item.desc}</p>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[12px] sm:text-[13px] font-semibold text-white leading-tight truncate">Citizen</p>
-                  <p className="text-[9.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">Patient profile</p>
-                </div>
-              </DarkCard>
+              );
+            })}
+          </div>
+        </div>
 
-              <DarkCard
-                selected={authRole === 'organisation'}
-                onClick={() => { setAuthRole('organisation'); setAuthError(null); setAuthNotice(null); }}
-                className="p-2.5 sm:p-3 flex items-center gap-2 sm:gap-3"
-                interactive
-              >
-                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  authRole === 'organisation' ? 'bg-cyan-500 text-white' : 'bg-white/5 text-slate-400'
-                }`}>
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[12px] sm:text-[13px] font-semibold text-white leading-tight truncate">Organisation</p>
-                  <p className="text-[9.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">Hospital / ER Node</p>
-                </div>
-              </DarkCard>
+        <p className="text-[12px] text-[#9ad0c6]/80 pt-6 border-t border-white/10">
+          National Health Vault · End-to-End Encrypted Consent Ledger
+        </p>
+      </aside>
+
+      {/* Right Workspace Column (Warm Clinical Paper #f5f7f4) */}
+      <main className="lg:col-span-7 flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14">
+        <div className="w-full max-w-[520px] mx-auto space-y-5">
+          {/* Compact Mobile Header */}
+          <div className="lg:hidden flex items-center justify-between gap-2">
+            <MediSyncLogo size={34} subtitle={null} />
+            <div className="flex items-center gap-2 shrink-0">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="px-3 py-1.5 rounded-full bg-white border border-[#bacbc1] text-[12px] font-semibold text-[#17383a] cursor-pointer"
+                >
+                  ← Overview
+                </button>
+              )}
+              <span className="hidden xs:inline-flex px-2.5 py-1 rounded-full bg-[#e5f1ec] border border-[#b5d9ca] text-[11px] font-bold text-[#164e3e] tnum">
+                &lt; 8.4s EMT
+              </span>
+            </div>
+          </div>
+
+          {/* Elevated Paper Card */}
+          <div className="bg-white rounded-[24px] border border-[#dbe3dd] p-6 sm:p-8 shadow-[var(--shadow-lg)] space-y-5">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#366f68]">
+                National Health Vault · ABDM Node
+              </span>
+              <h2 className="font-serif text-[30px] sm:text-[34px] leading-tight text-[#17383a] mt-1">
+                {authMode === 'login' ? 'Access your medical portal' : 'Register verified vault'}
+              </h2>
+              <p className="text-[14px] text-[#536b60] mt-1">
+                Instant triage telemetry and longitudinal health timeline across India.
+              </p>
             </div>
 
-            {/* Automatic Mode Shift Notification Banner */}
+            {/* Citizen vs Hospital Role Toggle */}
+            <div className="space-y-3">
+              <TabBar
+                fullWidth
+                activeTab={authRole}
+                onTabChange={(id) => {
+                  setAuthRole(id as 'citizen' | 'organisation');
+                  setAuthError(null);
+                  setAuthNotice(null);
+                }}
+                tabs={[
+                  {
+                    id: 'citizen',
+                    label: 'Citizen / Patient',
+                    icon: <User className="w-3.5 h-3.5" />,
+                  },
+                  {
+                    id: 'organisation',
+                    label: 'Doctor / Hospital',
+                    icon: <Building2 className="w-3.5 h-3.5" />,
+                  },
+                ]}
+              />
+
+              <TabBar
+                fullWidth
+                size="sm"
+                variant="underline"
+                activeTab={authMode}
+                onTabChange={(id) => {
+                  setAuthMode(id as 'login' | 'signup');
+                  setAuthError(null);
+                  setAuthNotice(null);
+                }}
+                tabs={[
+                  { id: 'login', label: 'Sign in with existing credentials' },
+                  { id: 'signup', label: 'Create new verified profile' },
+                ]}
+              />
+            </div>
+
+            {/* Auto-Switch Contextual Notice */}
             {authNotice && (
               <div
                 role="status"
-                aria-live="polite"
-                className="mb-4 p-3.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[12px] sm:text-[13px] space-y-1 animate-fadeInUp font-body shadow-lg shadow-cyan-500/5"
+                className="p-3.5 rounded-[12px] bg-[#edf2ed] border border-[#366f68]/40 flex items-start gap-2.5 text-[13px]"
               >
-                <div className="flex items-start gap-2.5">
-                  <div className="w-5 h-5 rounded-lg bg-cyan-400/20 text-cyan-300 flex items-center justify-center shrink-0 mt-0.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-cyan-300 leading-tight">{authNotice.title}</p>
-                    <p className="text-cyan-100/90 text-[11.5px] sm:text-[12px] mt-0.5 leading-snug">{authNotice.message}</p>
-                  </div>
+                <CheckCircle2 className="w-4 h-4 text-[#366f68] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-[#17383a]">{authNotice.title}</p>
+                  <p className="text-[#536b60] mt-0.5">{authNotice.message}</p>
                 </div>
               </div>
             )}
 
-            {/* Error Display */}
+            {/* Auth Error Box */}
             {authError && (
               <div
                 role="alert"
-                aria-live="assertive"
-                className="mb-4 p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-[12px] sm:text-[13px] space-y-1 animate-fadeInUp font-body shadow-lg shadow-red-500/5"
+                className="p-3.5 rounded-[12px] bg-[#f5e4dc] border border-[#f2b7ad] flex items-start gap-2.5 text-[13px]"
               >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-red-300 leading-tight">{authError.title}</p>
-                    <p className="text-red-200/90 text-[11px] sm:text-[12px] mt-1 leading-snug">{authError.message}</p>
-                  </div>
+                <AlertCircle className="w-4 h-4 text-[#9b2c1f] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-[#9b2c1f]">{authError.title}</p>
+                  <p className="text-[#7c2318] mt-0.5">{authError.message}</p>
+                  {authError.suggestion && (
+                    <p className="text-[#536b60] text-[12px] mt-1 font-medium">
+                      {authError.suggestion}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
 
-            {/* ── CITIZEN FLOW ──────────────────── */}
-            {authRole === 'citizen' && (
-              <div className="space-y-4">
-                {/* Mandatory notice on signup */}
+            {/* CITIZEN FORM */}
+            {authRole === 'citizen' ? (
+              <form onSubmit={handleCitizenSubmit} className="space-y-3.5">
                 {authMode === 'signup' && (
-                  <div className="p-3 rounded-xl bg-cyan-500/8 border border-cyan-400/20 text-cyan-200 text-[12px] flex items-start gap-2.5 font-body">
-                    <Fingerprint className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-semibold text-cyan-300">Required for registration: </span>
-                      12-digit Aadhaar number and mobile number for secure medical record indexing.
+                  <>
+                    <div className="p-3 rounded-[10px] bg-[#edf2ed] border border-[#dbe3dd] text-[12px] text-[#536b60]">
+                      Enter your 12-digit Aadhaar number and mobile number for ABDM record indexing.
                     </div>
-                  </div>
-                )}
 
-                {authMode === 'signup' ? (
-                  <form onSubmit={handleCitizenSubmit} className="space-y-3.5">
-                    <DarkInput
+                    <Input
                       label="Full legal name"
                       value={citizenName}
-                      onChange={(e) => {
-                        setCitizenName(e.target.value);
-                        if (authError) setAuthError(null);
-                      }}
+                      onChange={(e) => setCitizenName(e.target.value)}
                       icon={<User className="w-4 h-4" />}
                       required
                     />
 
-                    <DarkInput
+                    <Input
                       label="Aadhaar number (12 digits)"
                       value={aadhaarNumber}
                       onChange={(e) => {
@@ -514,333 +446,276 @@ export function FrontAuthPage({ onEnterDashboard }: FrontAuthPageProps) {
                         if (authError) setAuthError(null);
                       }}
                       icon={<Fingerprint className="w-4 h-4" />}
-                      maxLength={14}
                       state={isAadhaarComplete ? 'success' : 'default'}
-                      helperText={isAadhaarComplete ? '✓ Valid 12 digits' : `${cleanAadhaarDigits} / 12 digits`}
+                      helperText={
+                        isAadhaarComplete
+                          ? 'Valid 12 digits'
+                          : `${cleanAadhaarDigits} / 12 digits`
+                      }
                       required
                     />
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <DarkInput
-                        label="Mobile (+91)"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        label="Mobile number"
+                        type="tel"
                         value={phoneNumber}
                         onChange={(e) => {
                           setPhoneNumber(e.target.value);
                           if (authError) setAuthError(null);
                         }}
-                        icon={<Phone className="w-3.5 h-3.5" />}
-                        type="tel"
+                        icon={<Phone className="w-4 h-4" />}
                         state={isPhoneValid ? 'success' : 'default'}
                         required
                       />
-                      <div className="relative">
-                        <label className="block text-[11px] font-medium text-slate-400 mb-1.5 pl-1">Blood group</label>
+
+                      <div>
+                        <label
+                          htmlFor="auth-blood-group"
+                          className="block text-[11px] font-semibold text-[#536b60] mb-1"
+                        >
+                          Blood Group
+                        </label>
                         <select
+                          id="auth-blood-group"
                           value={bloodGroup}
                           onChange={(e) => setBloodGroup(e.target.value)}
-                          className="w-full h-10 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-[13px] focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 outline-none cursor-pointer"
+                          className="ms-select h-12"
                         >
-                          {['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(bg => (
-                            <option key={bg} value={bg} className="bg-slate-900">{bg}</option>
+                          {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
+                            <option key={bg} value={bg}>
+                              {bg}
+                            </option>
                           ))}
                         </select>
                       </div>
                     </div>
-
-                    <DarkInput
-                      label="Email address"
-                      type="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (authError) setAuthError(null);
-                        if (authNotice) setAuthNotice(null);
-                      }}
-                      icon={<Mail className="w-3.5 h-3.5" />}
-                      required
-                    />
-
-                    <DarkInput
-                      label="Password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (authError) setAuthError(null);
-                        if (authNotice) setAuthNotice(null);
-                      }}
-                      icon={<Lock className="w-3.5 h-3.5" />}
-                      rightAction={
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="text-slate-400 hover:text-white cursor-pointer p-0.5"
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      }
-                      required
-                    />
-
-                    <Button
-                      type="submit"
-                      fullWidth
-                      loading={isEmailSubmitting}
-                      disabled={isAnySubmitting}
-                      iconRight={<ArrowRight className="w-4 h-4" />}
-                      className="mt-1 !bg-gradient-to-r !from-cyan-500 !to-teal-500 hover:!from-cyan-600 hover:!to-teal-600 !shadow-lg !shadow-cyan-500/20"
-                    >
-                      {isEmailSubmitting ? 'Registering...' : 'Complete registration'}
-                    </Button>
-                  </form>
-                ) : (
-                  /* SIGN IN */
-                  <div className="space-y-4">
-                    <form onSubmit={handleCitizenSubmit} className="space-y-3">
-                      <DarkInput
-                        label="Email address"
-                        type="email"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          if (authError) setAuthError(null);
-                          if (authNotice) setAuthNotice(null);
-                        }}
-                        icon={<Mail className="w-3.5 h-3.5" />}
-                        state={authError?.type === 'invalid_credential' ? 'error' : 'default'}
-                        required
-                      />
-                      <DarkInput
-                        label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          if (authError) setAuthError(null);
-                          if (authNotice) setAuthNotice(null);
-                        }}
-                        icon={<Lock className="w-3.5 h-3.5" />}
-                        state={authError?.type === 'invalid_credential' ? 'error' : 'default'}
-                        errorText={authError?.type === 'invalid_credential' ? 'Invalid email or password. Access denied.' : undefined}
-                        rightAction={
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="text-slate-400 hover:text-white cursor-pointer p-0.5"
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        }
-                        required
-                      />
-                      <Button
-                        type="submit"
-                        fullWidth
-                        loading={isEmailSubmitting}
-                        disabled={isAnySubmitting}
-                        iconRight={<ArrowRight className="w-4 h-4" />}
-                        className="!bg-gradient-to-r !from-cyan-500 !to-teal-500 hover:!from-cyan-600 hover:!to-teal-600 !shadow-lg !shadow-cyan-500/20"
-                      >
-                        {isEmailSubmitting ? 'Authenticating...' : 'Sign in'}
-                      </Button>
-                    </form>
-                  </div>
+                  </>
                 )}
 
-                {/* Quick demo options */}
-                <div className="pt-2.5 border-t border-white/10 text-center space-y-1.5">
-                  <div className="flex items-center justify-center gap-2">
+                <Input
+                  label="Email address"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  icon={<Mail className="w-4 h-4" />}
+                  required
+                />
+
+                <Input
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  icon={<Lock className="w-4 h-4" />}
+                  rightAction={
                     <button
                       type="button"
-                      onClick={() => { quickLoginAs('PATIENT'); onEnterDashboard?.('PATIENT'); }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 hover:text-cyan-200 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer border border-cyan-400/30 inline-flex items-center gap-1.5"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="text-[#536b60] hover:text-[#17383a] p-1 cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      Instant Demo Citizen
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                  required
+                />
+
+                <Button
+                  type="submit"
+                  fullWidth
+                  size="lg"
+                  loading={isAnySubmitting}
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {authMode === 'login' ? 'Sign In to Citizen Vault' : 'Create Verified Citizen Vault'}
+                </Button>
+
+                {/* Instant Demo Launchers */}
+                <div className="pt-3 border-t border-[#dbe3dd]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#536b60] mb-2">
+                    Instant demo access (no signup needed)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        quickLoginAs('PATIENT');
+                        onEnterDashboard?.('PATIENT');
+                      }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#e5f1ec] hover:bg-[#d3e8df] text-[#164e3e] border border-[#b5d9ca] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <HeartPulse className="w-3.5 h-3.5" />
+                      <span>Instant Demo Citizen</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => { quickLoginAs('DOCTOR'); onEnterDashboard?.('DOCTOR'); }}
-                      className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 hover:text-white text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer border border-white/15 inline-flex items-center gap-1.5"
+                      onClick={() => {
+                        quickLoginAs('DOCTOR');
+                        onEnterDashboard?.('DOCTOR');
+                      }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] border border-[#dbe3dd] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Stethoscope className="w-3.5 h-3.5 text-amber-400" />
-                      Demo Doctor
+                      <Stethoscope className="w-3.5 h-3.5 text-[#366f68]" />
+                      <span>Demo Doctor</span>
                     </button>
                   </div>
-                  <p className="text-[10px] text-slate-400">1-click clinical test vault without password</p>
                 </div>
-              </div>
-            )}
+              </form>
+            ) : (
+              /* ORGANISATION FORM */
+              <form onSubmit={handleOrgSubmit} className="space-y-3.5">
+                {authMode === 'signup' && (
+                  <>
+                    <Input
+                      label="Hospital or Clinic Name"
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
+                      icon={<Building2 className="w-4 h-4" />}
+                      required
+                    />
 
-            {/* ── ORGANISATION FLOW ────────────── */}
-            {authRole === 'organisation' && (
-              <div className="space-y-4">
-                <form onSubmit={handleOrgSubmit} className="space-y-3">
-                  {authMode === 'signup' && (
-                    <>
-                      <DarkInput
-                        label="Hospital / nursing home name"
-                        value={orgName}
-                        onChange={(e) => {
-                          setOrgName(e.target.value);
-                          if (authError) setAuthError(null);
-                        }}
-                        icon={<Building2 className="w-4 h-4" />}
-                        required
-                      />
-                      <DarkInput
-                        label="Medical license or camp ID"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        label="NMC / HFR License No."
                         value={licenseNumber}
-                        onChange={(e) => {
-                          setLicenseNumber(e.target.value);
-                          if (authError) setAuthError(null);
-                        }}
-                        icon={<Stethoscope className="w-4 h-4" />}
+                        onChange={(e) => setLicenseNumber(e.target.value)}
+                        icon={<FileBadge className="w-4 h-4" />}
                         required
                       />
-
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-400 mb-1.5 pl-1">Organisation type</label>
-                          <select
-                            value={orgType}
-                            onChange={(e) => setOrgType(e.target.value)}
-                            className="w-full h-10 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-[13px] focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 outline-none cursor-pointer"
-                          >
-                            <option value="Hospital & Trauma Center" className="bg-slate-900">Hospital & Trauma Center</option>
-                            <option value="Nursing Home" className="bg-slate-900">Nursing Home</option>
-                            <option value="Primary Health Center" className="bg-slate-900">Primary Health Center</option>
-                            <option value="Medical Camp" className="bg-slate-900">Medical Camp</option>
-                          </select>
-                        </div>
-                        <DarkInput
-                          label="Contact phone"
-                          type="tel"
-                          value={orgPhone}
-                          onChange={(e) => {
-                            setOrgPhone(e.target.value);
-                            if (authError) setAuthError(null);
-                          }}
-                          icon={<Phone className="w-3.5 h-3.5" />}
-                        />
-                      </div>
-                      <DarkInput
-                        label="Authorized officer name"
+                      <Input
+                        label="Nodal Officer Name"
                         value={officerName}
-                        onChange={(e) => {
-                          setOfficerName(e.target.value);
-                          if (authError) setAuthError(null);
-                        }}
+                        onChange={(e) => setOfficerName(e.target.value)}
                         icon={<User className="w-4 h-4" />}
                         required
                       />
-                    </>
-                  )}
+                    </div>
 
-                  <DarkInput
-                    label="Official email address"
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (authError) setAuthError(null);
-                      if (authNotice) setAuthNotice(null);
-                    }}
-                    icon={<Mail className="w-3.5 h-3.5" />}
-                    state={authError?.type === 'invalid_credential' ? 'error' : 'default'}
-                    required
-                  />
-                  <DarkInput
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (authError) setAuthError(null);
-                      if (authNotice) setAuthNotice(null);
-                    }}
-                    icon={<Lock className="w-3.5 h-3.5" />}
-                    state={authError?.type === 'invalid_credential' ? 'error' : 'default'}
-                    errorText={authError?.type === 'invalid_credential' ? 'Invalid email or password. Access denied.' : undefined}
-                    rightAction={
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="text-slate-400 hover:text-white cursor-pointer p-0.5"
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    }
-                    required
-                  />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="auth-org-type"
+                          className="block text-[11px] font-semibold text-[#536b60] mb-1"
+                        >
+                          Facility Category
+                        </label>
+                        <select
+                          id="auth-org-type"
+                          value={orgType}
+                          onChange={(e) => setOrgType(e.target.value)}
+                          className="ms-select h-12"
+                        >
+                          <option>Hospital &amp; Trauma Center</option>
+                          <option>Rural Health &amp; ASHA Kiosk</option>
+                          <option>Emergency EMS Ambulance</option>
+                          <option>Diagnostic &amp; Pathology Hub</option>
+                        </select>
+                      </div>
 
-                  <Button
-                    type="submit"
-                    fullWidth
-                    loading={isOrgSubmitting}
-                    disabled={isAnySubmitting}
-                    iconRight={<ArrowRight className="w-4 h-4" />}
-                    className="mt-1 !bg-gradient-to-r !from-cyan-500 !to-teal-500 hover:!from-cyan-600 hover:!to-teal-600 !shadow-lg !shadow-cyan-500/20"
-                  >
-                    {isOrgSubmitting
-                      ? 'Processing...'
-                      : authMode === 'login' ? 'Sign in to hospital node' : 'Register organisation'
-                    }
-                  </Button>
-                </form>
+                      <Input
+                        label="Contact phone"
+                        type="tel"
+                        value={orgPhone}
+                        onChange={(e) => {
+                          setOrgPhone(e.target.value);
+                          if (authError) setAuthError(null);
+                        }}
+                        icon={<Phone className="w-4 h-4" />}
+                        required
+                      />
+                    </div>
+                  </>
+                )}
 
-                {/* Quick demo options */}
-                <div className="pt-2.5 border-t border-white/10 text-center space-y-1.5">
-                  <div className="flex items-center justify-center gap-2">
+                <Input
+                  label="Official facility email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  icon={<Mail className="w-4 h-4" />}
+                  required
+                />
+
+                <Input
+                  label="Security password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  icon={<Lock className="w-4 h-4" />}
+                  rightAction={
                     <button
                       type="button"
-                      onClick={() => { quickLoginAs('DOCTOR'); onEnterDashboard?.('DOCTOR'); }}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-amber-200 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer border border-amber-400/30 inline-flex items-center gap-1.5"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="text-[#536b60] hover:text-[#17383a] p-1 cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
-                      <Stethoscope className="w-3.5 h-3.5 text-amber-400" />
-                      Instant Demo Hospital
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                  required
+                />
+
+                <Button
+                  type="submit"
+                  fullWidth
+                  size="lg"
+                  loading={isAnySubmitting}
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {authMode === 'login' ? 'Authorize ER Terminal' : 'Register Healthcare Facility'}
+                </Button>
+
+                <div className="pt-3 border-t border-[#dbe3dd]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#536b60] mb-2">
+                    Instant clinical preview
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        quickLoginAs('DOCTOR');
+                        onEnterDashboard?.('DOCTOR');
+                      }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#fef3c7] hover:bg-[#fde68a] text-[#854d0e] border border-[#f2cf79] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>Instant Demo Hospital</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => { quickLoginAs('PATIENT'); onEnterDashboard?.('PATIENT'); }}
-                      className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 hover:text-white text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer border border-white/15 inline-flex items-center gap-1.5"
+                      onClick={() => {
+                        quickLoginAs('PATIENT');
+                        onEnterDashboard?.('PATIENT');
+                      }}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] border border-[#dbe3dd] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      Demo Citizen
+                      <HeartPulse className="w-3.5 h-3.5 text-[#366f68]" />
+                      <span>Demo Citizen</span>
                     </button>
                   </div>
-                  <p className="text-[10px] text-slate-400">1-click ER trauma node test without password</p>
                 </div>
-              </div>
+              </form>
             )}
           </div>
-        </div>
 
-        {/* Mobile Trust Strip (< lg) */}
-        <div className="lg:hidden col-span-12 flex items-center justify-center gap-3 pt-1 text-[11px] text-slate-400 font-body">
-          <span className="flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5 text-cyan-400" /> ABDM Compliant
-          </span>
-          <span className="text-slate-600">·</span>
-          <span className="flex items-center gap-1">
-            <Activity className="w-3.5 h-3.5 text-emerald-400" /> 256-Bit Encrypted
-          </span>
-          <span className="text-slate-600">·</span>
-          <span className="flex items-center gap-1">
-            <QrCode className="w-3.5 h-3.5 text-coral-400" /> Zero-Battery QR
-          </span>
+          <p className="text-center text-[12px] text-[#536b60]">
+            © 2026 MediSync · National Emergency Medical Information Database · ABDM Compliant
+          </p>
         </div>
       </main>
-
-      {/* ── Footer ─────────────────────────────────────── */}
-      <footer className="relative z-10 w-full px-4 py-4 text-center">
-        <p className="text-[11px] text-slate-500 font-body">
-          © 2026 MediSync · National Emergency Medical Information Database · ABDM Compliant
-        </p>
-      </footer>
     </div>
   );
 }

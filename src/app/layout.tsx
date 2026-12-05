@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Playfair_Display, Outfit, DM_Sans } from 'next/font/google';
+import {
+  Instrument_Serif,
+  DM_Sans,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Bengali,
+} from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { AccessibilityProvider } from '@/context/AccessibilityContext';
@@ -8,20 +13,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#050D1A',
+  themeColor: '#f5f7f4',
 };
 
-const playfair = Playfair_Display({
-  variable: '--font-playfair',
+const instrumentSerif = Instrument_Serif({
+  variable: '--font-instrument-serif',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  display: 'swap',
-});
-
-const outfit = Outfit({
-  variable: '--font-outfit',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
   display: 'swap',
 });
 
@@ -32,9 +31,24 @@ const dmSans = DM_Sans({
   display: 'swap',
 });
 
+const notoDevanagari = Noto_Sans_Devanagari({
+  variable: '--font-devanagari',
+  subsets: ['devanagari'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
+const notoBengali = Noto_Sans_Bengali({
+  variable: '--font-bengali',
+  subsets: ['bengali'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'MediSync CareLink | Technology That Cares. Healthcare That Reaches Everyone.',
-  description: 'Assistive healthcare ecosystem combining affordable ESP32 wearable hardware, an ABDM-aligned digital health vault, and a consent-driven care network. Designed for Bharat Challenge 2026.',
+  description:
+    'Assistive healthcare ecosystem combining ESP32 wearable hardware, an ABDM and HL7 FHIR digital health vault, and a consent-driven care network for emergency response and longitudinal care.',
   icons: {
     icon: '/favicon.ico',
   },
@@ -46,12 +60,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${outfit.variable} ${dmSans.variable} h-full antialiased overflow-x-hidden`}>
-      <body className="min-h-full flex flex-col overflow-x-hidden w-full max-w-full">
+    <html
+      lang="en"
+      className={`${instrumentSerif.variable} ${dmSans.variable} ${notoDevanagari.variable} ${notoBengali.variable} h-full antialiased overflow-x-hidden`}
+    >
+      <body className="min-h-full flex flex-col overflow-x-hidden w-full max-w-full bg-[var(--paper)] text-[var(--ink)] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
         <AuthProvider>
-          <AccessibilityProvider>
-            {children}
-          </AccessibilityProvider>
+          <AccessibilityProvider>{children}</AccessibilityProvider>
         </AuthProvider>
       </body>
     </html>

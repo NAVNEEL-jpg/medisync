@@ -17,23 +17,23 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] shadow-sm hover:shadow-md focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]',
+    'bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] focus-visible:ring-2 focus-visible:ring-[#366f68]/40',
   secondary:
-    'bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-border)] focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]',
+    'bg-[#edf2ed] text-[#17383a] border border-[#dbe3dd] hover:bg-[#e1e9e1] hover:border-[#bacbc1] focus-visible:ring-2 focus-visible:ring-[#366f68]/35',
   ghost:
-    'bg-transparent text-[var(--color-foreground-muted)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]',
+    'bg-transparent text-[#536b60] hover:bg-[#edf2ed] hover:text-[#17383a]',
   danger:
-    'bg-[var(--color-destructive)] text-white hover:bg-[var(--color-destructive-hover)] shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--color-ring-destructive)]',
+    'bg-[#df6657] text-white hover:bg-[#c54f40] focus-visible:ring-2 focus-visible:ring-[#df6657]/40',
   google:
-    'bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm hover:shadow-md',
+    'bg-white text-[#17383a] border border-[#bacbc1] hover:bg-[#fafbf8] hover:border-[#17383a]/40',
   outline:
-    'bg-transparent text-[var(--color-primary)] border border-[var(--color-border)] hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)]',
+    'bg-transparent text-[#17383a] border border-[#bacbc1] hover:bg-[#edf2ed] hover:border-[#366f68]',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-[13px] gap-1.5 rounded-lg',
-  md: 'px-4 py-2.5 text-[14px] gap-2 rounded-xl',
-  lg: 'px-6 py-3 text-[15px] gap-2.5 rounded-xl',
+  sm: 'min-h-[36px] px-3.5 py-1.5 text-[13px] gap-1.5 rounded-full',
+  md: 'min-h-[42px] px-5 py-2.5 text-[14px] gap-2 rounded-full',
+  lg: 'min-h-[48px] px-6 py-3 text-[15px] gap-2.5 rounded-full',
 };
 
 export function Button({
@@ -61,7 +61,7 @@ export function Button({
         ${variantStyles[variant]}
         ${sizeStyles[size]}
         ${fullWidth ? 'w-full' : ''}
-        ${isDisabled ? 'opacity-50 cursor-not-allowed !transform-none' : ''}
+        ${isDisabled ? 'opacity-55 cursor-not-allowed !transform-none' : ''}
         ${className}
       `.trim()}
       {...props}

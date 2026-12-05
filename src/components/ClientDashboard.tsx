@@ -687,7 +687,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 <button
                   type="button"
                   onClick={() => setShowSetupModal(true)}
-                  className="w-full sm:w-auto px-5 py-3 rounded-xl sm:rounded-2xl font-display font-bold text-sm bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 shadow-md flex items-center justify-center gap-2 transition cursor-pointer press-scale shrink-0"
+                  className="w-full sm:w-auto px-5 py-3 rounded-xl sm:rounded-2xl font-display font-bold text-sm bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] shadow-md flex items-center justify-center gap-2 transition cursor-pointer press-scale shrink-0"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Fill Up Health Profile</span>
@@ -743,7 +743,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                       setVitalsModalTab('edit');
                       setShowVitalsModal(true);
                     }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold font-display bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30 transition cursor-pointer flex items-center gap-1.5 press-scale"
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold font-display bg-cyan-500/20 hover:bg-cyan-500/30 text-[#9ad0c6] border border-cyan-400/30 transition cursor-pointer flex items-center gap-1.5 press-scale"
                   >
                     <Activity className="w-3.5 h-3.5" />
                     <span>Update Vitals</span>
@@ -975,7 +975,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                       <p className="text-xs text-slate-400">Add lab or pathology reports using the form below.</p>
                       <button
                         onClick={() => { setActiveRecordTab('diagnostics'); document.getElementById('record-form-section')?.scrollIntoView({ behavior: 'smooth' }); }}
-                        className="mt-1 text-xs font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer"
+                        className="mt-1 text-xs font-bold text-[#9ad0c6] hover:text-[#9ad0c6] underline cursor-pointer"
                       >
                         + Add Test Result
                       </button>
@@ -1363,7 +1363,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Upload Report Picture</label>
                     <div className="h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs text-slate-500 shadow-xs">
                       <span className="truncate">Choose lab report (PDF/IMG)</span>
-                      <Upload className="w-4 h-4 text-sky-600" />
+                      <Upload className="w-4 h-4 text-[#366f68]" />
                     </div>
                   </div>
 
@@ -1710,7 +1710,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               </div>
 
               {/* Physical/Digital Card Preview */}
-              <div className="relative rounded-3xl p-6 bg-gradient-to-br from-[#0B1528] via-[#112240] to-[#0A2540] text-white shadow-xl border border-white/10 space-y-4">
+              <div className="relative rounded-3xl p-6 bg-[#163638] text-white shadow-xl border border-white/10 space-y-4">
                 <div className="flex items-center justify-between border-b border-white/15 pb-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-white/20">
@@ -1720,7 +1720,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                       <span className="font-display font-bold text-sm tracking-tight text-white block leading-none">
                         MediSync Emergency Card
                       </span>
-                      <span className="text-[9px] font-mono text-cyan-300 uppercase tracking-wider">
+                      <span className="text-[9px] font-mono text-[#9ad0c6] uppercase tracking-wider">
                         National Health Registry
                       </span>
                     </div>
@@ -1738,7 +1738,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   </div>
                   <div className="text-right">
                     <span className="text-[9px] uppercase text-slate-400 font-mono block">Unique Health ID</span>
-                    <p className="text-xs font-mono font-bold text-cyan-300">{patient.id}</p>
+                    <p className="text-xs font-mono font-bold text-[#9ad0c6]">{patient.id}</p>
                   </div>
                 </div>
 
@@ -1772,7 +1772,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
                 <button
                   onClick={() => setCurrentPage(5)}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white text-xs font-display font-bold shrink-0 flex items-center gap-1.5 shadow-sm transition cursor-pointer press-scale"
+                  className="px-4 py-2.5 rounded-xl bg-[#df6657] hover:bg-[#c54f40] text-white text-xs font-display font-bold shrink-0 flex items-center gap-1.5 shadow-sm transition cursor-pointer press-scale"
                 >
                   <ShoppingBag className="w-3.5 h-3.5" />
                   <span>Shop Now &rarr;</span>
@@ -1799,7 +1799,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
           >
             <div className="flex items-center">
               <div className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 border-r border-white/10">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 opacity-90" />
                 <span className="text-[11px] font-display font-bold text-red-400 whitespace-nowrap">LIVE</span>
               </div>
               <div className="overflow-hidden flex-1 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-12px),transparent)]">
@@ -1857,7 +1857,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               {/* 112 */}
               <a
                 href="tel:112"
-                className="p-4 sm:p-5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all space-y-3 block group cursor-pointer press-scale animate-slideInUp delay-100"
+                className="p-4 sm:p-5 rounded-2xl bg-[#163638] hover:bg-[#102e31] border border-slate-700 transition-all space-y-3 block group cursor-pointer press-scale animate-slideInUp delay-100"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-display font-semibold text-slate-300">National Emergency</span>
@@ -1874,7 +1874,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-display font-semibold text-sky-300">Ambulance Grid</span>
-                  <Phone className="w-4 h-4 text-sky-400 group-hover:scale-110 transition-transform" />
+                  <Phone className="w-4 h-4 text-[#9ad0c6] group-hover:scale-110 transition-transform" />
                 </div>
                 <p className="text-3xl sm:text-4xl font-display font-black text-white tracking-tight">102 / 108</p>
                 <p className="text-xs text-sky-300/70 font-body">Emergency Patient Transport</p>
@@ -2093,7 +2093,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
             </div>
 
             {/* Front & Back Card Visual */}
-            <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 bg-gradient-to-br from-[#0B1528] via-[#112240] to-[#0A2540] text-white shadow-2xl border border-white/10 space-y-5 sm:space-y-6">
+            <div className="rounded-2xl sm:rounded-3xl p-4 sm:p-8 bg-[#163638] text-white shadow-2xl border border-white/10 space-y-5 sm:space-y-6">
               <div className="flex items-center justify-between border-b border-white/15 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-xl overflow-hidden shrink-0 border border-white/20">
@@ -2103,7 +2103,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <span className="font-display font-bold text-base tracking-tight text-white block leading-none">
                       MediSync National Trauma Card
                     </span>
-                    <span className="text-[10px] font-mono text-cyan-300 uppercase">
+                    <span className="text-[10px] font-mono text-[#9ad0c6] uppercase">
                       Contactless NFC + Indelible Vector QR
                     </span>
                   </div>
@@ -2173,7 +2173,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   type="button"
                   onClick={handleApplyReferral}
                   disabled={!!appliedReferral || !referralCode.trim()}
-                  className="px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-display font-semibold transition disabled:opacity-50 cursor-pointer"
+                  className="px-5 rounded-xl bg-slate-800 hover:bg-[#163638] text-white text-xs font-display font-semibold transition disabled:opacity-50 cursor-pointer"
                 >
                   {appliedReferral ? 'Applied' : 'Apply Code'}
                 </button>
@@ -2211,7 +2211,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     }, 2500);
                   }}
                   disabled={paymentSuccess}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-display font-bold text-sm shadow-md shadow-rose-600/20 flex items-center gap-2 cursor-pointer transition press-scale disabled:opacity-60"
+                  className="px-6 py-3 rounded-xl bg-[#df6657] hover:bg-[#c54f40] text-white font-display font-bold text-sm shadow-md shadow-none flex items-center gap-2 cursor-pointer transition press-scale disabled:opacity-60"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>{paymentSuccess ? 'Order Placed!' : 'Pay with Razorpay / UPI'}</span>
@@ -2263,7 +2263,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               </div>
             </div>
             <div className="flex items-center justify-center gap-2 text-xs text-slate-500 font-semibold py-2">
-              <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-blue-600 opacity-90" />
               <span>Simulating UPI / Card Gateway Authorization...</span>
             </div>
           </div>
@@ -2281,7 +2281,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center mx-auto text-white shadow-lg shadow-rose-500/25">
+            <div className="w-16 h-16 rounded-2xl bg-[#df6657] flex items-center justify-center mx-auto text-white shadow-lg shadow-rose-500/25">
               <CreditCard className="w-8 h-8" />
             </div>
 
@@ -2309,7 +2309,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   setShowAdPopup(false);
                   setCurrentPage(5);
                 }}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-white text-xs font-display font-bold shadow-md shadow-rose-600/20 hover:from-rose-700 hover:to-red-700 transition cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-[#df6657] text-white text-xs font-display font-bold shadow-md shadow-none hover:bg-[#c54f40] transition cursor-pointer"
               >
                 Order Now — ₹150
               </button>
@@ -2332,7 +2332,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
             {/* Header */}
             <div className="flex items-center gap-3.5 border-b border-slate-100 pb-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20 shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-[#df6657] flex items-center justify-center text-white shadow-md shadow-none shrink-0">
                 <Shield className="w-6 h-6" />
               </div>
               <div>
@@ -2512,7 +2512,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   <button
                     type="button"
                     onClick={addCustomAllergy}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-[#163638] text-white text-xs font-bold shrink-0 transition cursor-pointer"
                   >
                     Add
                   </button>
@@ -2569,7 +2569,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   <button
                     type="button"
                     onClick={addCustomCondition}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-[#163638] text-white text-xs font-bold shrink-0 transition cursor-pointer"
                   >
                     Add
                   </button>
@@ -2639,7 +2639,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white text-sm font-display font-bold shadow-md shadow-rose-500/20 transition cursor-pointer flex items-center justify-center gap-2 press-scale"
+                  className="flex-1 py-3 px-6 rounded-xl bg-[#df6657] hover:bg-[#c54f40] text-white text-sm font-display font-bold shadow-md shadow-none transition cursor-pointer flex items-center justify-center gap-2 press-scale"
                 >
                   <Check className="w-4 h-4" />
                   <span>Save &amp; Activate Vault</span>
@@ -2652,7 +2652,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
       {/* ── Vitals & Measurement History Modal ── */}
       {showVitalsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/55 backdrop-blur-sm animate-fadeIn">
           <div className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp">
             
             {/* Modal Header */}
@@ -2813,7 +2813,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs sm:text-sm font-display font-bold shadow-md shadow-rose-500/20 transition cursor-pointer flex items-center gap-2 press-scale"
+                    className="px-6 py-2.5 rounded-xl bg-[#df6657] hover:bg-[#c54f40] text-white text-xs sm:text-sm font-display font-bold shadow-md shadow-none transition cursor-pointer flex items-center gap-2 press-scale"
                   >
                     <Check className="w-4 h-4" />
                     <span>Save &amp; Log Vitals</span>
@@ -2869,7 +2869,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                           </div>
                           <div className="p-2 rounded-xl bg-white border border-slate-200/80 shadow-xs">
                             <p className="text-[10px] font-bold text-slate-400 uppercase">SpO2</p>
-                            <p className="text-sm font-black text-sky-600 font-mono">
+                            <p className="text-sm font-black text-[#366f68] font-mono">
                               {log.spO2 && log.spO2 > 0 ? `${log.spO2}%` : '--'}
                             </p>
                           </div>

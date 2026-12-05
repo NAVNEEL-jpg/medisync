@@ -29,7 +29,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. HERO GUARANTEE BANNER */}
-      <div className="bg-gradient-to-r from-[#006194] via-[#0284c7] to-[#0ea5e9] text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+      <div className="bg-[#163638] text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="max-w-2xl space-y-2 relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider">
             <span>🛡️ ZERO-BATTERY LIFE-SAVING GUARANTEE</span>
@@ -37,20 +37,20 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
             Carry Life-Saving Protection Everywhere: The MediSync Physical Emergency Wallet Card
           </h1>
-          <p className="text-xs sm:text-sm text-sky-100 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#c7dfd5] leading-relaxed">
             Designed specifically for first responders when phones are shattered, locked, or depleted of battery. Integrates contactless emergency NFC data relay + indelible high-contrast QR matrix linked directly to your live Hospital Node.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0 relative z-10">
           <div className="bg-white/10 backdrop-blur-xs p-3.5 rounded-2xl border border-white/20 text-center">
-            <span className="text-[10px] uppercase font-bold text-sky-200 block">EMT RESPONSE TIME</span>
+            <span className="text-[10px] uppercase font-bold text-[#9ad0c6] block">EMT RESPONSE TIME</span>
             <span className="text-xl font-black">Under 8.4s</span>
           </div>
 
           <button
             onClick={() => window.print()}
-            className="px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-[#0284c7] font-extrabold text-xs shadow-md transition"
+            className="px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-[#366f68] font-extrabold text-xs shadow-md transition"
           >
             Configure Your Shield
           </button>
@@ -63,7 +63,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-              <CreditCardIcon className="w-4 h-4 text-[#0284c7]" />
+              <CreditCardIcon className="w-4 h-4 text-[#366f68]" />
               Live Card Engraving Preview
             </h3>
             <div className="flex gap-1 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
@@ -98,14 +98,14 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                     <span className="font-black text-sm tracking-tight text-white block leading-none">
                       MediSync Trauma Card
                     </span>
-                    <span className="text-[9px] uppercase font-bold text-sky-400">
+                    <span className="text-[9px] uppercase font-bold text-[#9ad0c6]">
                       GLOBAL CLINICAL REGISTRY • T-1 EMT READY
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-sky-950 text-sky-300 border border-sky-800">
+                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-[#102e31] text-[#9ad0c6] border border-white/15">
                     NFC ARMORED
                   </span>
                   <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-red-950 text-red-300 border border-red-800">
@@ -163,7 +163,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                   <span className="font-black text-xs uppercase tracking-wider text-slate-900">
                     Comprehensive Clinical Matrix
                   </span>
-                  <span className="text-[10px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold text-[#17383a] bg-sky-50 px-2 py-0.5 rounded">
                     NEMID Certified
                   </span>
                 </div>
@@ -183,12 +183,12 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
           )}
 
           {/* Dynamic Sync Active Notice */}
-          <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-600 flex items-center justify-between">
+          <div className="p-3 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] text-xs text-slate-600 flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-medium">
-              <Radio className="w-3.5 h-3.5 text-[#0284c7] animate-pulse" />
+              <Radio className="w-3.5 h-3.5 text-[#366f68] animate-pulse" />
               Dynamic sync active: Updates to your online dashboard update this physical QR scans automatically.
             </span>
-            <span className="font-bold text-sky-800 shrink-0">100% Synced</span>
+            <span className="font-bold text-[#17383a] shrink-0">100% Synced</span>
           </div>
 
           {/* Material Select Cards */}
@@ -202,13 +202,13 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                 onClick={() => setSelectedMaterial('PVC')}
                 className={`p-3.5 rounded-2xl border-2 text-left transition ${
                   selectedMaterial === 'PVC'
-                    ? 'border-[#0284c7] bg-sky-50/50 shadow-xs'
+                    ? 'border-[#366f68] bg-sky-50/50 shadow-xs'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
                 <div className="flex justify-between items-center mb-1">
                   <span className="text-base font-black text-slate-900">$14.99</span>
-                  {selectedMaterial === 'PVC' && <Check className="w-4 h-4 text-[#0284c7]" />}
+                  {selectedMaterial === 'PVC' && <Check className="w-4 h-4 text-[#366f68]" />}
                 </div>
                 <h5 className="font-bold text-xs text-slate-900">Medical-Grade Matte PVC</h5>
                 <p className="text-[10px] text-slate-500 mt-1">Waterproof, non-scratch polymer.</p>
@@ -219,13 +219,13 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                 onClick={() => setSelectedMaterial('TITANIUM')}
                 className={`p-3.5 rounded-2xl border-2 text-left transition ${
                   selectedMaterial === 'TITANIUM'
-                    ? 'border-[#0284c7] bg-sky-50/50 shadow-xs'
+                    ? 'border-[#366f68] bg-sky-50/50 shadow-xs'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
                 <div className="flex justify-between items-center mb-1">
                   <span className="text-base font-black text-slate-900">$29.99</span>
-                  <span className="text-[9px] bg-slate-900 text-white px-1.5 py-0.5 rounded font-black">
+                  <span className="text-[9px] bg-[#163638] text-white px-1.5 py-0.5 rounded font-black">
                     PRO
                   </span>
                 </div>
@@ -238,7 +238,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                 onClick={() => setSelectedMaterial('BUNDLE')}
                 className={`p-3.5 rounded-2xl border-2 text-left transition ${
                   selectedMaterial === 'BUNDLE'
-                    ? 'border-[#0284c7] bg-sky-50/50 shadow-xs'
+                    ? 'border-[#366f68] bg-sky-50/50 shadow-xs'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
@@ -266,7 +266,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
           <div>
             <label className="font-bold text-slate-800 block mb-1">1. Select Target Profile</label>
             <div className="grid grid-cols-2 gap-2">
-              <div className="p-2.5 rounded-xl border-2 border-[#0284c7] bg-sky-50 text-slate-900 font-bold">
+              <div className="p-2.5 rounded-xl border-2 border-[#366f68] bg-sky-50 text-slate-900 font-bold">
                 Marcus Vance (Self)
                 <span className="text-[10px] text-slate-500 block font-normal">O- Neg • ID: #8849</span>
               </div>
@@ -281,7 +281,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
           <div className="space-y-2">
             <label className="font-bold text-slate-800 block">2. Visible Emergency Badges (On Physical Face)</label>
             <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-              <input type="checkbox" defaultChecked className="accent-[#0284c7]" />
+              <input type="checkbox" defaultChecked className="accent-[#17383a]" />
               <div>
                 <span className="font-bold text-slate-800 block">Show Blood Group (O- Negative)</span>
                 <span className="text-[10px] text-slate-400">Critically informs emergency un-crossmatched transfusions</span>
@@ -289,7 +289,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
             </label>
 
             <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-              <input type="checkbox" defaultChecked className="accent-[#0284c7]" />
+              <input type="checkbox" defaultChecked className="accent-[#17383a]" />
               <div>
                 <span className="font-bold text-slate-800 block">Print Severe Allergies</span>
                 <span className="text-[10px] text-slate-400">Highlights Penicillin & Peanut anaphylaxis warnings</span>
@@ -297,7 +297,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
             </label>
 
             <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-              <input type="checkbox" defaultChecked className="accent-[#0284c7]" />
+              <input type="checkbox" defaultChecked className="accent-[#17383a]" />
               <div>
                 <span className="font-bold text-slate-800 block">Engrave Primary Emergency Contact 1</span>
                 <span className="text-[10px] text-slate-400">+1 (555) 942-3810 (Elena Vance)</span>
@@ -309,7 +309,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
             <div className="flex justify-between items-center">
               <span className="font-bold text-slate-800">3. Discreet Medical Shipping Address</span>
-              <button className="text-[#0284c7] font-bold text-[11px]">Edit</button>
+              <button className="text-[#366f68] font-bold text-[11px]">Edit</button>
             </div>
             <p className="text-slate-600 text-[11px]">
               Marcus Vance • Home<br />
@@ -334,7 +334,7 @@ export function EmergencyWalletCard({ patient }: EmergencyWalletCardProps) {
                 setOrdered(true);
                 alert('Order Placed! Your MediSync Emergency Physical Card will be manufactured and shipped within 24 hours.');
               }}
-              className="px-6 py-3 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-extrabold text-xs shadow-md transition flex items-center gap-2"
+              className="px-6 py-3 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-extrabold text-xs shadow-md transition flex items-center gap-2"
             >
               <Package className="w-4 h-4" />
               <span>{ordered ? 'Order Placed ✓' : 'Order MediSync Shield'}</span>

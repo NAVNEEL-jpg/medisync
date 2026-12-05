@@ -402,12 +402,12 @@ export function HospitalEditRecordModal({
     'w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-800 focus:border-cyan-500 focus:bg-white focus:ring-2 focus:ring-cyan-500/15 outline-none cursor-pointer font-body transition-all shadow-xs';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/60 backdrop-blur-md animate-fadeIn">
       <div className="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shadow-md shadow-none">
               {recordType === 'diagnostic' && <Activity className="w-5 h-5" />}
               {recordType === 'prescription' && <Stethoscope className="w-5 h-5" />}
               {recordType === 'surgical' && <Scissors className="w-5 h-5" />}
@@ -553,7 +553,7 @@ export function HospitalEditRecordModal({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-none transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
@@ -656,7 +656,7 @@ export function HospitalEditRecordModal({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-none transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
@@ -757,7 +757,7 @@ export function HospitalEditRecordModal({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-none transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
@@ -848,7 +848,7 @@ export function HospitalEditRecordModal({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-none transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Update Vitals</span>
@@ -936,7 +936,7 @@ export function HospitalEditRecordModal({
                   <button
                     type="button"
                     onClick={handleAddAllergy}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-[#163638] text-white text-xs font-bold shrink-0 transition cursor-pointer"
                   >
                     Add
                   </button>
@@ -953,7 +953,7 @@ export function HospitalEditRecordModal({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-cyan-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-md shadow-none transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Allergies</span>

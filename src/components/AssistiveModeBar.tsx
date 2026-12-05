@@ -3,19 +3,15 @@
 import React, { useState } from 'react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import {
-  Eye,
-  Type,
   Volume2,
   VolumeX,
-  Languages,
-  Mic,
-  ShieldAlert,
-  Sparkles,
-  Check,
-  X,
   PhoneCall,
-  Activity,
-  Heart,
+  Languages,
+  Eye,
+  HeartPulse,
+  Accessibility,
+  Check,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface AssistiveModeBarProps {
@@ -24,7 +20,11 @@ interface AssistiveModeBarProps {
   className?: string;
 }
 
-export function AssistiveModeBar({ onTriggerSos, patientName = 'Patient', className = '' }: AssistiveModeBarProps) {
+export function AssistiveModeBar({
+  onTriggerSos,
+  patientName = 'Patient',
+  className = '',
+}: AssistiveModeBarProps) {
   const {
     prefs,
     isAssistiveMode,
@@ -32,6 +32,7 @@ export function AssistiveModeBar({ onTriggerSos, patientName = 'Patient', classN
     setHighContrast,
     setFontSizeScale,
     setLanguage,
+    setTtsEnabled,
     speak,
     stopSpeaking,
     t,
@@ -48,13 +49,10 @@ export function AssistiveModeBar({ onTriggerSos, patientName = 'Patient', classN
       return;
     }
 
+    const summary = `${t('appName')}. ${patientName}. ${t('vitalsTitle')}: ${t('heartRate')} 74 bpm, ${t('bloodOxygen')} 98%, ${t('bloodPressure')} 120 over 80. ${t('deviceStatus')}: ${t('deviceOnline')}. ${t('allClear')}`;
+    speak(summary);
     setIsSpeaking(true);
-    const textToRead = `${t('appName')}. ${patientName}. ${t('vitalsTitle')}: ${t('pulse')} 74 bpm, ${t('bloodOxygen')} 98%. ${t('deviceStatus')}: ${t('deviceOnline')}. ${t('allClear')}.`;
-    speak(textToRead);
-
-    setTimeout(() => {
-      setIsSpeaking(false);
-    }, 9000);
+    setTimeout(() => setIsSpeaking(false), 7000);
   };
 
   const handleTriggerSos = () => {
@@ -64,181 +62,200 @@ export function AssistiveModeBar({ onTriggerSos, patientName = 'Patient', classN
     setTimeout(() => setSosSent(false), 8000);
   };
 
+  const containerStyle = prefs.highContrast
+    ? 'bg-black text-yellow-300 border-2 border-yellow-400'
+    : isAssistiveMode
+    ? 'bg-[#163638] text-[#f2eee4] border border-[#285659] shadow-[var(--shadow-lg)]'
+    : 'bg-white text-[#17383a] border border-[#dbe3dd] shadow-[var(--shadow-sm)]';
+
   return (
-    <div
-      className={`w-full rounded-2xl sm:rounded-3xl p-3 sm:p-4 transition-all duration-300 shadow-md ${
-        prefs.highContrast
-          ? 'bg-black text-yellow-300 border-2 border-yellow-400'
-          : isAssistiveMode
-          ? 'bg-gradient-to-r from-teal-950 via-slate-900 to-teal-950 text-white border-2 border-teal-400 shadow-teal-950/60'
-          : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-foreground)]'
-      } ${className}`}
-    >
+    <div className={`w-full rounded-[18px] p-3.5 sm:px-5 transition-colors ${containerStyle} ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Assistive Mode Toggle & Badge */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Assistive Toggle & Label */}
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
+            type="button"
             onClick={toggleAssistiveMode}
-            className={`px-3.5 py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-full text-[12px] sm:text-[13px] font-display font-bold flex items-center gap-2 transition cursor-pointer ${
               isAssistiveMode
-                ? 'bg-teal-500 text-slate-950 shadow-md'
-                : 'bg-white/10 hover:bg-white/15 text-slate-200'
+                ? 'bg-[#366f68] text-white'
+                : 'bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] border border-[#dbe3dd]'
             }`}
             aria-pressed={isAssistiveMode}
-            title={t('assistiveMode')}
           >
-            <Sparkles className="w-4 h-4 text-teal-300" />
-            <span className="font-display">
-              {isAssistiveMode ? t('exitAssistiveMode') : t('assistiveMode')}
-            </span>
+            <Accessibility className="w-4 h-4 shrink-0" />
+            <span>{isAssistiveMode ? t('exitAssistiveMode') : t('assistiveMode')}</span>
           </button>
 
-          {isAssistiveMode && (
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
-              <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-              Elderly &amp; Assistive Ready
-            </span>
-          )}
+          <span
+            className={`text-[12px] font-medium hidden md:inline-flex items-center gap-1.5 ${
+              isAssistiveMode ? 'text-[#9ad0c6]' : 'text-[#536b60]'
+            }`}
+          >
+            <HeartPulse className="w-3.5 h-3.5 text-[#366f68]" />
+            <span>CareLink Active Monitoring</span>
+          </span>
         </div>
 
-        {/* Middle: Controls (Font Scale, Contrast, Voice, Language) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          {/* Font Size Selector */}
-          <div className="flex items-center bg-black/30 p-1 rounded-xl border border-white/10 text-xs">
-            <span className="text-[10px] font-mono text-slate-400 px-1.5 hidden sm:inline">Size:</span>
-            <button
-              onClick={() => setFontSizeScale('normal')}
-              className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                prefs.fontSizeScale === 'normal' ? 'bg-teal-500 text-slate-950' : 'text-slate-300 hover:text-white'
-              }`}
-              title="Normal Font Size"
-            >
-              A
-            </button>
-            <button
-              onClick={() => setFontSizeScale('large')}
-              className={`px-2 py-1 rounded-lg font-bold transition-all text-sm ${
-                prefs.fontSizeScale === 'large' ? 'bg-teal-500 text-slate-950' : 'text-slate-300 hover:text-white'
-              }`}
-              title="Large Font Size (+25%)"
-            >
-              A+
-            </button>
-            <button
-              onClick={() => setFontSizeScale('extra-large')}
-              className={`px-2 py-1 rounded-lg font-bold transition-all text-base ${
-                prefs.fontSizeScale === 'extra-large' ? 'bg-teal-500 text-slate-950' : 'text-slate-300 hover:text-white'
-              }`}
-              title="Extra Large Font Size (+50%)"
-            >
-              A++
-            </button>
+        {/* Accessible Controls */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Font Scale Switcher */}
+          <div
+            className={`flex items-center p-1 rounded-full border text-[12px] ${
+              isAssistiveMode
+                ? 'bg-[#102e31] border-white/15'
+                : 'bg-[#edf2ed] border-[#dbe3dd]'
+            }`}
+          >
+            {[
+              { id: 'normal' as const, label: 'A', title: 'Normal Text Scale' },
+              { id: 'large' as const, label: 'A+', title: 'Large Text Scale (118%)' },
+              { id: 'extra-large' as const, label: 'A++', title: 'Extra Large Text Scale (135%)' },
+            ].map((scale) => {
+              const active = prefs.fontSizeScale === scale.id;
+              return (
+                <button
+                  key={scale.id}
+                  type="button"
+                  onClick={() => setFontSizeScale(scale.id)}
+                  title={scale.title}
+                  className={`min-w-[34px] min-h-[32px] px-2.5 py-1 rounded-full font-bold transition cursor-pointer ${
+                    active
+                      ? isAssistiveMode
+                        ? 'bg-[#9ad0c6] text-[#102e31]'
+                        : 'bg-[#17383a] text-[#f2eee4]'
+                      : isAssistiveMode
+                      ? 'text-[#c7dfd5] hover:text-white'
+                      : 'text-[#536b60] hover:text-[#17383a]'
+                  }`}
+                >
+                  {scale.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* High Contrast Toggle */}
           <button
+            type="button"
             onClick={() => setHighContrast(!prefs.highContrast)}
-            className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
               prefs.highContrast
-                ? 'bg-yellow-400 text-black border-yellow-300 shadow-md font-bold'
-                : 'bg-black/30 text-slate-300 border-white/10 hover:text-white hover:bg-black/40'
+                ? 'bg-yellow-400 text-black border-yellow-300 font-bold'
+                : isAssistiveMode
+                ? 'bg-[#102e31] text-[#f2eee4] border-white/15 hover:border-white/35'
+                : 'bg-[#edf2ed] text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
             }`}
+            aria-pressed={prefs.highContrast}
             title={t('highContrast')}
-            aria-label={t('highContrast')}
           >
-            <Eye className="w-4 h-4" />
-            <span className="hidden sm:inline">{prefs.highContrast ? 'Contrast ON' : 'Contrast'}</span>
+            <Eye className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{t('highContrast')}</span>
           </button>
 
-          {/* Audio Read Aloud */}
+          {/* Voice Readout Button */}
           <button
-            onClick={handleReadAloud}
-            className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
+            type="button"
+            onClick={() => {
+              if (!prefs.ttsEnabled) setTtsEnabled(true);
+              handleReadAloud();
+            }}
+            className={`min-h-[40px] px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
               isSpeaking
-                ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold animate-pulse'
-                : 'bg-black/30 text-slate-300 border-white/10 hover:text-white hover:bg-black/40'
+                ? 'bg-[#366f68] text-white border-[#366f68]'
+                : isAssistiveMode
+                ? 'bg-[#102e31] text-[#f2eee4] border-white/15 hover:border-white/35'
+                : 'bg-[#edf2ed] text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
             }`}
-            title={t('readAloud')}
-            aria-label={t('readAloud')}
           >
-            {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#366f68]" />}
             <span className="hidden sm:inline">{isSpeaking ? 'Stop Audio' : t('readAloud')}</span>
           </button>
 
-          {/* Language Selector Dropdown */}
+          {/* Regional Language Selector */}
           <div className="relative">
             <button
-              onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-              className="p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-black/30 text-slate-300 border border-white/10 hover:text-white hover:bg-black/40 cursor-pointer"
-              title={t('language')}
-              aria-label={t('language')}
+              type="button"
+              onClick={() => setShowLanguageDropdown((prev) => !prev)}
+              className={`min-h-[40px] px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 border cursor-pointer transition ${
+                isAssistiveMode
+                  ? 'bg-[#102e31] text-[#f2eee4] border-white/15 hover:border-white/35'
+                  : 'bg-[#edf2ed] text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
+              }`}
+              aria-label="Select Language"
             >
-              <Languages className="w-4 h-4 text-teal-400" />
-              <span className="font-bold uppercase text-[11px]">{prefs.language}</span>
+              <Languages className="w-3.5 h-3.5 text-[#366f68]" />
+              <span className="uppercase">{prefs.language}</span>
             </button>
 
             {showLanguageDropdown && (
-              <div className="absolute right-0 top-full mt-1.5 w-36 rounded-2xl bg-slate-900 border border-teal-500/40 p-1.5 shadow-2xl z-50 text-xs font-medium space-y-1">
+              <div className="absolute right-0 top-full mt-1.5 w-40 rounded-[16px] bg-white border border-[#dbe3dd] p-1.5 shadow-[var(--shadow-lg)] z-50 text-[12px] font-medium space-y-1 text-[#17383a]">
                 {[
-                  { code: 'en', label: 'English' },
-                  { code: 'hi', label: 'हिंदी (Hindi)' },
-                  { code: 'bn', label: 'বাংলা (Bengali)' },
-                ].map((item) => (
+                  { code: 'en' as const, label: 'English' },
+                  { code: 'hi' as const, label: 'हिन्दी (Hindi)' },
+                  { code: 'bn' as const, label: 'বাংলা (Bengali)' },
+                ].map((l) => (
                   <button
-                    key={item.code}
+                    key={l.code}
+                    type="button"
                     onClick={() => {
-                      setLanguage(item.code as any);
+                      setLanguage(l.code);
                       setShowLanguageDropdown(false);
                     }}
-                    className={`w-full text-left px-3 py-1.5 rounded-xl flex items-center justify-between cursor-pointer ${
-                      prefs.language === item.code
-                        ? 'bg-teal-500 text-slate-950 font-bold'
-                        : 'text-slate-200 hover:bg-white/10'
+                    className={`w-full text-left px-3 py-2 rounded-[10px] flex items-center justify-between cursor-pointer ${
+                      prefs.language === l.code
+                        ? 'bg-[#17383a] text-[#f2eee4] font-bold'
+                        : 'text-[#17383a] hover:bg-[#edf2ed]'
                     }`}
                   >
-                    <span>{item.label}</span>
-                    {prefs.language === item.code && <Check className="w-3.5 h-3.5" />}
+                    <span>{l.label}</span>
+                    {prefs.language === l.code && <Check className="w-3.5 h-3.5" />}
                   </button>
                 ))}
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right: Urgent 1-Touch Emergency SOS Button */}
-        <div>
+          {/* Focal Coral SOS Action */}
           <button
+            type="button"
             onClick={handleTriggerSos}
-            className={`px-4 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-2 uppercase tracking-wider transition-all cursor-pointer ${
+            className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-[12px] sm:text-[13px] font-bold flex items-center gap-2 uppercase tracking-wide transition cursor-pointer ${
               sosSent
-                ? 'bg-rose-600 text-white animate-pulse shadow-xl shadow-rose-600/50'
-                : 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-lg shadow-rose-950/60'
+                ? 'bg-[#1f6b56] text-white'
+                : 'bg-[#df6657] hover:bg-[#c54f40] text-white'
             }`}
           >
-            <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span>{sosSent ? 'SOS TRANSMITTED!' : t('emergencySos')}</span>
+            {sosSent ? <Check className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+            <span>{sosSent ? 'SOS Sent' : t('emergencySos')}</span>
           </button>
         </div>
       </div>
 
-      {/* Simplified Elderly Banner when Assistive Mode is active */}
+      {/* Expanded Assistive Telemetry Readout */}
       {isAssistiveMode && (
-        <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-          <div className="p-2 rounded-xl bg-black/40 border border-teal-500/20">
-            <span className="text-[10px] text-teal-400 font-mono uppercase">{t('pulse')}</span>
-            <p className="text-base sm:text-lg font-bold text-white leading-tight">74 bpm</p>
+        <div className="mt-3.5 pt-3.5 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[12px] tnum">
+          <div className="p-2.5 rounded-xl bg-[#102e31] border border-white/10">
+            <span className="text-[#9ad0c6] block text-[11px] uppercase font-bold">{t('heartRate')}</span>
+            <p className="text-[18px] font-bold text-white leading-tight mt-0.5">74 bpm</p>
           </div>
-          <div className="p-2 rounded-xl bg-black/40 border border-teal-500/20">
-            <span className="text-[10px] text-teal-400 font-mono uppercase">{t('bloodOxygen')}</span>
-            <p className="text-base sm:text-lg font-bold text-white leading-tight">98 %</p>
+          <div className="p-2.5 rounded-xl bg-[#102e31] border border-white/10">
+            <span className="text-[#9ad0c6] block text-[11px] uppercase font-bold">{t('bloodOxygen')}</span>
+            <p className="text-[18px] font-bold text-white leading-tight mt-0.5">98 %</p>
           </div>
-          <div className="p-2 rounded-xl bg-black/40 border border-teal-500/20">
-            <span className="text-[10px] text-teal-400 font-mono uppercase">{t('bloodPressure')}</span>
-            <p className="text-base sm:text-lg font-bold text-white leading-tight">120/80</p>
+          <div className="p-2.5 rounded-xl bg-[#102e31] border border-white/10">
+            <span className="text-[#9ad0c6] block text-[11px] uppercase font-bold">{t('bloodPressure')}</span>
+            <p className="text-[18px] font-bold text-white leading-tight mt-0.5">120/80</p>
           </div>
-          <div className="p-2 rounded-xl bg-black/40 border border-teal-500/20">
-            <span className="text-[10px] text-emerald-400 font-mono uppercase">{t('deviceStatus')}</span>
-            <p className="text-base sm:text-lg font-bold text-emerald-300 leading-tight">ONLINE</p>
+          <div className="p-2.5 rounded-xl bg-[#102e31] border border-white/10 flex flex-col justify-between">
+            <span className="text-[#f5b4ab] block text-[11px] uppercase font-bold">Emergency Line</span>
+            <a
+              href="tel:108"
+              className="mt-1 inline-flex items-center gap-1.5 text-[#f2eee4] hover:text-white font-bold text-[13px] underline"
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-[#df6657]" />
+              Dial 108 Ambulance
+            </a>
           </div>
         </div>
       )}

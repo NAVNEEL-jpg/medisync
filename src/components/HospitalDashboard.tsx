@@ -384,8 +384,8 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                 ${
                   currentPage === item.id
                     ? item.id === 5
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/20'
-                      : 'bg-[var(--color-primary)] text-white shadow-md shadow-cyan-500/15'
+                      ? 'bg-[#17383a] text-white shadow-md shadow-none'
+                      : 'bg-[var(--color-primary)] text-white shadow-md shadow-none'
                     : 'text-[var(--color-foreground-muted)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]'
                 }
               `}
@@ -454,7 +454,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     <button
                       type="button"
                       onClick={() => setShowScannerModal(true)}
-                      className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-display font-bold text-sm shadow-md shadow-amber-500/20 transition flex items-center gap-2 cursor-pointer press-scale min-h-[44px]"
+                      className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-[#df6657] hover:bg-[#c54f40] text-white font-display font-bold text-sm shadow-md shadow-none transition flex items-center gap-2 cursor-pointer press-scale min-h-[44px]"
                     >
                       <ScanLine className="w-4 h-4" />
                       <span>Scan Barcode/QR</span>
@@ -462,7 +462,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     <button
                       type="button"
                       onClick={() => setShowEnrollModal(true)}
-                      className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white font-display font-bold text-sm shadow-md shadow-cyan-600/20 transition flex items-center gap-2 cursor-pointer press-scale min-h-[44px]"
+                      className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-display font-bold text-sm shadow-md shadow-none transition flex items-center gap-2 cursor-pointer press-scale min-h-[44px]"
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>+ Enroll Patient</span>
@@ -495,9 +495,9 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
               </Card>
 
               {/* Active Patient Clinical Overview Banner */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-950 text-white shadow-lg border border-slate-700/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="p-6 rounded-2xl bg-[#163638] text-white shadow-lg border border-slate-700/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center font-display font-black text-white text-2xl shadow-md shrink-0">
+                  <div className="w-14 h-14 rounded-2xl bg-[#366f68] flex items-center justify-center font-display font-black text-white text-2xl shadow-md shrink-0">
                     +
                   </div>
                   <div>
@@ -510,13 +510,13 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                         {activePatient.gender}
                       </span>
                       {activePatient.abhaId && (
-                        <span className="px-3 py-0.5 rounded-full text-xs font-bold font-mono bg-cyan-500/25 text-cyan-300 border border-cyan-500/40">
+                        <span className="px-3 py-0.5 rounded-full text-xs font-bold font-mono bg-[#edf2ed]0/25 text-[#9ad0c6] border border-[#72aaa0]/40">
                           ABHA: {activePatient.abhaId}
                         </span>
                       )}
                     </div>
                     <p className="text-sm sm:text-base text-slate-200 font-mono mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
-                      <span>ID: <strong className="text-cyan-400 font-black">{activePatient.id}</strong></span>
+                      <span>ID: <strong className="text-[#9ad0c6] font-black">{activePatient.id}</strong></span>
                       <span>• Aadhaar: {activePatient.aadhaarNumber}</span>
                       <span>• Phone: {activePatient.mobileNumber}</span>
                     </p>
@@ -532,7 +532,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     }}
                     className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-display font-bold transition flex items-center gap-2 cursor-pointer shadow-xs min-h-[44px]"
                   >
-                    <QrCode className="w-4 h-4 text-cyan-300" />
+                    <QrCode className="w-4 h-4 text-[#9ad0c6]" />
                     <span>View QR &amp; ID</span>
                   </button>
                   <span className="px-3.5 py-2.5 rounded-xl bg-white/10 text-slate-200 border border-white/10 font-mono font-medium">
@@ -608,17 +608,17 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                           }}
                           className={`w-full text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 group select-none ${
                             isActive
-                              ? 'bg-cyan-50/80 border-cyan-400 ring-2 ring-cyan-500/20 shadow-md'
-                              : 'bg-[var(--color-surface)] border-[var(--color-border)]/60 hover:border-cyan-400 hover:bg-cyan-50/30 hover:shadow-sm'
+                              ? 'bg-[#edf2ed] border-[#366f68] ring-1 ring-[#366f68]/25'
+                              : 'bg-[var(--color-surface)] border-[var(--color-border)]/60 hover:border-[#366f68] hover:bg-[#f5f7f4] hover:shadow-sm'
                           }`}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 text-white flex items-center justify-center font-display font-bold text-base shrink-0 shadow-xs">
+                            <div className="w-12 h-12 rounded-2xl bg-[#366f68] text-white flex items-center justify-center font-display font-bold text-base shrink-0 shadow-xs">
                               {p.fullName.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="text-base sm:text-lg font-display font-bold text-[var(--color-foreground)] group-hover:text-cyan-900 transition-colors">
+                                <h4 className="text-base sm:text-lg font-display font-bold text-[var(--color-foreground)] group-hover:text-[#17383a] transition-colors">
                                   {p.fullName}
                                 </h4>
                                 <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">
@@ -634,11 +634,11 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                                 )}
                               </div>
                               <div className="flex items-center gap-3 text-[13px] sm:text-sm text-slate-600 font-mono mt-1 flex-wrap">
-                                <span className="font-bold text-cyan-700">ID: {p.id}</span>
+                                <span className="font-bold text-[#366f68]">ID: {p.id}</span>
                                 <span>Aadhaar: {p.aadhaarNumber}</span>
                                 <span>Phone: {p.mobileNumber}</span>
                                 {p.documents && p.documents.length > 0 && (
-                                  <span className="text-purple-700 font-bold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+                                  <span className="text-[#17383a] font-bold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
                                     📄 {p.documents.length} Docs Attached
                                   </span>
                                 )}
@@ -657,7 +657,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                               }}
                               className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-display font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs min-h-[40px]"
                             >
-                              <QrCode className="w-4 h-4 text-cyan-600" />
+                              <QrCode className="w-4 h-4 text-[#366f68]" />
                               <span>View QR &amp; ID</span>
                             </button>
 
@@ -671,15 +671,15 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                               }}
                               className={`px-3.5 py-2 rounded-xl text-sm font-display font-bold transition flex items-center gap-1.5 cursor-pointer min-h-[40px] ${
                                 isActive
-                                  ? 'bg-cyan-600 text-white shadow-xs'
-                                  : 'bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-300'
+                                  ? 'bg-[#17383a] text-[#f2eee4] shadow-xs'
+                                  : 'bg-white hover:bg-[#edf2ed] text-[#366f68] border border-[#bacbc1]'
                               }`}
                             >
                               <Eye className="w-4 h-4" />
                               <span>{isActive ? 'Active Vault' : 'Open Vault'}</span>
                             </button>
 
-                            <ChevronRight className="hidden md:block w-5 h-5 text-slate-300 group-hover:text-cyan-600 transition-colors shrink-0 ml-1" />
+                            <ChevronRight className="hidden md:block w-5 h-5 text-slate-300 group-hover:text-[#366f68] transition-colors shrink-0 ml-1" />
                           </div>
                         </div>
                       );
@@ -688,7 +688,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
               </Card>
 
               {/* AI Clinical Assistant Card */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white shadow-md border border-indigo-500/30 space-y-3">
+              <div className="p-6 rounded-2xl bg-[#163638] text-white shadow-md border border-white/15 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-amber-400" />
@@ -706,7 +706,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
                     placeholder="e.g. Emergency angioplasty in cath lab 2, LAD stented with drug eluting stent..."
-                    className="flex-1 h-11 px-3.5 rounded-xl bg-slate-950/80 border border-indigo-400/40 text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-indigo-400"
+                    className="flex-1 h-11 px-3.5 rounded-xl bg-[#102e31]/65 border border-white/20 text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-[#9ad0c6]"
                   />
                   <Button
                     type="button"
@@ -828,7 +828,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                         <input
                           type="file"
                           accept="image/*,.pdf"
-                          className="w-full text-[12px] text-[var(--color-foreground-muted)] file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 cursor-pointer pt-1"
+                          className="w-full text-[12px] text-[var(--color-foreground-muted)] file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#edf2ed] file:text-[#366f68] hover:file:bg-cyan-100 cursor-pointer pt-1"
                         />
                       </div>
                     </div>
@@ -1048,7 +1048,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     <div>
                       <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]/40 mb-3">
                         <div className="flex items-center gap-2">
-                          <Activity className="w-5 h-5 text-cyan-600" />
+                          <Activity className="w-5 h-5 text-[#366f68]" />
                           <span className="text-sm sm:text-base font-display font-bold text-[var(--color-foreground)]">
                             Diagnostics ({activePatient.diagnostics?.length || 0})
                           </span>
@@ -1056,7 +1056,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                         <button
                           type="button"
                           onClick={() => handleOpenEditRecord('diagnostic')}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 transition flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#366f68] border border-[#dbe3dd] transition flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Add</span>
@@ -1090,7 +1090,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                                     type="button"
                                     onClick={() => handleOpenEditRecord('diagnostic', d)}
                                     title="Edit diagnostic record"
-                                    className="p-1 rounded-md text-slate-400 hover:text-cyan-700 hover:bg-white transition cursor-pointer"
+                                    className="p-1 rounded-md text-slate-400 hover:text-[#366f68] hover:bg-white transition cursor-pointer"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
@@ -1098,7 +1098,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                               </div>
 
                               <div className="flex items-baseline gap-2">
-                                <span className="font-mono text-base text-cyan-700 font-bold">
+                                <span className="font-mono text-base text-[#366f68] font-bold">
                                   {d.value} {d.unit}
                                 </span>
                                 {d.referenceRange && (
@@ -1190,7 +1190,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                     <div>
                       <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]/40 mb-3">
                         <div className="flex items-center gap-2">
-                          <Scissors className="w-5 h-5 text-purple-600" />
+                          <Scissors className="w-5 h-5 text-[#366f68]" />
                           <span className="text-sm sm:text-base font-display font-bold text-[var(--color-foreground)]">
                             Surgical History ({activePatient.surgicalLogs?.length || 0})
                           </span>
@@ -1198,7 +1198,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                         <button
                           type="button"
                           onClick={() => handleOpenEditRecord('surgical')}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-[#17383a] border border-purple-200 transition flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Add</span>
@@ -1220,7 +1220,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                                   type="button"
                                   onClick={() => handleOpenEditRecord('surgical', s)}
                                   title="Edit surgical log"
-                                  className="p-1 rounded-md text-slate-400 hover:text-purple-700 hover:bg-white transition cursor-pointer shrink-0"
+                                  className="p-1 rounded-md text-slate-400 hover:text-[#17383a] hover:bg-white transition cursor-pointer shrink-0"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
@@ -1229,7 +1229,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                               <p className="text-xs text-slate-500 font-mono">Date: {s.surgeryDate}</p>
                               <p className="text-xs text-slate-600">Surgeon: {s.operatingSurgeon}</p>
                               {s.implantsUsed && (
-                                <p className="text-xs font-mono font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-200">
+                                <p className="text-xs font-mono font-bold text-[#366f68] bg-[#edf2ed] px-2 py-0.5 rounded-md border border-[#dbe3dd]">
                                   Implants: {s.implantsUsed}
                                 </p>
                               )}
@@ -1573,7 +1573,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
           {currentPage === 5 && (
             <div className="max-w-3xl mx-auto space-y-6">
               {/* Hero Banner */}
-              <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 text-white rounded-3xl p-8 shadow-xl border border-emerald-800/50 space-y-3">
+              <div className="bg-[#163638] text-white rounded-3xl p-8 shadow-xl border border-emerald-800/50 space-y-3">
                 <div className="flex items-center gap-2">
                   <Badge variant="success">5% Partner Revenue Sharing</Badge>
                 </div>
@@ -1642,8 +1642,8 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
 
                   <div className="p-4 rounded-2xl bg-[var(--color-muted)]/50 border border-[var(--color-border)]/40">
                     <span className="text-[11px] text-[var(--color-foreground-muted)] font-medium block">Current Balance</span>
-                    <p className="text-2xl font-display font-black text-cyan-600 font-mono mt-1">₹630.00</p>
-                    <span className="text-[11px] text-cyan-700 font-semibold">Ready for payout</span>
+                    <p className="text-2xl font-display font-black text-[#366f68] font-mono mt-1">₹630.00</p>
+                    <span className="text-[11px] text-[#366f68] font-semibold">Ready for payout</span>
                   </div>
                 </div>
 

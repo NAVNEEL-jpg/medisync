@@ -370,13 +370,13 @@ export function HospitalQrScannerModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/65 backdrop-blur-md animate-fadeIn">
       <div className="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp flex flex-col max-h-[92vh]">
         
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-[#df6657] flex items-center justify-center text-white shadow-md shadow-none">
               <ScanLine className="w-5 h-5 animate-pulse" />
             </div>
             <div>
@@ -454,7 +454,7 @@ export function HospitalQrScannerModal({
                 <h4 className="text-2xl font-display font-black text-slate-900 mt-2">
                   {scannedSuccess.fullName}
                 </h4>
-                <div className="mt-1 inline-block px-3 py-1 rounded-xl bg-slate-900 text-cyan-300 font-mono font-bold text-sm">
+                <div className="mt-1 inline-block px-3 py-1 rounded-xl bg-[#163638] text-[#9ad0c6] font-mono font-bold text-sm">
                   ID: {scannedSuccess.id}
                 </div>
                 <p className="text-xs text-slate-500 mt-2">
@@ -472,7 +472,7 @@ export function HospitalQrScannerModal({
                   onClick={() => {
                     onClose();
                   }}
-                  className="w-full py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-md shadow-cyan-600/20 transition cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white font-display font-bold text-sm shadow-md shadow-none transition cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>Open Patient Clinical Vault in Editor</span>
                   <CheckCircle2 className="w-4 h-4" />
@@ -484,7 +484,7 @@ export function HospitalQrScannerModal({
               {/* TAB 1: CAMERA SCAN */}
               {activeTab === 'camera' && (
                 <div className="space-y-3">
-                  <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-800 flex items-center justify-center">
+                  <div className="relative aspect-4/3 rounded-2xl overflow-hidden bg-[#163638] border-2 border-slate-800 flex items-center justify-center">
                     <video ref={videoRef} className="w-full h-full object-cover" />
                     <canvas ref={canvasRef} className="hidden" />
 
@@ -500,7 +500,7 @@ export function HospitalQrScannerModal({
 
                     {/* Hint */}
                     <div className="absolute bottom-3 inset-x-3 text-center">
-                      <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/70 text-cyan-300 backdrop-blur-xs">
+                      <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/70 text-[#9ad0c6] backdrop-blur-xs">
                         Point camera at MediSync Patient QR Code
                       </span>
                     </div>

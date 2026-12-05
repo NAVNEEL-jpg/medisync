@@ -303,13 +303,13 @@ function EmergencyScanContent() {
   }, [rawId, searchParams]);
 
   return (
-    <div className="min-h-screen bg-[#070E1A] text-white font-body selection:bg-red-500 selection:text-white">
+    <div className="min-h-screen bg-[#f5f7f4] text-[#17383a] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#0B1528]/90 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-8 py-3 flex items-center justify-between">
+      <header className="border-b border-[#245254] bg-[#163638] text-[#f2eee4] sticky top-0 z-50 px-4 sm:px-8 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="p-1.5 sm:p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-xs font-semibold"
+            className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-white/15 text-[#f2eee4] transition flex items-center gap-1.5 text-xs font-semibold"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Back to Portal</span>
@@ -317,14 +317,14 @@ function EmergencyScanContent() {
           <MediSyncLogo
             size={30}
             subtitle="CareLink Emergency Triage Vault"
-            subtitleClass="text-[10px] text-teal-400 font-medium"
+            subtitleClass="text-[11px] text-[#9ad0c6] font-medium"
             wordmarkClass="font-bold text-white text-base tracking-tight"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30 animate-pulse">
-            <span className="w-2 h-2 rounded-full bg-red-500"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#df6657]/20 text-[#f5b4ab] border border-[#df6657]/40">
+            <span className="w-2 h-2 rounded-full bg-[#df6657]"></span>
             Live Triage Scan
           </span>
         </div>
@@ -334,11 +334,11 @@ function EmergencyScanContent() {
       <main className="max-w-[1280px] mx-auto p-3 sm:p-6 lg:p-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4 text-center">
-            <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
+            <Loader2 className="w-10 h-10 text-[#9ad0c6] animate-spin" />
             <h3 className="text-lg font-bold text-slate-200">Decentralized Health Record Lookup</h3>
             <p className="text-xs text-slate-400 max-w-sm">
               Retrieving cryptographic emergency health token for ID{' '}
-              <span className="font-mono text-cyan-300 font-bold">{rawId}</span>...
+              <span className="font-mono text-[#9ad0c6] font-bold">{rawId}</span>...
             </p>
           </div>
         ) : patient ? (
@@ -353,7 +353,7 @@ function EmergencyScanContent() {
             </p>
             <Link
               href="/"
-              className="mt-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-sm font-bold shadow-lg shadow-cyan-500/20 transition"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-[#f2eee4] text-sm font-bold shadow-lg shadow-none transition"
             >
               Return to MediSync Home
             </Link>
@@ -368,8 +368,8 @@ export default function EmergencyScanPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#070E1A] text-white flex flex-col items-center justify-center space-y-4">
-          <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
+        <div className="min-h-screen bg-[#f5f7f4] text-[#17383a] flex flex-col items-center justify-center space-y-4">
+          <Loader2 className="w-10 h-10 text-[#9ad0c6] animate-spin" />
           <p className="text-sm font-bold text-slate-300">Decrypting Emergency Medical Vault...</p>
         </div>
       }

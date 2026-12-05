@@ -23,13 +23,13 @@ export function PatientQrPreviewModal({ patient, isOpen, onClose }: PatientQrPre
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/60 backdrop-blur-md animate-fadeIn">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp flex flex-col max-h-[92vh]">
         
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-[#17383a] flex items-center justify-center text-white shadow-md shadow-none">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
@@ -50,10 +50,10 @@ export function PatientQrPreviewModal({ patient, isOpen, onClose }: PatientQrPre
         {/* Modal Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-center">
           {/* Patient Card Info */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-md text-left space-y-2">
+          <div className="p-4 rounded-2xl bg-[#163638] text-white shadow-md text-left space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="text-[11px] font-mono font-bold tracking-wider text-cyan-400 uppercase">
+                <span className="text-[11px] font-mono font-bold tracking-wider text-[#9ad0c6] uppercase">
                   Verified Patient Record
                 </span>
                 <h4 className="text-lg font-display font-bold text-white leading-tight mt-0.5">
@@ -68,8 +68,8 @@ export function PatientQrPreviewModal({ patient, isOpen, onClose }: PatientQrPre
             {/* Unique ID Badge */}
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/10 border border-white/10 mt-2">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span className="font-mono text-xs sm:text-sm font-black text-cyan-300 tracking-wider">
+                <Shield className="w-4 h-4 text-[#9ad0c6] shrink-0" />
+                <span className="font-mono text-xs sm:text-sm font-black text-[#9ad0c6] tracking-wider">
                   ID: {patient.id}
                 </span>
               </div>

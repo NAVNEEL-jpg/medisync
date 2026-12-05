@@ -1,688 +1,1200 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import {
+  Shield,
+  HeartPulse,
+  Stethoscope,
+  Activity,
+  PhoneCall,
+  QrCode,
+  Volume2,
+  ArrowRight,
+  Menu,
+  X,
+  CheckCircle2,
+  Sparkles,
+  FileText,
+  WifiOff,
+  Clock,
+  Globe,
+  Cpu,
+  AlertTriangle,
+  Play,
+  Pause,
+  Users,
+} from 'lucide-react';
 import { useAuth, UserRole } from '@/context/AuthContext';
+import { useAccessibility } from '@/context/AccessibilityContext';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
 import { CareLinkDeviceGraphic } from '@/components/CareLinkDeviceGraphic';
 import { DesignForBharatModal } from '@/components/DesignForBharatModal';
 import { GlobalMedicalNews } from '@/components/GlobalMedicalNews';
-import {
-  Shield,
-  Activity,
-  Heart,
-  QrCode,
-  Users,
-  Building2,
-  Award,
-  ChevronRight,
-  ArrowRight,
-  CheckCircle2,
-  Cpu,
-  Radio,
-  FileText,
-  Volume2,
-  Globe2,
-  Sparkles,
-  PhoneCall,
-  Lock,
-  Compass,
-  ArrowUpRight,
-  AlertTriangle,
-  Zap,
-  X,
-  Radar,
-  Flame,
-} from 'lucide-react';
+import { LiveNewsMarquee } from '@/components/LiveNewsMarquee';
 
 interface LandingPageProps {
   onEnterPortal: (role?: UserRole) => void;
   onOpenAuthModal: () => void;
 }
 
+const NEED_STATS = [
+  {
+    index: '01 / INDIA',
+    metric: '153M',
+    label: 'Indians aged 60 and above by 2026',
+    detail: 'Millions live alone or with working relatives during daytime hours.',
+    source: 'LASI Wave 1 & UN Population Projections',
+    tint: false,
+  },
+  {
+    index: '02 / TRAUMA',
+    metric: '1 in 3',
+    label: 'Older adults experience a fall annually',
+    detail: 'Delayed help after a daytime fall turns treatable incidents into hospital stays.',
+    source: 'WHO Global Falls Prevention Report',
+    tint: true,
+  },
+  {
+    index: '03 / GOLDEN HOUR',
+    metric: '68%',
+    label: 'Emergency rooms lack medication history at intake',
+    detail: 'Unresponsive trauma patients cannot state Penicillin allergies or heart stents.',
+    source: 'Indian Emergency Care & ABDM Triage Review',
+    tint: true,
+  },
+  {
+    index: '04 / RURAL ACCESS',
+    metric: '4.2x',
+    label: 'Fewer specialists in rural and semi-urban districts',
+    detail: 'Offline-first sync ensures ASHA health workers record vitals even without 4G.',
+    source: 'Rural Health Statistics & MoHFW',
+    tint: false,
+  },
+];
+
+const CARE_STAGES = [
+  {
+    step: '01',
+    short: 'Standby',
+    title: 'Continuous baseline on the wrist',
+    summary:
+      'Comfortable morning to night. ESP32-S3 samples resting pulse and SpO2 quietly with multi-day battery life.',
+    voiceEn: 'MediSync CareLink is active. Heart rate normal at 74 beats per minute.',
+    voiceHi: 'मेडीसिंक केयरलिंक सक्रिय है। आपकी हृदय गति सामान्य है।',
+    voiceBn: 'মেডিসিঙ্ক কেয়ারলিঙ্ক সক্রিয় আছে। আপনার হৃদস্পন্দন স্বাভাবিক রয়েছে।',
+    badge: 'Low-power standby',
+  },
+  {
+    step: '02',
+    short: 'One-press SOS',
+    title: 'Single-finger button with voice assurance',
+    summary:
+      'Pressing the recessed coral button emits an immediate alert packet over Wi-Fi, GSM, or LoRaWAN without needing a phone unlock.',
+    voiceEn: 'Help alert sent to your family and clinic. Stay calm, support is notified.',
+    voiceHi: 'परिवार और अस्पताल को सहायता संदेश भेज दिया गया है। कृपया शांत रहें।',
+    voiceBn: 'আপনার পরিবার ও চিকিৎসকের কাছে সাহায্য বার্তা পাঠানো হয়েছে। শান্ত থাকুন।',
+    badge: '< 1.2s alert dispatch',
+  },
+  {
+    step: '03',
+    short: 'Fall check',
+    title: 'IMU impact detection with gentle countdown',
+    summary:
+      'When a hard downward impact is followed by inactivity, CareLink waits 10 seconds with an easy cancel before escalating.',
+    voiceEn: 'Fall detected. Press the side button within 10 seconds if you are safe.',
+    voiceHi: 'गिरने का संकेत मिला है। यदि आप ठीक हैं तो 10 सेकंड में बटन दबाएं।',
+    voiceBn: 'পড়ে যাওয়ার সংকেত মিলেছে। সুস্থ থাকলে ১০ সেকেন্ডের মধ্যে বোতাম চাপুন।',
+    badge: '6-axis MPU6050',
+  },
+  {
+    step: '04',
+    short: 'Family notify',
+    title: 'Synchronized caregiver dashboard update',
+    summary:
+      'Son, daughter, or neighbor sees live vitals, GPS beacon coordinates, and one-tap acknowledgment inside the Caregiver portal.',
+    voiceEn: 'Caregiver Anita has acknowledged your alert and is calling now.',
+    voiceHi: 'अनीता ने आपका अलर्ट देख लिया है और वे अभी कॉल कर रही हैं।',
+    voiceBn: 'অনিতা আপনার সতর্কবার্তা পেয়েছেন এবং এখনই কল করছেন।',
+    badge: 'Shared Care Circle',
+  },
+  {
+    step: '05',
+    short: 'Voice assist',
+    title: 'Calm spoken prompts in En / Hi / Bn',
+    summary:
+      'Onboard speaker and portal Assistive Mode speak medication reminders and emergency status clearly in familiar regional languages.',
+    voiceEn: 'Time for morning Metformin 500 mg with water after breakfast.',
+    voiceHi: 'नाश्ते के बाद सुबह की दवा लेने का समय हो गया है।',
+    voiceBn: 'সকালের নাশতার পরে আপনার নির্ধারিত ওষুধ নেওয়ার সময় হয়েছে।',
+    badge: 'Hindi, Bengali, English',
+  },
+  {
+    step: '06',
+    short: 'Offline queue',
+    title: 'Zero-signal ASHA kiosk buffering',
+    summary:
+      'Health camp workers capture blood pressure and Aadhaar enrollments offline; records auto-sync encrypted when connectivity returns.',
+    voiceEn: 'Record saved safely offline and queued for automatic vault synchronization.',
+    voiceHi: 'रिकॉर्ड सुरक्षित रूप से सहेजा गया है और नेटवर्क मिलते ही सिंक होगा।',
+    voiceBn: 'তথ্য নিরাপদে সংরক্ষিত হয়েছে এবং নেটওয়ার্ক পেলেই সিঙ্ক হবে।',
+    badge: 'Local-first storage',
+  },
+  {
+    step: '07',
+    short: 'Battery-free QR',
+    title: 'Anodized laser QR works even unpowered',
+    summary:
+      'Every pendant and wallet card carries a revocable MediSync QR code pointing directly to blood group, allergies, and ICE contacts.',
+    voiceEn: 'Emergency responder QR code ready for instant read-only camera scan.',
+    voiceHi: 'आपातकालीन क्यूआर कोड डॉक्टर के तुरंत स्कैन करने के लिए तैयार है।',
+    voiceBn: 'জরুরি কিউআর কোড চিকিৎসকের তাৎক্ষণিক স্ক্যানের জন্য প্রস্তুত।',
+    badge: 'Zero-battery backup',
+  },
+  {
+    step: '08',
+    short: 'ER Break-Glass',
+    title: 'Hospital doctors open ABDM FHIR records under 8.4s',
+    summary:
+      'Verified doctors trigger a logged Break-Glass scan to check drug contraindications, cardiac stents, and surgical history immediately.',
+    voiceEn: 'Emergency Break-Glass view unlocked. Critical Penicillin allergy flagged.',
+    voiceHi: 'इमरजेंसी ब्रेक-ग्लास खुला। पेनिसिलिन एलर्जी चेतावनी सक्रिय है।',
+    voiceBn: 'জরুরি ব্রেক-গ্লাস সচল হয়েছে। পেনিসিলিন অ্যালার্জি সতর্কতা দেখানো হচ্ছে।',
+    badge: 'ABDM & HL7 FHIR v4.3',
+  },
+];
+
+const ARCHITECTURE_NODES = [
+  {
+    step: '01',
+    title: 'Wearable Sensor Node',
+    subtitle: 'ESP32-S3, MAX30102, MPU6050',
+    detail: 'Reads pulse, SpO2, fall vectors, and tactile SOS triggers with I2S voice feedback.',
+  },
+  {
+    step: '02',
+    title: 'Consent Relay & Queue',
+    subtitle: 'TLS MQTT, BLE & Offline Store',
+    detail: 'Routes low-bandwidth JSON payloads and queues rural ASHA enrollments safely offline.',
+  },
+  {
+    step: '03',
+    title: 'ABDM Digital Vault',
+    subtitle: 'HL7 FHIR v4.3 Patient Record',
+    detail: 'Encrypted citizen timeline storing allergies, prescriptions, implants, and ICE contacts.',
+  },
+  {
+    step: '04',
+    title: 'Break-Glass Triage',
+    subtitle: 'QR Scan + Audit Ledger',
+    detail: 'Paramedics and ER physicians access life-critical data under 8.4 seconds with audit logs.',
+  },
+];
+
+const MYTH_REALITY = [
+  {
+    myth: 'Elderly citizens must navigate complex smartphone apps during an emergency.',
+    reality: 'A single physical SOS button and spoken regional voice handle alerts with zero phone dependency.',
+  },
+  {
+    myth: 'Medical wearables become useless as soon as the battery drains or signal drops.',
+    reality: 'Laser-etched revocable QR tags work with zero battery, and ASHA nodes queue offline automatically.',
+  },
+  {
+    myth: 'Instant emergency lookup exposes private patient data to anyone on the street.',
+    reality: 'Read-only emergency cards show critical triage facts while full longitudinal history requires physician Break-Glass audit logging.',
+  },
+  {
+    myth: 'Continuous vitals require expensive imported subscriptions beyond Tier-2/3 budgets.',
+    reality: 'Commodity ESP32 hardware + open ABDM standards keep hardware affordable and repairable locally.',
+  },
+];
+
+const ROADMAP_MILESTONES = [
+  {
+    phase: '01 · Complete',
+    title: 'Hardware & Vault Core',
+    desc: 'Working ESP32 pendant specs, ABDM FHIR data model, trilingual voice output, and QR route.',
+    active: true,
+  },
+  {
+    phase: '02 · Active',
+    title: 'Four-Persona Clinical Portal',
+    desc: 'Unified Patient, Caregiver, ER Physician, and ASHA Rural Camp dashboards connected end-to-end.',
+    active: true,
+  },
+  {
+    phase: '03 · Pilot',
+    title: 'District Field Trials',
+    desc: 'Ambulance intake timing benchmarks (< 8.4s EMT scan) and offline primary-care synchronization.',
+    active: false,
+  },
+  {
+    phase: '04 · Scale',
+    title: 'National ABDM Interop',
+    desc: 'Hospital Information Management System (HIMS) hooks and state health-mission deployment.',
+    active: false,
+  },
+];
+
 export function LandingPage({ onEnterPortal, onOpenAuthModal }: LandingPageProps) {
-  const { user, quickLoginAs } = useAuth();
+  const { user } = useAuth();
+  const { speak } = useAccessibility();
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeStageIdx, setActiveStageIdx] = useState(0);
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<'en' | 'hi' | 'bn'>('en');
+  const [consoleState, setConsoleState] = useState<'normal' | 'sos' | 'fall'>('sos');
+  const [caregiverAcked, setCaregiverAcked] = useState(false);
   const [showJudgeModal, setShowJudgeModal] = useState(false);
   const [showBiosurveillanceModal, setShowBiosurveillanceModal] = useState(false);
 
+  useEffect(() => {
+    if (!autoAdvance) return;
+    const timer = setInterval(() => {
+      setActiveStageIdx((prev) => (prev + 1) % CARE_STAGES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [autoAdvance]);
+
+  const currentStage = CARE_STAGES[activeStageIdx];
+  const progressPct = ((activeStageIdx + 1) / CARE_STAGES.length) * 100;
+
+  const currentVoiceText =
+    voiceLang === 'hi'
+      ? currentStage.voiceHi
+      : voiceLang === 'bn'
+      ? currentStage.voiceBn
+      : currentStage.voiceEn;
+
   const handleLaunchRole = (role: UserRole) => {
-    quickLoginAs(role);
     onEnterPortal(role);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#050D1A] text-slate-100 font-body selection:bg-teal-500 selection:text-slate-950 overflow-x-hidden">
-      {/* ── TOP COMPETITION BANNER ─────────────────────────────── */}
-      <div className="bg-gradient-to-r from-teal-950 via-[#0B2538] to-slate-900 border-b border-teal-500/30 px-3 py-2 text-center text-xs">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-slate-200">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 font-bold border border-teal-500/30 text-[11px]">
-            <Award className="w-3.5 h-3.5 text-teal-400" /> Design for Bharat Challenge 2026
-          </span>
-          <span className="hidden sm:inline text-slate-500">|</span>
-          <span className="text-[12px] text-slate-300">
-            Category 2: <strong>Accessible Healthcare &amp; Assistive Tech (Swasthya)</strong>
-          </span>
-          <button
-            onClick={() => setShowJudgeModal(true)}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-400 hover:text-teal-300 underline underline-offset-4 ml-1 cursor-pointer"
-          >
-            Open Evaluation Dossier <ArrowUpRight className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
+    <div className="min-h-screen flex flex-col bg-[#f5f7f4] text-[#17383a] overflow-x-hidden">
+      {/* 1. Sticky Translucent CareLink Header */}
+      <header className="sticky top-0 z-40 glass">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-4">
+          <a href="#top" className="shrink-0">
+            <MediSyncLogo size={38} subtitle="Emergency Vault & CareLink" />
+          </a>
 
-      {/* ── STICKY NAVIGATION BAR ──────────────────────────────── */}
-      <nav className="sticky top-0 z-40 bg-[#050D1A]/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <MediSyncLogo
-              size={38}
-              subtitle="Assistive Healthcare Ecosystem"
-              wordmarkClass="font-display font-bold text-[18px] tracking-tight text-white"
-              subtitleClass="text-[11px] text-teal-400 font-mono tracking-wide"
-            />
-          </div>
+          <nav className="hidden lg:flex items-center gap-7 text-[14px] font-medium text-[#536b60]">
+            <a href="#problem" className="hover:text-[#df6657] transition-colors">
+              The need
+            </a>
+            <a href="#device" className="hover:text-[#df6657] transition-colors">
+              Architecture
+            </a>
+            <a href="#care" className="hover:text-[#df6657] transition-colors">
+              Care in practice
+            </a>
+            <a href="#console" className="hover:text-[#df6657] transition-colors">
+              Live console
+            </a>
+            <a href="#trust" className="hover:text-[#df6657] transition-colors">
+              Trust
+            </a>
+          </nav>
 
-          {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-6 text-sm text-slate-300 font-medium">
-            <a href="#solution" className="hover:text-teal-300 transition-colors">Solution</a>
-            <a href="#device" className="hover:text-teal-300 transition-colors">Assist Device</a>
-            <a href="#how-it-works" className="hover:text-teal-300 transition-colors">How It Works</a>
-            <a href="#accessibility" className="hover:text-teal-300 transition-colors">Accessibility</a>
-            <a href="#architecture" className="hover:text-teal-300 transition-colors">Architecture</a>
-            <a href="#impact" className="hover:text-teal-300 transition-colors">Bharat Impact</a>
-          </div>
-
-          {/* CTA Actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={() => setShowJudgeModal(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-950/60 text-teal-300 border border-teal-500/40 hover:bg-teal-900/40 transition-colors cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-full text-[13px] font-semibold text-[#17383a] border border-[#bacbc1] bg-white hover:bg-[#edf2ed] transition cursor-pointer inline-flex items-center gap-1.5"
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Judge Deck</span>
+              <FileText className="w-3.5 h-3.5 text-[#366f68]" />
+              <span>Dossier</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenAuthModal}
+              className="min-h-[40px] px-4 py-2 rounded-full text-[13px] font-semibold text-[#17383a] border border-[#bacbc1] bg-[#fafbf8] hover:border-[#366f68] transition cursor-pointer"
+            >
+              Sign in
             </button>
 
             {user ? (
               <button
+                type="button"
                 onClick={() => onEnterPortal(user.role)}
-                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-500 text-slate-950 hover:bg-teal-400 transition-all shadow-md shadow-teal-500/20 cursor-pointer flex items-center gap-1.5"
+                className="min-h-[40px] px-4 py-2 rounded-full text-[13px] font-semibold bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] transition cursor-pointer inline-flex items-center gap-1.5"
               >
-                <span>Enter Dashboard</span>
+                <span>Open Dashboard</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
               <button
-                onClick={onOpenAuthModal}
-                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-500 text-slate-950 hover:bg-teal-400 transition-all shadow-md shadow-teal-500/20 cursor-pointer flex items-center gap-1.5"
+                type="button"
+                onClick={() => handleLaunchRole('PATIENT')}
+                className="min-h-[40px] px-4 py-2 rounded-full text-[13px] font-semibold bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] transition cursor-pointer inline-flex items-center gap-1.5"
               >
-                <span>Sign In / Register</span>
+                <span>Try Live Demo</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-[#dbe3dd] bg-white text-[#17383a]"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
-      </nav>
 
-      {/* ── HERO SECTION ───────────────────────────────────────── */}
-      <section className="relative pt-12 pb-20 sm:pt-16 sm:pb-28 px-4 sm:px-8 border-b border-white/5 overflow-hidden">
-        {/* Ambient background glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-teal-500/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute top-1/3 right-10 w-[400px] h-[300px] bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Mission & Problem Hook */}
-          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-              <span>Technology That Cares. Healthcare That Reaches Everyone.</span>
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-[#dbe3dd] bg-[#f5f7f4] px-5 py-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2 text-[14px] font-medium text-[#17383a]">
+              <a
+                href="#problem"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl bg-white border border-[#dbe3dd]"
+              >
+                The need
+              </a>
+              <a
+                href="#device"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl bg-white border border-[#dbe3dd]"
+              >
+                Architecture
+              </a>
+              <a
+                href="#care"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl bg-white border border-[#dbe3dd]"
+              >
+                Care workflow
+              </a>
+              <a
+                href="#console"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl bg-white border border-[#dbe3dd]"
+              >
+                Live console
+              </a>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold text-white tracking-tight leading-[1.12]">
-              Assistive Healthcare for Every Indian Home.
-            </h1>
-
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
-              <strong>MediSync CareLink</strong> unites a low-cost ESP32 assistive wearable, an ABDM-compliant health vault, and a tri-directional care network. Continuous vitals monitoring, suspected fall detection, and 1-touch emergency SOS — built for our elders, caregivers, and rural frontline workers.
-            </p>
-
-            {/* Role Demo Launcher Box */}
-            <div className="pt-2">
-              <p className="text-xs font-mono uppercase tracking-wider text-teal-400 font-semibold mb-2.5">
-                Instant Interactive Evaluation Demos:
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-xl mx-auto lg:mx-0">
-                <button
-                  onClick={() => handleLaunchRole('PATIENT')}
-                  className="p-3 rounded-2xl bg-slate-900/90 border border-teal-500/40 hover:border-teal-400 hover:bg-slate-800/80 transition-all text-left group cursor-pointer shadow-md"
-                >
-                  <p className="text-[11px] font-mono text-teal-400 font-bold">1. Patient View</p>
-                  <p className="text-xs text-white font-semibold mt-0.5 truncate">Rajesh Sharma</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Vitals &amp; QR Vault</p>
-                </button>
-
-                <button
-                  onClick={() => handleLaunchRole('CAREGIVER')}
-                  className="p-3 rounded-2xl bg-slate-900/90 border border-cyan-500/40 hover:border-cyan-400 hover:bg-slate-800/80 transition-all text-left group cursor-pointer shadow-md"
-                >
-                  <p className="text-[11px] font-mono text-cyan-400 font-bold">2. Caregiver</p>
-                  <p className="text-xs text-white font-semibold mt-0.5 truncate">Ananya Sharma</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Fall alerts &amp; status</p>
-                </button>
-
-                <button
-                  onClick={() => handleLaunchRole('DOCTOR')}
-                  className="p-3 rounded-2xl bg-slate-900/90 border border-purple-500/40 hover:border-purple-400 hover:bg-slate-800/80 transition-all text-left group cursor-pointer shadow-md"
-                >
-                  <p className="text-[11px] font-mono text-purple-400 font-bold">3. Doctor / ER</p>
-                  <p className="text-xs text-white font-semibold mt-0.5 truncate">Dr. Vivek Mehra</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Triage &amp; Telemetry</p>
-                </button>
-
-                <button
-                  onClick={() => handleLaunchRole('CAMP_WORKER')}
-                  className="p-3 rounded-2xl bg-slate-900/90 border border-amber-500/40 hover:border-amber-400 hover:bg-slate-800/80 transition-all text-left group cursor-pointer shadow-md"
-                >
-                  <p className="text-[11px] font-mono text-amber-400 font-bold">4. Rural Kiosk</p>
-                  <p className="text-xs text-white font-semibold mt-0.5 truncate">Sunita (ASHA)</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Offline Camp Sync</p>
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Metrics Bar */}
-            <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs text-slate-400 font-mono">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-400" /> Sub-₹1,800 BOM Target
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-400" /> &lt; 8s EMT QR Triage
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-400" /> 100% Offline Resilience
-              </span>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuthModal();
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-full border border-[#bacbc1] bg-white text-[13px] font-semibold text-[#17383a]"
+              >
+                Sign in / Register
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleLaunchRole('PATIENT');
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#17383a] text-[#f2eee4] text-[13px] font-semibold"
+              >
+                Launch Citizen Demo
+              </button>
             </div>
           </div>
+        )}
+      </header>
 
-          {/* Right Column: 3D Hardware Device Graphic & Live Simulated Telemetry */}
-          <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="relative w-full flex flex-col items-center">
-              {/* Product Badge */}
-              <div className="mb-2 text-center">
-                <span className="text-[10px] font-mono tracking-widest text-teal-400 uppercase font-bold">
-                  PROPOSED ASSISTIVE HARDWARE ARCHITECTURE
-                </span>
-                <p className="text-sm font-display font-bold text-white">
-                  CareLink Assist V1 (ESP32-WROOM-32)
-                </p>
+      {/* 2. Asymmetric Split Hero Stage */}
+      <section id="top" className="border-b border-[#dbe3dd]">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 sm:py-16 lg:py-20">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Hero Left Copy & Role Launchers */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#eaf1e9] border border-[#dbe3dd] text-[12px] font-semibold text-[#17383a]">
+                <span className="w-2 h-2 rounded-full bg-[#df6657]" />
+                <span>ABDM &amp; HL7 FHIR v4.3 Compliant Emergency Vault</span>
               </div>
 
-              {/* 3D-styled interactive device */}
+              <h1 className="font-serif font-normal text-[48px] sm:text-[64px] lg:text-[78px] leading-[0.94] tracking-[-0.03em] text-[#17383a]">
+                Care within <em className="cl-em">reach.</em>
+              </h1>
+
+              <p className="text-[16px] sm:text-[18px] text-[#536b60] leading-[1.6] max-w-[560px]">
+                A pocket-sized emergency pendant, a consent-driven health vault, and an instant QR triage system. Built so older adults and vulnerable patients stay independent, and responders get life-saving context in seconds.
+              </p>
+
+              {/* Primary CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleLaunchRole('PATIENT')}
+                  className="min-h-[48px] px-6 py-3 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] font-semibold text-[15px] inline-flex items-center gap-2 transition cursor-pointer"
+                >
+                  <span>Explore Citizen Vault</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="min-h-[48px] px-5 py-3 rounded-full bg-white text-[#17383a] border border-[#bacbc1] hover:border-[#366f68] hover:bg-[#edf2ed] font-semibold text-[14px] inline-flex items-center gap-2 transition cursor-pointer"
+                >
+                  <Shield className="w-4 h-4 text-[#366f68]" />
+                  <span>Aadhaar / Facility Auth</span>
+                </button>
+              </div>
+
+              {/* 4-Persona Direct Workflow Strip */}
+              <div className="pt-4 border-t border-[#dbe3dd]">
+                <p className="text-[12px] font-semibold uppercase tracking-wider text-[#536b60] mb-3">
+                  Jump directly into a role workspace
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {[
+                    {
+                      role: 'PATIENT' as UserRole,
+                      label: 'Citizen Vault',
+                      sub: 'Vitals & QR tag',
+                      icon: HeartPulse,
+                    },
+                    {
+                      role: 'CAREGIVER' as UserRole,
+                      label: 'Caregiver',
+                      sub: 'Live alerts & feed',
+                      icon: Users,
+                    },
+                    {
+                      role: 'DOCTOR' as UserRole,
+                      label: 'Doctor / ER',
+                      sub: 'Break-Glass scan',
+                      icon: Stethoscope,
+                    },
+                    {
+                      role: 'CAMP_WORKER' as UserRole,
+                      label: 'ASHA Kiosk',
+                      sub: 'Offline camp sync',
+                      icon: WifiOff,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.role}
+                        type="button"
+                        onClick={() => handleLaunchRole(item.role)}
+                        className="group min-h-[58px] p-3 rounded-[14px] bg-[#fafbf8] border border-[#dbe3dd] hover:border-[#366f68] hover:bg-white text-left transition cursor-pointer flex items-start gap-2.5"
+                      >
+                        <span className="w-7 h-7 rounded-lg bg-[#edf2ed] border border-[#dbe3dd] text-[#17383a] group-hover:bg-[#17383a] group-hover:text-[#f2eee4] flex items-center justify-center shrink-0 transition-colors">
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-bold text-[#17383a] leading-tight">
+                            {item.label}
+                          </span>
+                          <span className="block text-[11px] text-[#536b60] mt-0.5 truncate">
+                            {item.sub}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Right Hardware Stage */}
+            <div className="lg:col-span-5">
               <CareLinkDeviceGraphic interactive={true} activeMode="normal" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── THE PROBLEM STATEMENT ──────────────────────────────── */}
-      <section id="problem" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#030914] border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-rose-400 font-bold uppercase tracking-wider">
-              The Reality of Indian Emergency Healthcare
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              The "Golden Hour" Crisis: 150,000+ Preventable Deaths Annually
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              In the critical first 60 minutes after severe trauma, cardiac arrest, or accidental falls, emergency responders treat unconscious patients with <strong>zero access to medical history</strong>, creating lethal blind spots.
-            </p>
-          </div>
+      {/* Live Epidemiological Alert Marquee */}
+      <LiveNewsMarquee />
 
-          {/* Golden Hour Trauma Blind Spots Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-rose-500/30 space-y-3 hover:border-rose-400 transition-all shadow-lg">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-rose-400 font-bold uppercase tracking-wider">Blind Spot 1</span>
-              <h3 className="text-lg font-display font-bold text-white">Lethal Drug Allergies</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Unconscious patients administered Penicillin or NSAIDs by first responders suffer catastrophic anaphylactic shock or gastric hemorrhage due to zero EHR visibility during trauma intake.
+      {/* 3. The Need: Golden Hour & India Healthcare Reality (#edf2ed Soft Sage Band) */}
+      <section id="problem" className="bg-[#edf2ed] border-b border-[#dbe3dd] py-16 sm:py-24">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left Narrative + 3 Golden Hour Blind Spots */}
+            <div className="lg:col-span-5 space-y-6">
+              <h2 className="font-serif font-normal text-[36px] sm:text-[48px] leading-[1.02] tracking-[-0.02em] text-[#17383a]">
+                Why emergencies stall in the <em className="cl-em">first 10 minutes.</em>
+              </h2>
+
+              <p className="text-[15px] sm:text-[16px] text-[#536b60] leading-[1.65]">
+                Hospital outcomes depend on what responders know before treatment begins. Locked phones, fragmented paper files, and silent daytime falls leave clinicians guessing during the golden hour.
               </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-rose-300">
-                Risk: Catastrophic Anaphylaxis
+
+              <div className="space-y-3 pt-2">
+                {[
+                  {
+                    icon: AlertTriangle,
+                    title: 'Locked Phones at Accident Sites',
+                    desc: 'Emergency contacts, blood group, and severe Penicillin allergies sit trapped behind biometric lockscreens.',
+                  },
+                  {
+                    icon: Clock,
+                    title: 'Zero Medication History on Intake',
+                    desc: 'Anticoagulants, cardiac stents, and insulin schedules are rarely verifiable when time is critical.',
+                  },
+                  {
+                    icon: WifiOff,
+                    title: 'Rural Connectivity Dead Zones',
+                    desc: 'Village health camps lose continuity when cloud apps refuse to store new patients offline.',
+                  },
+                ].map((blindspot) => {
+                  const Icon = blindspot.icon;
+                  return (
+                    <div
+                      key={blindspot.title}
+                      className="p-4 rounded-[16px] bg-[#fafbf8] border border-[#dbe3dd] flex items-start gap-3.5"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-[#f5e4dc] border border-[#f2b7ad] text-[#9b2c1f] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-[14px] font-bold text-[#17383a]">
+                          {blindspot.title}
+                        </h3>
+                        <p className="text-[13px] text-[#536b60] leading-relaxed mt-0.5">
+                          {blindspot.desc}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-amber-500/30 space-y-3 hover:border-amber-400 transition-all shadow-lg">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <Zap className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-amber-400 font-bold uppercase tracking-wider">Blind Spot 2</span>
-              <h3 className="text-lg font-display font-bold text-white">Hidden Surgical Implants</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Emergency MRI scans performed without awareness of non-conditional pacemakers, aneurysm clips, or metallic hardware cause lethal internal burns and tissue displacement.
-              </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-amber-300">
-                Risk: MRI High-Field Injury
-              </div>
-            </div>
+            {/* Right 2x2 Asymmetric Editorial Stat Grid */}
+            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
+              {NEED_STATS.map((stat) => (
+                <article
+                  key={stat.index}
+                  className={`p-6 rounded-[20px] border border-[#dbe3dd] flex flex-col justify-between min-h-[210px] ${
+                    stat.tint ? 'bg-[#e3ece2]' : 'bg-[#fafbf8]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#536b60]">
+                    <span>{stat.index}</span>
+                    <span className="w-2 h-2 rounded-full bg-[#366f68]/50" />
+                  </div>
 
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-cyan-500/30 space-y-3 hover:border-cyan-400 transition-all shadow-lg">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                <Lock className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-cyan-400 font-bold uppercase tracking-wider">Blind Spot 3</span>
-              <h3 className="text-lg font-display font-bold text-white">Fragmented Silos &amp; Biometrics</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Health data in India remains trapped in disparate private clinic files, paper prescriptions, or inaccessible behind locked smartphone biometrics of an unconscious victim.
-              </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-cyan-300">
-                Risk: Zero-Information Triage
-              </div>
-            </div>
-          </div>
+                  <div className="my-4">
+                    <p className="font-serif text-[44px] sm:text-[52px] leading-none text-[#17383a] tnum">
+                      {stat.metric}
+                    </p>
+                    <p className="font-display font-semibold text-[15px] text-[#17383a] mt-2.5 leading-snug">
+                      {stat.label}
+                    </p>
+                    <p className="text-[13px] text-[#536b60] mt-1 leading-relaxed">
+                      {stat.detail}
+                    </p>
+                  </div>
 
-          {/* Grassroots & Elderly Constraints */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-            <div className="p-5 rounded-2xl bg-slate-900/40 border border-white/10 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 mt-1">
-                <Heart className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white">Elderly Care &amp; Silent Falls</h4>
-                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Over 138 million elderly Indians live without round-the-clock medical oversight. Commercial smartwatches cost ₹25,000+ and require complex smartphone pairing that seniors struggle to operate.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-slate-900/40 border border-white/10 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 shrink-0 mt-1">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white">Rural Doctor Deficit (1:11,000)</h4>
-                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Primary Health Centers face severe shortages. Frontline ASHA workers lack portable diagnostic records, and village camps battle frequent blackouts and zero cellular reception.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── OUR THREE-PILLAR SOLUTION ──────────────────────────── */}
-      <section id="solution" className="py-16 sm:py-24 px-4 sm:px-8 border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider">
-              Comprehensive Swasthya Ecosystem
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              Three Interconnected Systems. One Unified Safety Net.
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              MediSync CareLink does not rely on a standalone app or an isolated gadget. It integrates hardware, software, and community.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* System A */}
-            <div className="p-6 rounded-3xl bg-slate-900/80 border border-teal-500/40 space-y-4 hover:border-teal-400 transition-all shadow-xl">
-              <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
-                <Cpu className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-teal-400 font-bold uppercase">System A</span>
-              <h3 className="text-xl font-display font-bold text-white">CareLink Assist Device</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Affordable ESP32-based wearable or bedside hub. Collects pulse rate &amp; SpO2 via Maxim MAX30102, analyzes 6-axis motion via MPU6050 for suspected falls, provides a hardware SOS button, and displays vitals directly on a low-power 0.96" OLED screen.
-              </p>
-              <ul className="space-y-1.5 text-xs text-slate-400 pt-2 border-t border-white/5">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" /> Standalone screen (No phone required)
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" /> Hardware GPIO SOS button
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 shrink-0" /> Sub-₹1,800 production BOM target
-                </li>
-              </ul>
-            </div>
-
-            {/* System B */}
-            <div className="p-6 rounded-3xl bg-slate-900/80 border border-cyan-500/40 space-y-4 hover:border-cyan-400 transition-all shadow-xl">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
-                <Shield className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-cyan-400 font-bold uppercase">System B</span>
-              <h3 className="text-xl font-display font-bold text-white">CareLink Digital Platform</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                FHIR R4 / ABDM-compliant personal health vault. Manages patient history, diagnostic reports, surgeries, and encrypted revocable QR triage tokens. Uses Google Gemini AI with clinical boundaries to translate medical terms into plain vernacular languages.
-              </p>
-              <ul className="space-y-1.5 text-xs text-slate-400 pt-2 border-t border-white/5">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> Revocable Token Emergency QR
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> Explainable Gemini Medical AI
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> ABDM / ABHA 14-Digit Node
-                </li>
-              </ul>
-            </div>
-
-            {/* System C */}
-            <div className="p-6 rounded-3xl bg-slate-900/80 border border-purple-500/40 space-y-4 hover:border-purple-400 transition-all shadow-xl">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-purple-300">
-                <Users className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-mono text-purple-400 font-bold uppercase">System C</span>
-              <h3 className="text-xl font-display font-bold text-white">CareLink Care Network</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Consent-controlled coordination ring connecting patients, family caregivers, consulting doctors, and ASHA facilitators. Dispatches instant notifications on suspected falls or missed medications without compromising patient data sovereignty.
-              </p>
-              <ul className="space-y-1.5 text-xs text-slate-400 pt-2 border-t border-white/5">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" /> Granular Consent Controls
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" /> Suspected Fall Alerts
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" /> Medication Adherence Timeline
-                </li>
-              </ul>
+                  <p className="pt-3 border-t border-[#dbe3dd] text-[11px] font-medium text-[#536b60]">
+                    Source: {stat.source}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── HOW IT WORKS WORKFLOW ──────────────────────────────── */}
-      <section id="how-it-works" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#030914] border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider">
-              Emergency Response Lifecycle
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              From Detection to Triage in Seconds
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              How MediSync CareLink ensures zero-delay emergency escalation without requiring phone dexterity.
-            </p>
+      {/* 4. System Architecture Pipeline (#f5f7f4 Paper Surface) */}
+      <section id="device" className="bg-[#f5f7f4] border-b border-[#dbe3dd] py-16 sm:py-24">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div className="max-w-[620px]">
+              <h2 className="font-serif font-normal text-[36px] sm:text-[48px] leading-[1.02] tracking-[-0.02em] text-[#17383a]">
+                Four connected layers, from <em className="cl-em">wrist to ER.</em>
+              </h2>
+              <p className="text-[15px] text-[#536b60] leading-relaxed mt-3">
+                Hardware, offline camp buffering, ABDM FHIR records, and zero-battery emergency tags speak the same open schema.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowJudgeModal(true)}
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-white border border-[#bacbc1] hover:border-[#366f68] text-[#17383a] text-[13px] font-semibold inline-flex items-center gap-2 shrink-0 transition cursor-pointer"
+            >
+              <Cpu className="w-4 h-4 text-[#366f68]" />
+              <span>View System Architecture &amp; Specs</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-            {[
-              {
-                step: '01',
-                title: 'Continuous Monitoring',
-                desc: 'CareLink device passively reads heart rate, SpO2, and 6-axis acceleration vectors at 50Hz.',
-                tag: 'ESP32 + MAX30102',
-              },
-              {
-                step: '02',
-                title: 'Event Detection',
-                desc: 'A physical SOS push or a sudden high-G impact spike triggers local buzzer and backend validation.',
-                tag: 'MPU6050 + GPIO',
-              },
-              {
-                step: '03',
-                title: 'Caregiver Dispatch',
-                desc: 'Backend validates device token, logs event, and dispatches push alerts to authorized family.',
-                tag: 'CareLink API + SMS',
-              },
-              {
-                step: '04',
-                title: 'Hospital Break-Glass',
-                desc: 'Paramedic scans patient QR token to unlock allergies, blood group, and history with audit logging.',
-                tag: 'ABDM QR + FHIR R4',
-              },
-            ].map((s) => (
-              <div key={s.step} className="p-5 rounded-3xl bg-slate-900/60 border border-white/10 space-y-3 relative group">
-                <span className="text-2xl font-display font-extrabold text-teal-400/80">{s.step}</span>
-                <p className="text-[10px] font-mono text-cyan-400 uppercase tracking-wider font-semibold">{s.tag}</p>
-                <h3 className="text-base font-display font-bold text-white">{s.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{s.desc}</p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {ARCHITECTURE_NODES.map((node) => (
+              <div
+                key={node.step}
+                className="p-6 rounded-[18px] bg-[#fafbf8] border border-[#dbe3dd] flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="w-9 h-9 rounded-full bg-[#17383a] text-[#f2eee4] text-[12px] font-bold tnum flex items-center justify-center">
+                      {node.step}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#366f68]">
+                      Verified layer
+                    </span>
+                  </div>
+                  <h3 className="font-display font-bold text-[16px] text-[#17383a]">
+                    {node.title}
+                  </h3>
+                  <p className="text-[12px] font-semibold text-[#366f68] mt-1">
+                    {node.subtitle}
+                  </p>
+                </div>
+
+                <p className="text-[13px] text-[#536b60] leading-relaxed mt-4 pt-4 border-t border-[#dbe3dd]">
+                  {node.detail}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── ACCESSIBILITY & ASSISTIVE TECH (SWASTHYA) ─────────── */}
-      <section id="accessibility" className="py-16 sm:py-24 px-4 sm:px-8 border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider">
-              Category 2 Focus: Assistive Tech
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              Designed for Non-Tech Literate &amp; Elderly Users
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              True accessibility is built directly into every screen, not hidden inside a forgotten settings menu.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-teal-500/30 space-y-2.5">
-              <span className="text-xl">🔤</span>
-              <h3 className="text-base font-display font-bold text-white">Large Button &amp; Font Scaling</h3>
-              <p className="text-xs text-slate-400">
-                125% and 150% typography multipliers with 56px minimum touch targets for tremor or arthritis accessibility.
+      {/* 5. Care in Practice: 8-Stage Interactive Flow + Live Trilingual Speech */}
+      <section id="care" className="bg-[#f5f7f4] border-b border-[#dbe3dd] py-16 sm:py-24">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="font-serif font-normal text-[36px] sm:text-[48px] leading-[1.02] tracking-[-0.02em] text-[#17383a]">
+                Care in <em className="cl-em">practice.</em>
+              </h2>
+              <p className="text-[15px] text-[#536b60] mt-2">
+                Walk through every moment from quiet morning wear to hospital admission.
               </p>
             </div>
 
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-teal-500/30 space-y-2.5">
-              <span className="text-xl">👁️</span>
-              <h3 className="text-base font-display font-bold text-white">High-Contrast Mode</h3>
-              <p className="text-xs text-slate-400">
-                WCAG AAA compliant black/yellow and deep navy palettes ensuring readability for cataracts and visual impairments.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-teal-500/30 space-y-2.5">
-              <span className="text-xl">🗣️</span>
-              <h3 className="text-base font-display font-bold text-white">Voice &amp; Audio Readout (TTS)</h3>
-              <p className="text-xs text-slate-400">
-                Integrated speech synthesis reads aloud vitals and prescriptions; speech-to-command allows hands-free navigation.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-teal-500/30 space-y-2.5">
-              <span className="text-xl">🇮🇳</span>
-              <h3 className="text-base font-display font-bold text-white">Trilingual Vernacular</h3>
-              <p className="text-xs text-slate-400">
-                Full interface and AI translation available in English, Hindi (हिंदी), and Bengali (বাংলা) for genuine grassroots reach.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CLINICAL AI & BIOSURVEILLANCE RADAR ────────────────── */}
-      <section id="biosurveillance" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#020815] border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider">
-              Clinical AI &amp; Biosurveillance Radar
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              Predictive Intelligence &amp; Syndromic Disease Watch
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              MediSync CareLink combines Google Gemini AI clinical summarization with a real-time syndromic surveillance radar that tracks outbreaks and emergency surges across Indian districts.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-cyan-500/30 space-y-3 hover:border-cyan-400 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-display font-bold text-white">Gemini Multi-Model AI</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Zero-downtime medical report explanations, automatic prescription extraction, and trilingual vernacular translations with strict clinical boundaries and zero hallucinations guardrails.
-              </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-cyan-300">
-                Source-Attributed Clinical Summaries
-              </div>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-teal-500/30 space-y-3 hover:border-teal-400 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400">
-                <Globe2 className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-display font-bold text-white">Planetary Biosurveillance</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Live syndromic disease surveillance radar monitoring heatwave alerts, vector-borne surges (Dengue, Malaria), and WHO/CDC bulletins directly connected to hospital triage portals.
-              </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-teal-300">
-                Sub-Second District Telemetry Feeds
-              </div>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-purple-500/30 space-y-3 hover:border-purple-400 transition-all">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
-                <Shield className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-display font-bold text-white">Break-Glass Audit &amp; NMC Trail</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Sub-180ms emergency record decryption for licensed trauma doctors during trauma triage. Every override triggers an immutable, tamper-evident audit record compliant with NMC regulations.
-              </p>
-              <div className="pt-2 border-t border-white/5 text-[11px] font-mono text-purple-300">
-                100% Tamper-Evident Access Log
-              </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] font-semibold text-[#536b60] tnum">
+                Stage {currentStage.step} of 08
+              </span>
+              <button
+                type="button"
+                onClick={() => setAutoAdvance((prev) => !prev)}
+                className={`min-h-[38px] px-4 py-1.5 rounded-full text-[12px] font-semibold border inline-flex items-center gap-1.5 transition cursor-pointer ${
+                  autoAdvance
+                    ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                    : 'bg-white text-[#17383a] border-[#bacbc1] hover:border-[#366f68]'
+                }`}
+              >
+                {autoAdvance ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span>{autoAdvance ? 'Pause Tour' : 'Auto Tour'}</span>
+              </button>
             </div>
           </div>
 
-          <div className="text-center pt-2">
-            <button
-              onClick={() => setShowBiosurveillanceModal(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-display font-bold text-sm shadow-xl shadow-cyan-600/20 cursor-pointer transition-all"
-            >
-              <Globe2 className="w-4 h-4" />
-              <span>Launch Live Biosurveillance Radar</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── BHARAT SOCIAL IMPACT & AFFORDABILITY ───────────────── */}
-      <section id="impact" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#030914] border-b border-white/5">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-mono text-teal-400 font-bold uppercase tracking-wider">
-              Social Impact &amp; Scalability
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              Built for Scale Across All 28 States
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              Sustainable technology architecture designed to work in district hospitals, rural sub-centers, and urban homes alike.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-white/10 space-y-2">
-              <p className="text-4xl font-display font-extrabold text-teal-400">&lt; ₹1,800</p>
-              <p className="text-sm font-bold text-white">Hardware Production BOM Target</p>
-              <p className="text-xs text-slate-400">
-                15x cheaper than imported proprietary wearables, with zero subscription fees for core emergency capabilities.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-white/10 space-y-2">
-              <p className="text-4xl font-display font-extrabold text-cyan-400">100%</p>
-              <p className="text-sm font-bold text-white">Offline Resilience for ASHAs</p>
-              <p className="text-xs text-slate-400">
-                Caches patient enrollments and vitals in local IndexedDB; pushes updates when cellular or broadband returns.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-3xl bg-slate-900/60 border border-white/10 space-y-2">
-              <p className="text-4xl font-display font-extrabold text-purple-400">ABDM</p>
-              <p className="text-sm font-bold text-white">HL7 FHIR R4 Ready</p>
-              <p className="text-xs text-slate-400">
-                Complies with national digital health standards for seamless integration with Ayushman Bharat health accounts.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FOOTER ────────────────────────────────────────────── */}
-      <footer className="py-12 px-4 sm:px-8 bg-[#02060D] border-t border-white/10 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <MediSyncLogo
-              size={32}
-              subtitle="Design for Bharat Challenge 2026"
-              wordmarkClass="font-display font-bold text-sm text-white"
+          {/* Progress Bar */}
+          <div className="h-1.5 w-full rounded-full bg-[#e1e9e1] overflow-hidden mb-8">
+            <div
+              className="h-full rounded-full bg-[#366f68] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-slate-400">
-            <button
-              onClick={() => setShowJudgeModal(true)}
-              className="text-teal-400 hover:text-teal-300 font-semibold cursor-pointer"
-            >
-              Evaluation Dossier
-            </button>
-            <button
-              onClick={() => setShowBiosurveillanceModal(true)}
-              className="text-cyan-400 hover:text-cyan-300 font-semibold cursor-pointer"
-            >
-              Biosurveillance Radar
-            </button>
-            <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
-            <a href="#device" className="hover:text-white transition-colors">Hardware Architecture</a>
-            <a href="#accessibility" className="hover:text-white transition-colors">Assistive Tech</a>
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Step Selector List */}
+            <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2">
+              {CARE_STAGES.map((stage, idx) => {
+                const selected = idx === activeStageIdx;
+                return (
+                  <button
+                    key={stage.step}
+                    type="button"
+                    onClick={() => {
+                      setAutoAdvance(false);
+                      setActiveStageIdx(idx);
+                    }}
+                    className={`min-h-[46px] p-3 rounded-[14px] border text-left transition cursor-pointer flex items-center gap-3 ${
+                      selected
+                        ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                        : 'bg-[#fafbf8] text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
+                    }`}
+                  >
+                    <span
+                      className={`text-[12px] font-bold tnum shrink-0 ${
+                        selected ? 'text-[#9ad0c6]' : 'text-[#536b60]'
+                      }`}
+                    >
+                      {stage.step}
+                    </span>
+                    <span className="text-[13px] font-semibold truncate">{stage.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Stage Showcase Card & Trilingual Voice Preview */}
+            <div className="lg:col-span-7 rounded-[24px] bg-[#edf2ed] border border-[#dbe3dd] p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-white border border-[#dbe3dd] text-[12px] font-semibold text-[#17383a] tnum">
+                  Stage {currentStage.step} · {currentStage.badge}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleLaunchRole(activeStageIdx >= 6 ? 'DOCTOR' : 'PATIENT')}
+                  className="text-[13px] font-semibold text-[#366f68] hover:text-[#17383a] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Try this in live portal</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div>
+                <h3 className="font-serif text-[28px] sm:text-[34px] leading-tight text-[#17383a]">
+                  {currentStage.title}
+                </h3>
+                <p className="text-[15px] text-[#536b60] leading-relaxed mt-2">
+                  {currentStage.summary}
+                </p>
+              </div>
+
+              {/* Trilingual Voice Prompt Card */}
+              <div className="rounded-[18px] bg-white border border-[#dbe3dd] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#536b60]">
+                    <Volume2 className="w-4 h-4 text-[#df6657]" />
+                    <span>Spoken CareLink guidance preview</span>
+                  </div>
+
+                  <div className="inline-flex rounded-full p-1 bg-[#edf2ed] border border-[#dbe3dd]">
+                    {[
+                      { code: 'en' as const, label: 'English' },
+                      { code: 'hi' as const, label: 'हिन्दी' },
+                      { code: 'bn' as const, label: 'বাংলা' },
+                    ].map((lang) => (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => setVoiceLang(lang.code)}
+                        className={`px-3 py-1 rounded-full text-[12px] font-semibold transition cursor-pointer ${
+                          voiceLang === lang.code
+                            ? 'bg-[#17383a] text-[#f2eee4]'
+                            : 'text-[#536b60] hover:text-[#17383a]'
+                        }`}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-[15px] sm:text-[16px] font-medium text-[#17383a] bg-[#fafbf8] border border-[#dbe3dd] rounded-xl p-3.5">
+                  &ldquo;{currentVoiceText}&rdquo;
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => speak(currentVoiceText)}
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#366f68] text-white hover:bg-[#2a5953] text-[13px] font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    <span>Speak this prompt aloud</span>
+                  </button>
+
+                  <span className="text-[12px] text-[#536b60]">
+                    Works natively in browser &amp; pendant I2S audio
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Deep Pine Contrast Anchor: Synchronized Tri-Pane Care Circle Preview (#163638) */}
+      <section id="console" className="bg-[#163638] text-[#f2eee4] py-16 sm:py-24">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div className="max-w-[600px]">
+              <span className="inline-flex items-center gap-2 text-[12px] font-semibold tracking-wider uppercase text-[#9ad0c6]">
+                <span className="w-2 h-2 rounded-full bg-[#df6657]" />
+                Synchronized Care Circle Simulation
+              </span>
+              <h2 className="font-serif font-normal text-[36px] sm:text-[48px] leading-[1.02] text-[#f2eee4] mt-2">
+                Three views stay aligned in real time.
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'normal' as const, label: 'Resting' },
+                { id: 'sos' as const, label: 'Simulate SOS' },
+                { id: 'fall' as const, label: 'Simulate Fall' },
+              ].map((ctrl) => (
+                <button
+                  key={ctrl.id}
+                  type="button"
+                  onClick={() => {
+                    setConsoleState(ctrl.id);
+                    setCaregiverAcked(false);
+                  }}
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-[13px] font-semibold border transition cursor-pointer ${
+                    consoleState === ctrl.id
+                      ? ctrl.id === 'normal'
+                        ? 'bg-[#f2eee4] text-[#17383a] border-[#f2eee4]'
+                        : 'bg-[#df6657] text-white border-[#df6657]'
+                      : 'bg-white/5 text-[#f2eee4] border-white/20 hover:border-white/40'
+                  }`}
+                >
+                  {ctrl.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="text-slate-500 font-mono text-[11px]">
-            © 2026 MediSync CareLink · Open Source Healthcare Architecture
+          {/* Connected 3-Pane Clinical Paper Grid */}
+          <div className="rounded-[24px] bg-[#f8faf6] text-[#17383a] border border-[#dbe3dd] overflow-hidden grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#e1e9e1]">
+            {/* Pane 01: Patient Pendant */}
+            <div className="p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#536b60]">
+                  01 · Patient Pendant
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    consoleState === 'normal'
+                      ? 'bg-[#e5f1ec] text-[#164e3e]'
+                      : 'bg-[#f5e4dc] text-[#9b2c1f]'
+                  }`}
+                >
+                  {consoleState === 'normal' ? 'Resting' : consoleState === 'sos' ? 'SOS Sent' : 'Fall Detected'}
+                </span>
+              </div>
+
+              <div>
+                <h3 className="font-serif text-[26px] text-[#17383a]">Rajesh Sharma</h3>
+                <p className="text-[13px] text-[#536b60]">ABHA 91-4821-3390 · Pendant #CL-804</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-white border border-[#dbe3dd]">
+                  <span className="text-[11px] text-[#536b60] font-semibold">Heart Rate</span>
+                  <p className="text-[24px] font-display font-bold text-[#17383a] tnum mt-0.5">
+                    {consoleState === 'normal' ? '74' : '118'}{' '}
+                    <span className="text-[12px] font-normal text-[#536b60]">bpm</span>
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-white border border-[#dbe3dd]">
+                  <span className="text-[11px] text-[#536b60] font-semibold">SpO2</span>
+                  <p className="text-[24px] font-display font-bold text-[#17383a] tnum mt-0.5">
+                    {consoleState === 'normal' ? '98' : '93'}%
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleLaunchRole('PATIENT')}
+                className="w-full min-h-[42px] rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[13px] font-semibold transition cursor-pointer"
+              >
+                Open Patient Workspace
+              </button>
+            </div>
+
+            {/* Pane 02: Caregiver View */}
+            <div className="p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#536b60]">
+                  02 · Caregiver Feed
+                </span>
+                <span className="text-[11px] font-semibold text-[#366f68] tnum">
+                  Latency 1.1s
+                </span>
+              </div>
+
+              <div>
+                <h3 className="font-serif text-[26px] text-[#17383a]">Family Circle Alert</h3>
+                <p className="text-[13px] text-[#536b60]">
+                  {consoleState === 'normal'
+                    ? 'All morning medications confirmed. Resting baseline stable.'
+                    : consoleState === 'sos'
+                    ? 'Manual SOS triggered from bedroom wing. GPS + vitals attached.'
+                    : 'Sudden 2.8G fall vector recorded. 10-second check elapsed.'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white border border-[#dbe3dd] flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[12px] font-bold text-[#17383a]">
+                    {caregiverAcked ? 'Acknowledged by Daughter' : 'Primary Contact Ready'}
+                  </p>
+                  <p className="text-[11px] text-[#536b60]">Spoken reassurance dispatched</p>
+                </div>
+                {consoleState !== 'normal' && (
+                  <button
+                    type="button"
+                    onClick={() => setCaregiverAcked(true)}
+                    className={`px-3 py-1.5 rounded-full text-[12px] font-semibold cursor-pointer ${
+                      caregiverAcked
+                        ? 'bg-[#e5f1ec] text-[#164e3e]'
+                        : 'bg-[#df6657] text-white'
+                    }`}
+                  >
+                    {caregiverAcked ? 'Acked' : 'Acknowledge'}
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleLaunchRole('CAREGIVER')}
+                className="w-full min-h-[42px] rounded-full bg-white text-[#17383a] border border-[#bacbc1] hover:border-[#366f68] text-[13px] font-semibold transition cursor-pointer"
+              >
+                Open Caregiver Dashboard
+              </button>
+            </div>
+
+            {/* Pane 03: Doctor / ER Break-Glass */}
+            <div className="p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#536b60]">
+                  03 · Doctor / ER Scan
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#17383a] text-[#f2eee4] text-[11px] font-semibold tnum">
+                  &lt; 8.4s EMT
+                </span>
+              </div>
+
+              <div>
+                <h3 className="font-serif text-[26px] text-[#17383a]">Trauma Bay Intake</h3>
+                <div className="mt-2 p-2.5 rounded-xl bg-[#f5e4dc] border border-[#f2b7ad] text-[#9b2c1f] text-[12px] font-semibold">
+                  Critical Allergy: Penicillin (Anaphylaxis) · Blood Group O+
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-white border border-[#dbe3dd]">
+                <div className="flex items-center justify-between text-[11px] text-[#536b60] mb-1.5">
+                  <span>ECG / PPG Telemetry Trace</span>
+                  <span className="font-semibold text-[#366f68]">HL7 FHIR Synced</span>
+                </div>
+                <svg viewBox="0 0 220 34" className="w-full h-8 stroke-[#366f68] fill-none stroke-[2]">
+                  <path d="M0,18 L34,18 L42,6 L50,30 L58,10 L66,22 L74,18 L124,18 L132,6 L140,30 L148,10 L156,22 L164,18 L220,18" />
+                </svg>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleLaunchRole('DOCTOR')}
+                className="w-full min-h-[42px] rounded-full bg-[#366f68] text-white hover:bg-[#2a5953] text-[13px] font-semibold transition cursor-pointer"
+              >
+                Open ER Physician Terminal
+              </button>
+            </div>
           </div>
+        </div>
+      </section>
+
+      {/* 7. Trust, Myth vs Reality & Global Biosurveillance Launch (#edf2ed) */}
+      <section id="trust" className="bg-[#edf2ed] border-b border-[#dbe3dd] py-16 sm:py-24">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-16">
+          {/* Principles Grid */}
+          <div>
+            <h2 className="font-serif font-normal text-[36px] sm:text-[48px] leading-[1.02] text-[#17383a]">
+              Designed for <em className="cl-em">dignity</em> and auditability.
+            </h2>
+
+            <div className="grid md:grid-cols-3 gap-4 mt-8">
+              {[
+                {
+                  icon: Shield,
+                  title: 'Consent-first privacy',
+                  desc: 'Only trauma-essential markers open on emergency QR scan. Full clinical records require logged physician Break-Glass authorization.',
+                },
+                {
+                  icon: Volume2,
+                  title: 'Assistive Mode built in',
+                  desc: 'WCAG AAA yellow-on-black contrast override, 118% to 135% scalable typography, and regional voice synthesis in En, Hi, and Bn.',
+                },
+                {
+                  icon: QrCode,
+                  title: 'Offline & unpowered fallback',
+                  desc: 'Laser-etched QR cards still inform paramedics when batteries run dry, while ASHA tablets queue enrollments cleanly without signal.',
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={card.title}
+                    className="p-6 rounded-[18px] bg-[#fafbf8] border border-[#dbe3dd] space-y-3"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] text-[#17383a] flex items-center justify-center">
+                      <Icon className="w-5 h-5 text-[#366f68]" />
+                    </div>
+                    <h3 className="font-display font-bold text-[16px] text-[#17383a]">
+                      {card.title}
+                    </h3>
+                    <p className="text-[14px] text-[#536b60] leading-relaxed">{card.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Myth vs Reality Table */}
+          <div className="rounded-[22px] bg-[#fafbf8] border border-[#dbe3dd] p-6 sm:p-8">
+            <h3 className="font-serif text-[28px] sm:text-[34px] text-[#17383a] mb-6">
+              Assumptions vs field reality
+            </h3>
+            <div className="divide-y divide-[#dbe3dd]">
+              {MYTH_REALITY.map((row) => (
+                <div
+                  key={row.myth}
+                  className="py-4 grid md:grid-cols-12 gap-3 md:gap-6 items-baseline"
+                >
+                  <p className="md:col-span-5 text-[14px] text-[#536b60] line-through decoration-[#df6657]/60">
+                    {row.myth}
+                  </p>
+                  <p className="md:col-span-7 text-[14px] font-semibold text-[#17383a] flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#366f68] shrink-0 mt-0.5" />
+                    <span>{row.reality}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Global Biosurveillance & CDC Intelligence Card */}
+          <div className="rounded-[22px] bg-white border border-[#dbe3dd] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-[680px]">
+              <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#366f68]">
+                <Globe className="w-4 h-4" />
+                <span>Live Public Health &amp; Outbreak Telemetry</span>
+              </div>
+              <h3 className="font-serif text-[28px] text-[#17383a]">
+                Global Medical &amp; Outbreak Biosurveillance Radar
+              </h3>
+              <p className="text-[14px] text-[#536b60] leading-relaxed">
+                Track active clinical safety notices, medication recalls, WHO alerts, and India district dispatches filtered live for clinicians and ASHA camps.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowBiosurveillanceModal(true)}
+              className="min-h-[46px] px-6 py-3 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[14px] font-semibold inline-flex items-center gap-2 shrink-0 transition cursor-pointer"
+            >
+              <Activity className="w-4 h-4 text-[#9ad0c6]" />
+              <span>Open Live Intelligence Feed</span>
+            </button>
+          </div>
+
+          {/* 4-Milestone Implementation Strip */}
+          <div>
+            <h3 className="font-serif text-[28px] text-[#17383a] mb-6">Rollout horizon</h3>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {ROADMAP_MILESTONES.map((item) => (
+                <div
+                  key={item.phase}
+                  className="p-5 rounded-[18px] bg-[#fafbf8] border border-[#dbe3dd] space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        item.active ? 'bg-[#df6657]' : 'bg-[#bacbc1]'
+                      }`}
+                    />
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-[#366f68]">
+                      {item.phase}
+                    </span>
+                  </div>
+                  <h4 className="font-display font-bold text-[15px] text-[#17383a]">
+                    {item.title}
+                  </h4>
+                  <p className="text-[13px] text-[#536b60] leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Deep Pine Closing CTA Band (#1b423d) */}
+      <section className="bg-[#1b423d] text-[#f2eee4] py-16 sm:py-20">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="max-w-[620px] space-y-3">
+            <h2 className="font-serif text-[38px] sm:text-[50px] leading-[1.02]">
+              Ready to test the full emergency flow?
+            </h2>
+            <p className="text-[15px] text-[#c7dfd5] leading-relaxed">
+              Launch any role instantaneously with sample ABDM patients or create an authenticated Aadhaar citizen or trauma facility vault.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleLaunchRole('PATIENT')}
+              className="min-h-[48px] px-6 py-3 rounded-full bg-[#f2eee4] text-[#17383a] hover:bg-white font-semibold text-[14px] inline-flex items-center gap-2 transition cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-[#df6657]" />
+              <span>Launch Patient Portal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLaunchRole('DOCTOR')}
+              className="min-h-[48px] px-6 py-3 rounded-full bg-[#df6657] text-white hover:bg-[#c54f40] font-semibold text-[14px] inline-flex items-center gap-2 transition cursor-pointer"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>Launch ER Triage</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Clean Botanical Footer */}
+      <footer className="bg-[#f5f7f4] border-t border-[#dbe3dd] py-8">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#536b60]">
+          <MediSyncLogo size={32} subtitle={null} />
+          <p className="text-center sm:text-right">
+            MediSync CareLink 2026 · ABDM &amp; HL7 FHIR v4.3 Compliant Emergency Vault
+          </p>
         </div>
       </footer>
 
-      {/* Evaluation Dossier Modal for Judges */}
+      {/* Architecture & Evaluation Modal */}
       <DesignForBharatModal
         isOpen={showJudgeModal}
         onClose={() => setShowJudgeModal(false)}
       />
 
-      {/* Planetary Biosurveillance Radar Modal */}
+      {/* Biosurveillance Radar Modal */}
       {showBiosurveillanceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-6xl max-h-[92vh] flex flex-col rounded-3xl bg-[#091322] border border-cyan-500/40 shadow-2xl overflow-hidden text-slate-100 font-body">
-            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-slate-900/90 shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#102e31]/55 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Global Medical & Outbreak Biosurveillance Radar"
+            className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-[24px] bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-xl)] overflow-hidden"
+          >
+            <div className="px-6 py-4 bg-white border-b border-[#dbe3dd] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400">
-                  <Globe2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-display font-bold text-white">
-                    Planetary Biosurveillance &amp; Epidemic Radar
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Live syndromic surveillance, outbreak intelligence, and multi-source clinical feeds
-                  </p>
-                </div>
+                <Globe className="w-5 h-5 text-[#366f68]" />
+                <h2 className="font-serif text-[24px] text-[#17383a]">
+                  Global Medical &amp; Outbreak Biosurveillance Radar
+                </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setShowBiosurveillanceModal(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full border border-[#dbe3dd] bg-[#f5f7f4] hover:bg-[#edf2ed] text-[#17383a] flex items-center justify-center cursor-pointer"
+                aria-label="Close Biosurveillance Radar"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 bg-[#f5f7f4]">
               <GlobalMedicalNews />
             </div>
           </div>

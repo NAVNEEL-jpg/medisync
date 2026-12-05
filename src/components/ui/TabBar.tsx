@@ -52,18 +52,17 @@ export function TabBar({
       <div
         ref={containerRef}
         className={`
-          relative flex rounded-xl p-1
-          bg-[var(--color-muted)]
+          relative flex rounded-full p-1
+          bg-[#edf2ed] border border-[#dbe3dd]
           ${fullWidth ? 'w-full' : 'w-fit'}
           ${className}
         `}
       >
-        {/* Sliding pill indicator */}
         <div
-          className="absolute top-1 left-0 h-[calc(100%-8px)] rounded-lg bg-white shadow-sm transition-all duration-300"
+          className="absolute top-1 left-0 h-[calc(100%-8px)] rounded-full bg-white shadow-sm border border-[#dbe3dd] transition-all duration-300"
           style={{
             ...indicatorStyle,
-            transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)',
           }}
         />
 
@@ -75,19 +74,20 @@ export function TabBar({
             className={`
               relative z-10 flex items-center justify-center gap-1.5
               ${fullWidth ? 'flex-1' : ''}
-              ${size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]'}
-              rounded-lg font-display font-semibold
+              ${size === 'sm' ? 'px-3.5 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]'}
+              rounded-full font-display font-semibold
               transition-colors duration-200 cursor-pointer
-              ${activeTab === tab.id
-                ? 'text-[var(--color-foreground)]'
-                : 'text-[var(--color-foreground-muted)] hover:text-[var(--color-foreground)]'
+              ${
+                activeTab === tab.id
+                  ? 'text-[#17383a]'
+                  : 'text-[#536b60] hover:text-[#17383a]'
               }
             `}
           >
             {tab.icon && <span className="shrink-0">{tab.icon}</span>}
             <span>{tab.label}</span>
             {tab.badge && (
-              <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-[var(--color-primary)] text-white font-bold">
+              <span className="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#17383a] text-[#f2eee4] font-bold">
                 {tab.badge}
               </span>
             )}
@@ -97,18 +97,16 @@ export function TabBar({
     );
   }
 
-  /* Underline variant */
   return (
     <div
       ref={containerRef}
-      className={`relative flex border-b border-[var(--color-border)]/40 ${className}`}
+      className={`relative flex border-b border-[#dbe3dd] ${className}`}
     >
-      {/* Sliding underline */}
       <div
-        className="absolute bottom-0 left-0 h-[2px] bg-[var(--color-primary)] rounded-full transition-all duration-300"
+        className="absolute bottom-0 left-0 h-[2px] bg-[#17383a] rounded-full transition-all duration-300"
         style={{
           ...indicatorStyle,
-          transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+          transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)',
         }}
       />
 
@@ -123,9 +121,10 @@ export function TabBar({
             ${size === 'sm' ? 'px-3 py-2 text-[12px]' : 'px-4 py-2.5 text-[13px]'}
             font-display font-semibold
             transition-colors duration-200 cursor-pointer
-            ${activeTab === tab.id
-              ? 'text-[var(--color-primary)]'
-              : 'text-[var(--color-foreground-muted)] hover:text-[var(--color-foreground)]'
+            ${
+              activeTab === tab.id
+                ? 'text-[#17383a]'
+                : 'text-[#536b60] hover:text-[#17383a]'
             }
           `}
         >
@@ -137,7 +136,7 @@ export function TabBar({
   );
 }
 
-/* Dark variant for auth page */
+/* Deep Pine variant */
 interface DarkTabBarProps {
   tabs: { id: string; label: string }[];
   activeTab: string;
@@ -173,13 +172,13 @@ export function DarkTabBar({
   return (
     <div
       ref={containerRef}
-      className={`relative flex rounded-xl p-1 bg-white/[0.04] border border-white/8 ${className}`}
+      className={`relative flex rounded-full p-1 bg-white/[0.06] border border-white/15 ${className}`}
     >
       <div
-        className="absolute top-1 left-0 h-[calc(100%-8px)] rounded-lg bg-[var(--color-primary)] shadow-lg transition-all duration-300"
+        className="absolute top-1 left-0 h-[calc(100%-8px)] rounded-full bg-[#366f68] shadow-sm transition-all duration-300"
         style={{
           ...indicatorStyle,
-          transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+          transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)',
         }}
       />
       {tabs.map((tab) => (
@@ -188,12 +187,9 @@ export function DarkTabBar({
           data-tab-id={tab.id}
           onClick={() => onTabChange(tab.id)}
           className={`
-            relative z-10 flex-1 py-2 rounded-lg text-[13px] font-display font-bold
+            relative z-10 flex-1 py-2 rounded-full text-[13px] font-display font-semibold
             transition-colors duration-200 cursor-pointer
-            ${activeTab === tab.id
-              ? 'text-white'
-              : 'text-slate-400 hover:text-white'
-            }
+            ${activeTab === tab.id ? 'text-[#f2eee4]' : 'text-[#b4ccc8] hover:text-white'}
           `}
         >
           {tab.label}

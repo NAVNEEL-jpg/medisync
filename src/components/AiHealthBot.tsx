@@ -200,47 +200,25 @@ I can help explain your vitals, review medications, guide you on your Emergency 
         <div
           role="dialog"
           aria-label="MediSync AI Assistant Chat"
-          className="fixed inset-x-2 bottom-20 sm:static sm:inset-auto w-auto sm:w-[420px] h-[75vh] sm:h-[580px] max-h-[85vh] sm:max-h-[82vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-2 sm:mb-4 animate-scaleIn border border-[#DDD4C5] z-50"
-          style={{
-            background: 'var(--color-surface)',
-            boxShadow: '0 20px 50px rgba(13, 27, 62, 0.22), 0 4px 16px rgba(245, 132, 92, 0.15)',
-          }}
+          className="fixed inset-x-2 bottom-20 sm:static sm:inset-auto w-auto sm:w-[420px] h-[75vh] sm:h-[580px] max-h-[85vh] sm:max-h-[82vh] rounded-[24px] shadow-[var(--shadow-xl)] flex flex-col overflow-hidden mb-2 sm:mb-4 animate-scaleIn border border-[#dbe3dd] z-50 bg-[#fafbf8]"
         >
           {/* Header */}
-          <div
-            className="p-4 px-5 flex items-center justify-between text-white shrink-0"
-            style={{
-              background: 'linear-gradient(135deg, var(--clr-navy) 0%, #162654 100%)',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            }}
-          >
+          <div className="p-4 px-5 flex items-center justify-between text-[#f2eee4] shrink-0 bg-[#163638] border-b border-white/10">
             <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-2xl flex items-center justify-center relative shrink-0"
-                style={{
-                  background: 'linear-gradient(135deg, var(--clr-coral) 0%, #EA580C 100%)',
-                  boxShadow: '0 4px 12px rgba(245, 132, 92, 0.4)',
-                }}
-              >
-                <Bot className="w-5 h-5 text-white" />
-                <span
-                  className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#0D1B3E]"
-                  style={{ background: 'var(--clr-mint)' }}
-                />
+              <div className="w-10 h-10 rounded-[14px] flex items-center justify-center relative shrink-0 bg-[#df6657] text-white">
+                <Bot className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-[#163638] bg-[#72aaa0]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-display font-bold text-base tracking-tight text-white">
+                  <h3 className="font-serif text-[20px] leading-none text-[#f2eee4]">
                     Ayush AI Assistant
                   </h3>
-                  <span
-                    className="px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase"
-                    style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#34D399' }}
-                  >
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-[#366f68]/40 text-[#9ad0c6]">
                     Online
                   </span>
                 </div>
-                <p className="text-xs font-body text-slate-300">
+                <p className="text-[12px] font-body text-[#b4ccc8] mt-0.5">
                   National Health Vault Clinical Guide
                 </p>
               </div>
@@ -248,7 +226,7 @@ I can help explain your vitals, review medications, guide you on your Emergency 
 
             <button
               onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-slate-300 hover:text-white hover:bg-white/10"
+              className="w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-[#b4ccc8] hover:text-white hover:bg-white/10"
               title="Close chat"
               aria-label="Close chat"
             >
@@ -257,10 +235,7 @@ I can help explain your vitals, review medications, guide you on your Emergency 
           </div>
 
           {/* Messages Area */}
-          <div
-            className="flex-1 p-4 overflow-y-auto space-y-4 font-body"
-            style={{ background: 'var(--color-background)' }}
-          >
+          <div className="flex-1 p-4 overflow-y-auto space-y-4 font-body bg-[#f5f7f4]">
             {messages.map((msg) => {
               const isBot = msg.sender === 'bot';
               return (
@@ -269,19 +244,14 @@ I can help explain your vitals, review medications, guide you on your Emergency 
                   className={`flex flex-col ${isBot ? 'items-start' : 'items-end'}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl p-3.5 text-sm sm:text-[15px] leading-relaxed ${
+                    className={`max-w-[88%] rounded-[18px] p-3.5 text-sm sm:text-[15px] leading-relaxed ${
                       isBot
-                        ? 'bg-white text-[var(--color-foreground)] border border-[#DDD4C5] shadow-sm rounded-tl-sm'
-                        : 'text-white rounded-tr-sm'
+                        ? 'bg-white text-[#17383a] border border-[#dbe3dd] shadow-[var(--shadow-sm)] rounded-tl-sm'
+                        : 'bg-[#17383a] text-[#f2eee4] rounded-tr-sm'
                     }`}
-                    style={{
-                      background: isBot ? '#FFFFFF' : 'var(--clr-coral)',
-                      boxShadow: isBot ? '0 2px 8px rgba(13,27,62,0.06)' : '0 2px 8px rgba(245,132,92,0.25)',
-                    }}
                   >
                     <div className="whitespace-pre-line">
                       {msg.text.split('\n').map((line, idx) => {
-                        // Bold formatting
                         if (line.includes('**')) {
                           const parts = line.split('**');
                           return (
@@ -300,19 +270,13 @@ I can help explain your vitals, review medications, guide you on your Emergency 
                       })}
                     </div>
 
-                    {/* Quick action buttons if provided */}
                     {msg.quickActions && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
+                      <div className="mt-3 pt-2.5 border-t border-[#dbe3dd] flex flex-wrap gap-1.5">
                         {msg.quickActions.map((qa, i) => (
                           <button
                             key={i}
                             onClick={() => handleSend(qa.query)}
-                            className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer text-left press-scale"
-                            style={{
-                              background: 'var(--clr-coral-light)',
-                              color: 'var(--clr-coral-hover)',
-                              borderColor: 'rgba(245,132,92,0.3)',
-                            }}
+                            className="text-xs font-semibold px-2.5 py-1.5 rounded-full border border-[#c7dfd5] bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] transition-all cursor-pointer text-left press-scale"
                           >
                             {qa.label}
                           </button>
@@ -321,17 +285,16 @@ I can help explain your vitals, review medications, guide you on your Emergency 
                     )}
                   </div>
 
-                  <span className="text-[11px] text-slate-400 mt-1 px-1 font-mono">
+                  <span className="text-[11px] text-[#536b60] mt-1 px-1 font-mono tnum">
                     {msg.time}
                   </span>
                 </div>
               );
             })}
 
-            {/* Typing indicator */}
             {isTyping && (
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 bg-white p-3 rounded-2xl w-fit border border-[#DDD4C5]">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--clr-coral)] animate-pulse" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#536b60] bg-white p-3 rounded-2xl w-fit border border-[#dbe3dd]">
+                <Sparkles className="w-3.5 h-3.5 text-[#366f68] animate-pulse" />
                 <span>Ayush AI is analyzing...</span>
               </div>
             )}
@@ -340,34 +303,32 @@ I can help explain your vitals, review medications, guide you on your Emergency 
           </div>
 
           {/* Quick Prompts Strip */}
-          <div className="px-3 py-2 bg-white/70 border-t border-[#DDD4C5] flex items-center gap-1.5 overflow-x-auto text-xs shrink-0">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+          <div className="px-3 py-2 bg-white border-t border-[#dbe3dd] flex items-center gap-1.5 overflow-x-auto text-xs shrink-0 no-scrollbar">
+            <span className="text-[11px] font-bold text-[#536b60] uppercase tracking-wider shrink-0 mr-1">
               Ask:
             </span>
             <button
               onClick={() => handleSend('bp')}
-              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium whitespace-nowrap cursor-pointer transition"
+              className="px-3 py-1 rounded-full bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] font-semibold whitespace-nowrap cursor-pointer transition"
             >
-              🩺 BP Check
+              BP Check
             </button>
             <button
               onClick={() => handleSend('meds')}
-              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium whitespace-nowrap cursor-pointer transition"
+              className="px-3 py-1 rounded-full bg-[#edf2ed] hover:bg-[#e1e9e1] text-[#17383a] font-semibold whitespace-nowrap cursor-pointer transition"
             >
-              💊 Medicines
+              Medicines
             </button>
             <button
               onClick={() => handleSend('qr')}
-              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium whitespace-nowrap cursor-pointer transition"
+              className="px-3 py-1 rounded-full bg-[#f5e4dc] hover:bg-[#ecd4c9] text-[#9b2c1f] font-semibold whitespace-nowrap cursor-pointer transition"
             >
-              🚨 Emergency QR
+              Emergency QR
             </button>
           </div>
 
           {/* Input Bar */}
-          <div
-            className="p-3 bg-white border-t border-[#DDD4C5] shrink-0"
-          >
+          <div className="p-3 bg-white border-t border-[#dbe3dd] shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -380,16 +341,12 @@ I can help explain your vitals, review medications, guide you on your Emergency 
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
                 placeholder="Ask about tests, symptoms, medicines..."
-                className="flex-1 h-11 px-4 rounded-xl text-sm sm:text-[15px] bg-[#F7F4EF] border border-[#DDD4C5] text-[var(--color-foreground)] placeholder:text-slate-400 focus:outline-none focus:border-[var(--clr-coral)]"
+                className="flex-1 h-11 px-4 rounded-full text-sm sm:text-[15px] bg-[#f5f7f4] border border-[#bacbc1] text-[#17383a] placeholder:text-[#536b60] focus:outline-none focus:border-[#366f68]"
               />
               <button
                 type="submit"
                 disabled={!inputVal.trim()}
-                className="w-11 h-11 rounded-xl flex items-center justify-center text-white transition-all disabled:opacity-40 cursor-pointer shrink-0 press-scale"
-                style={{
-                  background: 'var(--clr-coral)',
-                  boxShadow: '0 3px 10px rgba(245, 132, 92, 0.35)',
-                }}
+                className="w-11 h-11 rounded-full flex items-center justify-center bg-[#17383a] hover:bg-[#102e31] text-[#f2eee4] transition-all disabled:opacity-40 cursor-pointer shrink-0 press-scale"
                 title="Send message"
               >
                 <Send className="w-4 h-4" />
@@ -405,21 +362,19 @@ I can help explain your vitals, review medications, guide you on your Emergency 
         {showWelcomeBubble && !isOpen && (
           <div
             onClick={() => setIsOpen(true)}
-            className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white text-[var(--color-foreground)] border border-[#DDD4C5] shadow-lg cursor-pointer hover:border-[var(--clr-coral)] transition-all animate-fadeIn"
-            style={{
-              boxShadow: '0 8px 24px rgba(13, 27, 62, 0.12)',
-            }}
+            className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#17383a] border border-[#dbe3dd] shadow-[var(--shadow-lg)] cursor-pointer hover:border-[#366f68] transition-all animate-fadeIn"
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-[#366f68] shrink-0" />
             <span className="text-sm font-display font-bold">
-              Need help? Ask Ayush AI 💬
+              Ask Ayush AI
             </span>
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setShowWelcomeBubble(false);
               }}
-              className="text-slate-400 hover:text-slate-600 ml-1"
+              className="text-[#536b60] hover:text-[#17383a] ml-1"
+              aria-label="Dismiss chat prompt"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -431,30 +386,15 @@ I can help explain your vitals, review medications, guide you on your Emergency 
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
-          className="group relative w-13 h-13 sm:w-[68px] sm:h-[68px] rounded-2xl sm:rounded-3xl flex items-center justify-center cursor-pointer transition-all duration-300 press-scale"
-          style={{
-            background: 'linear-gradient(135deg, var(--clr-coral) 0%, #EA580C 100%)',
-            boxShadow: '0 8px 24px rgba(245, 132, 92, 0.45), 0 0 16px rgba(245, 132, 92, 0.25)',
-            animation: isOpen ? 'none' : 'float 3.5s ease-in-out infinite',
-          }}
+          className="group relative w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 press-scale bg-[#17383a] hover:bg-[#102e31] text-[#f2eee4] border border-[#285659] shadow-[var(--shadow-lg)]"
           title={isOpen ? 'Close AI Assistant' : 'Chat with MediSync AI Assistant'}
         >
-          {/* Animated glow ring */}
-          <span
-            className="absolute inset-0 rounded-2xl sm:rounded-3xl opacity-75 animate-ping pointer-events-none"
-            style={{ background: 'var(--clr-coral)', animationDuration: '3s' }}
-          />
-
           {isOpen ? (
-            <X className="w-6 h-6 sm:w-7 sm:h-7 text-white relative z-10 transition-transform group-hover:rotate-90 duration-200" />
+            <X className="w-6 h-6 text-[#f2eee4] relative z-10" />
           ) : (
             <div className="relative z-10 flex flex-col items-center justify-center">
-              <Bot className="w-6 h-6 sm:w-8 sm:h-8 text-white transition-transform group-hover:scale-110 duration-200" />
-              {/* Online status indicator */}
-              <span
-                className="absolute -top-1 -right-1 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-white"
-                style={{ background: 'var(--clr-mint)' }}
-              />
+              <Bot className="w-6 h-6 text-[#f2eee4]" />
+              <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full border-2 border-[#17383a] bg-[#df6657]" />
             </div>
           )}
         </button>

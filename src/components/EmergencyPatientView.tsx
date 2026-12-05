@@ -111,7 +111,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* 1. TOP RED BANNER: EMERGENCY TRIAGE MODE */}
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-red-700 rounded-2xl p-4 sm:p-5 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-[#c54f40] rounded-2xl p-4 sm:p-5 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
             <Flame className="w-5 h-5 text-amber-300 animate-pulse" />
@@ -141,7 +141,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
       {/* 2. AUDIT TRAIL BANNER: WHEN UPDATED & BY WHOM */}
       <div className="bg-[#0B172E] border border-cyan-500/30 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-start sm:items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-[#9ad0c6] shrink-0">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -155,7 +155,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
             </div>
             <p className="text-sm font-bold text-white mt-0.5">
               Last Updated:{' '}
-              <span className="text-cyan-300 font-mono font-extrabold">{lastUpdatedFormatted}</span>
+              <span className="text-[#9ad0c6] font-mono font-extrabold">{lastUpdatedFormatted}</span>
               {' '}· By:{' '}
               <span className="text-amber-300 font-semibold">{updatedByFormatted}</span>
             </p>
@@ -163,7 +163,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
         </div>
 
         <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400 shrink-0 self-end sm:self-auto">
-          <User className="w-3.5 h-3.5 text-cyan-400" />
+          <User className="w-3.5 h-3.5 text-[#9ad0c6]" />
           <span>Audited via MediSync Vault</span>
         </div>
       </div>
@@ -172,7 +172,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
         {/* Identity (5 Cols) */}
         <div className="md:col-span-5 flex items-center gap-4">
-          <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-700 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
+          <div className="relative w-16 h-16 rounded-2xl bg-[#17383a] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
             <span className="text-xl font-black text-white">{initials}</span>
             <div className="absolute bottom-0 right-0 w-5 h-5 bg-emerald-500 rounded-tl-lg text-white flex items-center justify-center">
               <CheckCircle2 className="w-3 h-3" />
@@ -183,7 +183,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
             <h2 className="text-2xl font-black text-slate-900 tracking-tight font-sans">
               {pName}
             </h2>
-            <p className="text-xs font-mono font-bold text-sky-800 mt-0.5">
+            <p className="text-xs font-mono font-bold text-[#17383a] mt-0.5">
               MRN: {pId} {patient?.aadhaarNumber ? `· Aadhaar: •••• ${patient.aadhaarNumber.slice(-4)}` : ''}
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -191,8 +191,8 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
             </p>
 
             <div className="flex items-center gap-1.5 mt-2 flex-wrap text-[10px]">
-              <span className="px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-800 border border-sky-200 flex items-center gap-1">
-                <Heart className="w-3 h-3 text-sky-600 fill-sky-600" />
+              <span className="px-2 py-0.5 rounded-full font-bold bg-sky-50 text-[#17383a] border border-[#dbe3dd] flex items-center gap-1">
+                <Heart className="w-3 h-3 text-[#366f68] fill-[#366f68]" />
                 Organ Donor: {patient?.organDonor ? 'YES' : 'NO'}
               </span>
               <span className="px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -248,18 +248,18 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
           <div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">SPO2 (PULSE OX)</span>
-              <Activity className="w-3.5 h-3.5 text-[#0284c7]" />
+              <Activity className="w-3.5 h-3.5 text-[#366f68]" />
             </div>
             <p className="text-3xl font-black text-slate-900 font-mono mt-1">
               {pVitals?.spO2 && pVitals.spO2 > 0 ? pVitals.spO2 : '--'}{' '}
               <span className="text-xs font-sans text-slate-400 font-medium">%</span>
             </p>
-            <span className="text-[10px] font-bold text-sky-700">
+            <span className="text-[10px] font-bold text-[#366f68]">
               {pVitals?.spO2 && pVitals.spO2 >= 95 ? 'Normal Saturation' : pVitals?.spO2 ? 'Attention' : 'Unrecorded'}
             </span>
           </div>
           <div className="h-6 flex items-end">
-            <svg viewBox="0 0 100 20" className="w-full h-4 stroke-[#0284c7] fill-none stroke-2">
+            <svg viewBox="0 0 100 20" className="w-full h-4 stroke-[#366f68] fill-none stroke-2">
               <path d="M0,10 Q25,2 50,10 T100,10" />
             </svg>
           </div>
@@ -267,10 +267,10 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
       </div>
 
       {/* Quick Gemini Emergency Brief Trigger */}
-      <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs">
+      <div className="bg-[#edf2ed] border border-[#dbe3dd] rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#0284c7] shrink-0" />
-          <span className="font-bold text-sky-950">
+          <Sparkles className="w-4 h-4 text-[#366f68] shrink-0" />
+          <span className="font-bold text-[#17383a]">
             Rapid ER Resuscitation Briefing:
           </span>
           <span className="text-slate-600 hidden sm:inline">
@@ -280,14 +280,14 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
         <button
           onClick={generateGeminiClinicalBrief}
           disabled={loadingAi}
-          className="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs shrink-0 shadow-xs transition cursor-pointer"
+          className="px-3.5 py-1.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-bold text-xs shrink-0 shadow-xs transition cursor-pointer"
         >
           {loadingAi ? 'Synthesizing...' : 'Generate 5s Brief'}
         </button>
       </div>
 
       {geminiBrief && (
-        <div className="bg-white border border-sky-300 rounded-2xl p-4 text-xs text-slate-800 leading-relaxed shadow-xs whitespace-pre-wrap">
+        <div className="bg-white border border-[#bacbc1] rounded-2xl p-4 text-xs text-slate-800 leading-relaxed shadow-xs whitespace-pre-wrap">
           {geminiBrief}
         </div>
       )}
@@ -343,10 +343,10 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2 uppercase tracking-wide">
-                <Activity className="w-4 h-4 text-[#0284c7]" />
+                <Activity className="w-4 h-4 text-[#366f68]" />
                 Active Medical Conditions ({pConditions.length})
               </h3>
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#e5f1ec] text-[#164e3e]">
                 REGISTRY SYNC
               </span>
             </div>
@@ -413,10 +413,10 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2 uppercase tracking-wide">
-                <Pill className="w-4 h-4 text-[#0284c7]" />
+                <Pill className="w-4 h-4 text-[#366f68]" />
                 Active Prescriptions ({pMeds.length})
               </h3>
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#e5f1ec] text-[#164e3e]">
                 PHARMACY LOG
               </span>
             </div>
@@ -424,13 +424,13 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
             <div className="space-y-2.5">
               {pMeds.length > 0 ? (
                 pMeds.map((med) => (
-                  <div key={med.id} className="p-3.5 rounded-xl bg-sky-50/50 border border-sky-200 flex items-center justify-between text-xs">
+                  <div key={med.id} className="p-3.5 rounded-xl bg-[#fafbf8] border border-[#dbe3dd] flex items-center justify-between text-xs">
                     <div>
                       <span className="font-bold text-slate-900 text-sm">{med.medicationName}</span>
                       <p className="text-slate-600">{med.dosage} · {med.frequency}</p>
                     </div>
                     <div className="text-right">
-                      <span className="font-bold text-sky-800">{med.prescribedBy || 'Prescribed'}</span>
+                      <span className="font-bold text-[#17383a]">{med.prescribedBy || 'Prescribed'}</span>
                       {med.datePrescribed && <p className="text-[10px] text-slate-400">{med.datePrescribed}</p>}
                     </div>
                   </div>
@@ -459,7 +459,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
                   <div key={c.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-[#0284c7] text-white">
+                        <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-[#17383a] text-white">
                           {c.isPrimary ? 'PRIMARY' : 'SECONDARY'}
                         </span>
                         <span className="text-[11px] text-slate-500 font-semibold">{c.relationship}</span>
@@ -488,14 +488,14 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
       </div>
 
       {/* 5. LEGAL & PRIVACY CLINICAL AUDIT DISCLAIMER */}
-      <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 text-xs text-slate-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-[#edf2ed] border border-[#dbe3dd] rounded-2xl p-4 text-xs text-slate-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+          <ShieldAlert className="w-4 h-4 text-[#366f68] shrink-0 mt-0.5" />
           <p className="text-[11px] leading-relaxed">
             <strong>LEGAL & PRIVACY CLINICAL AUDIT:</strong> Notice: This emergency page presents verified triage information authorized solely for first responders under emergency life-saving protocol waivers. Access has been cryptographically recorded with timestamp and source identifier.
           </p>
         </div>
-        <span className="font-mono text-[10px] font-bold text-sky-900 bg-white px-2.5 py-1 rounded-lg border border-sky-300 shrink-0">
+        <span className="font-mono text-[10px] font-bold text-[#17383a] bg-white px-2.5 py-1 rounded-lg border border-[#bacbc1] shrink-0">
           FHIR R4 • ABDM Verified
         </span>
       </div>
@@ -521,7 +521,7 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs font-bold text-slate-600">
-          <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+          <span className="w-2 h-2 rounded-full bg-red-500 opacity-90"></span>
           <span>Emergency Session: <strong>{formatTimer(sessionSeconds)}</strong></span>
         </div>
       </div>

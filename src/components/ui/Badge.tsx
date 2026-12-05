@@ -14,34 +14,34 @@ interface BadgeProps {
 
 const variantStyles: Record<BadgeVariant, { bg: string; text: string; dot: string }> = {
   info: {
-    bg: 'bg-cyan-50 border-cyan-200',
-    text: 'text-cyan-700',
-    dot: 'bg-cyan-500',
+    bg: 'bg-[#e7f1ee] border-[#c7dfd5]',
+    text: 'text-[#17383a]',
+    dot: 'bg-[#366f68]',
   },
   success: {
-    bg: 'bg-emerald-50 border-emerald-200',
-    text: 'text-emerald-700',
-    dot: 'bg-emerald-500',
+    bg: 'bg-[#e5f1ec] border-[#b5d9ca]',
+    text: 'text-[#164e3e]',
+    dot: 'bg-[#1f6b56]',
   },
   warning: {
-    bg: 'bg-amber-50 border-amber-200',
-    text: 'text-amber-700',
-    dot: 'bg-amber-500',
+    bg: 'bg-[#fef3c7] border-[#f2cf79]',
+    text: 'text-[#854d0e]',
+    dot: 'bg-[#dfa345]',
   },
   danger: {
-    bg: 'bg-red-50 border-red-200',
-    text: 'text-red-700',
-    dot: 'bg-red-500',
+    bg: 'bg-[#f5e4dc] border-[#f2b7ad]',
+    text: 'text-[#9b2c1f]',
+    dot: 'bg-[#df6657]',
   },
   neutral: {
-    bg: 'bg-slate-100 border-slate-200',
-    text: 'text-slate-600',
-    dot: 'bg-slate-400',
+    bg: 'bg-[#edf2ed] border-[#dbe3dd]',
+    text: 'text-[#536b60]',
+    dot: 'bg-[#647976]',
   },
   primary: {
-    bg: 'bg-cyan-50 border-[var(--color-primary)]/20',
-    text: 'text-[var(--color-primary)]',
-    dot: 'bg-[var(--color-primary)]',
+    bg: 'bg-[#17383a] border-[#17383a]',
+    text: 'text-[#f2eee4]',
+    dot: 'bg-[#72aaa0]',
   },
 };
 
@@ -53,23 +53,20 @@ export function Badge({
   className = '',
 }: BadgeProps) {
   const styles = variantStyles[variant];
-  const sizeClass = size === 'sm'
-    ? 'px-2 py-0.5 text-[11px]'
-    : 'px-2.5 py-1 text-[12px]';
+  const sizeClass =
+    size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1 text-[12px]';
 
   return (
     <span
       className={`
         inline-flex items-center gap-1.5 rounded-full border
-        font-display font-medium leading-none
+        font-display font-semibold leading-none
         ${styles.bg} ${styles.text}
         ${sizeClass}
         ${className}
       `}
     >
-      {dot && (
-        <span className={`w-1.5 h-1.5 rounded-full ${styles.dot} shrink-0`} />
-      )}
+      {dot && <span className={`w-1.5 h-1.5 rounded-full ${styles.dot} shrink-0`} />}
       {children}
     </span>
   );

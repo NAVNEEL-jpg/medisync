@@ -155,7 +155,7 @@ export function MedicationTracker() {
   return (
     <div className="space-y-6">
       {/* Top statistics card */}
-      <div className="bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 rounded-2xl p-5 text-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-[#163638] rounded-2xl p-5 text-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <span className="text-xs uppercase font-semibold text-teal-300 tracking-wider">
             Adherence Tracker

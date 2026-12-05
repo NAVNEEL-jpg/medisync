@@ -110,7 +110,7 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
       {/* Emergency Hero Alert Header */}
-      <div className="bg-gradient-to-r from-red-950 via-slate-900 to-slate-900 rounded-2xl border-2 border-red-600/60 p-6 sm:p-8 text-white shadow-xl">
+      <div className="bg-gradient-to-r bg-[#2c1917] rounded-2xl border-2 border-red-600/60 p-6 sm:p-8 text-white shadow-xl">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold uppercase tracking-wider mb-2">
@@ -150,7 +150,7 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               searchType === 'AADHAAR'
-                ? 'bg-[#0284c7] text-white shadow-xs'
+                ? 'bg-[#17383a] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -167,7 +167,7 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               searchType === 'MOBILE'
-                ? 'bg-[#0284c7] text-white shadow-xs'
+                ? 'bg-[#17383a] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -184,7 +184,7 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               searchType === 'QR'
-                ? 'bg-[#0284c7] text-white shadow-xs'
+                ? 'bg-[#17383a] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -220,14 +220,14 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
                     ? '98765 43210'
                     : 'MS-IND-89421'
                 }
-                className="w-full text-base sm:text-lg font-mono tracking-wider px-4 py-3 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#0284c7] font-semibold text-slate-900 placeholder:text-slate-400"
+                className="w-full text-base sm:text-lg font-mono tracking-wider px-4 py-3 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#366f68] font-semibold text-slate-900 placeholder:text-slate-400"
               />
             </div>
 
             <button
               onClick={() => handleSearch()}
               disabled={loading || !query.trim()}
-              className="px-6 py-3 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-sm flex items-center gap-2 transition disabled:opacity-50 shadow-xs"
+              className="px-6 py-3 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-bold text-sm flex items-center gap-2 transition disabled:opacity-50 shadow-xs"
             >
               <Search className="w-4 h-4" />
               <span>{loading ? 'Searching...' : 'Locate Profile'}</span>
@@ -319,7 +319,7 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
               <div className="p-4 rounded-xl border border-slate-300 bg-white space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                    <Key className="w-4 h-4 text-[#0284c7]" />
+                    <Key className="w-4 h-4 text-[#366f68]" />
                     Standard Patient OTP
                   </span>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
@@ -336,12 +336,12 @@ export function EmergencyLookup({ onPatientFound, initialQuery = '' }: Emergency
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="Enter 6-digit OTP (e.g. 123456)"
-                    className="flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-hidden focus:ring-1 focus:ring-[#0284c7]"
+                    className="flex-1 text-xs px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-hidden focus:ring-1 focus:ring-[#366f68]"
                   />
                   <button
                     onClick={handleVerifyOtp}
                     disabled={!otp || loading}
-                    className="px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg disabled:opacity-50"
+                    className="px-3 py-1.5 bg-[#17383a] hover:bg-[#102e31] text-white text-xs font-bold rounded-lg disabled:opacity-50"
                   >
                     Verify
                   </button>

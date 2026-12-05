@@ -64,27 +64,27 @@ export function LiveNewsMarquee() {
       role="region"
       aria-label="Live Medical Wire"
       aria-live="off"
-      className="w-full bg-slate-950/95 border-y border-red-500/25 text-white overflow-hidden py-2 px-3 flex items-center shadow-lg relative z-20"
+      className="w-full bg-[#163638] border-y border-[#285659] text-[#f2eee4] overflow-hidden py-2.5 px-3 flex items-center relative z-20"
     >
       {/* Badge Indicator */}
-      <div className="flex items-center gap-2 bg-red-600/20 border border-red-500/40 text-red-400 px-3 py-1 rounded-lg text-[11px] font-display font-bold uppercase tracking-wider shrink-0 mr-3 shadow-xs">
-        <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+      <div className="flex items-center gap-2 bg-[#df6657]/20 border border-[#df6657]/45 text-[#f5b4ab] px-3 py-1 rounded-full text-[11px] font-display font-bold uppercase tracking-wider shrink-0 mr-3">
+        <span className="w-2 h-2 rounded-full bg-[#df6657]" />
         <Radio className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">LIVE MEDICAL WIRE</span>
-        <span className="sm:hidden">WIRE</span>
+        <span className="hidden sm:inline">Live Medical Wire</span>
+        <span className="sm:hidden">Wire</span>
       </div>
 
       {/* Scrolling Text Container */}
       <div className="overflow-hidden whitespace-nowrap flex-1 relative [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]">
-        <div className="inline-flex gap-8 animate-marquee font-mono text-xs cursor-pointer">
+        <div className="inline-flex gap-8 animate-marquee font-body text-[12px] cursor-pointer tnum">
           {headlines.concat(headlines).map((item, idx) => (
-            <span key={idx} className="inline-flex items-center gap-2 text-slate-200">
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-cyan-400 border border-white/10">
+            <span key={idx} className="inline-flex items-center gap-2 text-[#e1e9e1]">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-[#9ad0c6] border border-white/15">
                 {item.category}
               </span>
-              <span className="font-medium text-slate-100">{item.headline}</span>
-              <span className="text-[10px] text-slate-400 font-sans">({item.source})</span>
-              <span className="text-red-500 mx-2 font-black">•</span>
+              <span className="font-medium text-[#f2eee4]">{item.headline}</span>
+              <span className="text-[11px] text-[#9ad0c6]">({item.source})</span>
+              <span className="text-[#df6657] mx-2 font-bold">·</span>
             </span>
           ))}
         </div>

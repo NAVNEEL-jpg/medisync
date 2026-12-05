@@ -152,7 +152,7 @@ export function SymptomChat({ profile }: SymptomChatProps) {
               <div
                 className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-bold ${
                   isModel
-                    ? 'bg-gradient-to-tr from-teal-600 to-emerald-500 text-white shadow-xs'
+                    ? 'bg-[#366f68] text-white shadow-xs'
                     : 'bg-slate-700 text-white'
                 }`}
               >
@@ -203,7 +203,7 @@ export function SymptomChat({ profile }: SymptomChatProps) {
 
         {isLoading && (
           <div className="flex gap-3 max-w-md mr-auto items-center animate-pulse">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-teal-600 to-emerald-500 text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#366f68] text-white flex items-center justify-center">
               <Bot className="w-4 h-4" />
             </div>
             <div className="bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/60 rounded-2xl px-4 py-3 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
@@ -257,7 +257,7 @@ export function SymptomChat({ profile }: SymptomChatProps) {
           <button
             type="submit"
             disabled={isLoading || !inputValue.trim()}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-medium text-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs"
+            className="px-4 py-2.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-medium text-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs"
           >
             <Send className="w-4 h-4" />
             <span className="hidden sm:inline">Ask MediSync</span>

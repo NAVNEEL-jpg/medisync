@@ -41,7 +41,7 @@ export function SecureGateway() {
       {/* Top Protocol Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2 text-slate-500 font-mono">
-          <span className="font-extrabold text-[#0284c7]">MEDISYNC SECURE GATEWAY</span>
+          <span className="font-extrabold text-[#366f68]">MEDISYNC SECURE GATEWAY</span>
           <span>/</span>
           <span>Federated Identity Node: <strong>US-ER-EAST-04</strong></span>
         </div>
@@ -71,7 +71,7 @@ export function SecureGateway() {
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 ACCESS PRIVILEGE SCOPE
               </span>
-              <span className="text-[10px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+              <span className="text-[10px] font-bold text-[#17383a] bg-sky-50 px-2 py-0.5 rounded border border-[#dbe3dd]">
                 Patient Citizen Tier
               </span>
             </div>
@@ -82,7 +82,7 @@ export function SecureGateway() {
                 onClick={() => setAccessScope('CITIZEN')}
                 className={`p-3 rounded-xl border text-left transition ${
                   accessScope === 'CITIZEN'
-                    ? 'border-[#0284c7] bg-sky-50/60 text-[#0284c7]'
+                    ? 'border-[#366f68] bg-[#edf2ed] text-[#366f68]'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
@@ -95,7 +95,7 @@ export function SecureGateway() {
                 onClick={() => setAccessScope('HOSPITAL')}
                 className={`p-3 rounded-xl border text-left transition ${
                   accessScope === 'HOSPITAL'
-                    ? 'border-[#0284c7] bg-sky-50/60 text-[#0284c7]'
+                    ? 'border-[#366f68] bg-[#edf2ed] text-[#366f68]'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
@@ -108,7 +108,7 @@ export function SecureGateway() {
                 onClick={() => setAccessScope('FIRST_RESPONDER')}
                 className={`p-3 rounded-xl border text-left transition ${
                   accessScope === 'FIRST_RESPONDER'
-                    ? 'border-[#0284c7] bg-sky-50/60 text-[#0284c7]'
+                    ? 'border-[#366f68] bg-[#edf2ed] text-[#366f68]'
                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                 }`}
               >
@@ -137,7 +137,7 @@ export function SecureGateway() {
                 </h4>
               </div>
               <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border flex items-center gap-1">
-                <Lock className="w-3 h-3 text-[#0284c7]" />
+                <Lock className="w-3 h-3 text-[#366f68]" />
                 256-Bit Hardware Keystore
               </span>
             </div>
@@ -148,7 +148,7 @@ export function SecureGateway() {
                 <label className="font-bold text-slate-800">
                   Step 1: National Health ID / Aadhaar / ABHA *
                 </label>
-                <span className="text-[10px] text-sky-800 font-bold flex items-center gap-1">
+                <span className="text-[10px] text-[#17383a] font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" /> UIDAI / NDHM Gateway Connected
                 </span>
               </div>
@@ -186,7 +186,7 @@ export function SecureGateway() {
                 <button
                   type="button"
                   onClick={() => alert('New OTP sent to registered mobile number.')}
-                  className="px-4 py-2 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs rounded-xl border border-sky-300 transition"
+                  className="px-4 py-2 bg-sky-100 hover:bg-sky-200 text-[#17383a] font-bold text-xs rounded-xl border border-[#bacbc1] transition"
                 >
                   Send OTP
                 </button>
@@ -216,7 +216,7 @@ export function SecureGateway() {
                       newOtp[i] = e.target.value;
                       setOtp(newOtp);
                     }}
-                    className="w-12 h-14 text-center text-xl font-mono font-black rounded-xl border-2 border-slate-300 focus:border-[#0284c7] focus:outline-hidden bg-white text-slate-900 shadow-xs"
+                    className="w-12 h-14 text-center text-xl font-mono font-black rounded-xl border-2 border-slate-300 focus:border-[#366f68] focus:outline-hidden bg-white text-slate-900 shadow-xs"
                   />
                 ))}
               </div>
@@ -224,7 +224,7 @@ export function SecureGateway() {
               <div className="flex items-center justify-between pt-2 text-[11px]">
                 <span className="text-slate-400">Didn&apos;t receive SMS?</span>
                 <div className="flex gap-3">
-                  <button className="text-sky-700 font-bold hover:underline">
+                  <button className="text-[#366f68] font-bold hover:underline">
                     Resend via WhatsApp
                   </button>
                   <button className="text-slate-500 hover:underline">
@@ -237,7 +237,7 @@ export function SecureGateway() {
             {/* Authenticate Button */}
             <button
               onClick={() => alert('Session authenticated! Opening emergency medical profile.')}
-              className="w-full py-3 bg-[#0284c7] hover:bg-[#0369a1] text-white font-extrabold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#17383a] hover:bg-[#102e31] text-white font-extrabold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2"
             >
               <Fingerprint className="w-4 h-4" />
               <span>Authenticate & Open Emergency Profile</span>
@@ -283,7 +283,7 @@ export function SecureGateway() {
                   Dual-Access Tier Matrix
                 </h4>
               </div>
-              <ShieldCheck className="w-5 h-5 text-[#0284c7]" />
+              <ShieldCheck className="w-5 h-5 text-[#366f68]" />
             </div>
 
             <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -294,7 +294,7 @@ export function SecureGateway() {
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 text-xs">Public QR Scan</span>
-                  <span className="text-[10px] font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold text-[#17383a] bg-sky-100 px-2 py-0.5 rounded">
                     Zero Auth Needed
                   </span>
                 </div>
@@ -303,10 +303,10 @@ export function SecureGateway() {
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-200 space-y-1">
+              <div className="p-3 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sky-950 text-xs">Patient Auth (Current)</span>
-                  <span className="text-[10px] font-bold text-white bg-[#0284c7] px-2 py-0.5 rounded">
+                  <span className="font-bold text-[#17383a] text-xs">Patient Auth (Current)</span>
+                  <span className="text-[10px] font-bold text-white bg-[#17383a] px-2 py-0.5 rounded">
                     Full Control
                   </span>
                 </div>
@@ -338,7 +338,7 @@ export function SecureGateway() {
                 <span className="text-[10px] text-slate-500 block">Sub-40ms ER query response</span>
               </div>
               <div className="w-20 h-8">
-                <svg viewBox="0 0 100 30" className="w-full h-full stroke-[#0284c7] fill-none stroke-2">
+                <svg viewBox="0 0 100 30" className="w-full h-full stroke-[#366f68] fill-none stroke-2">
                   <path d="M0,20 L20,18 L40,25 L60,10 L80,15 L100,5" />
                 </svg>
               </div>
@@ -352,10 +352,10 @@ export function SecureGateway() {
             </span>
 
             {/* Cardholder widget */}
-            <div className="p-4 rounded-2xl bg-gradient-to-tr from-[#006194] to-[#0284c7] text-white shadow-md space-y-3">
+            <div className="p-4 rounded-2xl bg-[#163638] text-white shadow-md space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] uppercase font-black tracking-wider text-sky-200">
+                  <span className="text-[10px] uppercase font-black tracking-wider text-[#9ad0c6]">
                     MEDISYNC EMERGENCY ID
                   </span>
                   <p className="text-[11px] text-slate-200">Universal First Responder Key</p>
@@ -364,22 +364,22 @@ export function SecureGateway() {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-bold text-sky-200">PATIENT SUBJECT</span>
+                <span className="text-[10px] uppercase font-bold text-[#9ad0c6]">PATIENT SUBJECT</span>
                 <h5 className="text-base font-extrabold text-white">Eleanor Vance-Kovacs</h5>
-                <p className="font-mono text-xs text-sky-100">MED-8492-0941-AB</p>
+                <p className="font-mono text-xs text-[#c7dfd5]">MED-8492-0941-AB</p>
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 pt-1 text-center font-bold text-[10px]">
                 <div className="bg-white/10 p-1.5 rounded-lg">
-                  <span className="text-[9px] text-sky-200 block">BLOOD</span>
+                  <span className="text-[9px] text-[#9ad0c6] block">BLOOD</span>
                   <span>O NEG (O-)</span>
                 </div>
                 <div className="bg-white/10 p-1.5 rounded-lg">
-                  <span className="text-[9px] text-sky-200 block">ALLERGY</span>
+                  <span className="text-[9px] text-[#9ad0c6] block">ALLERGY</span>
                   <span>PENICILLIN</span>
                 </div>
                 <div className="bg-white/10 p-1.5 rounded-lg">
-                  <span className="text-[9px] text-sky-200 block">ORGAN</span>
+                  <span className="text-[9px] text-[#9ad0c6] block">ORGAN</span>
                   <span>DONOR</span>
                 </div>
               </div>
@@ -387,7 +387,7 @@ export function SecureGateway() {
 
             <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
               <span>💳 Physical Smartcard active</span>
-              <button className="text-sky-700 font-bold hover:underline">
+              <button className="text-[#366f68] font-bold hover:underline">
                 Reissue QR Token
               </button>
             </div>

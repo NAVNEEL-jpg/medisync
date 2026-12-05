@@ -219,13 +219,13 @@ export function HospitalEnrollPatientModal({
     'w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-800 focus:border-cyan-500 focus:bg-white focus:ring-2 focus:ring-cyan-500/15 outline-none cursor-pointer font-body transition-all shadow-xs';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#102e31]/60 backdrop-blur-md animate-fadeIn">
       <div className="w-full max-w-3xl max-h-[94vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp">
         
         {/* Header */}
         <div className="p-4 sm:p-6 pb-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-[#17383a] flex items-center justify-center text-white shadow-md shadow-none">
               <UserPlus className="w-5 h-5" />
             </div>
             <div>
@@ -464,7 +464,7 @@ export function HospitalEnrollPatientModal({
 
             {/* Section 4: Document Attachments */}
             <div className="space-y-3 pt-3 border-t border-slate-100">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-purple-600 flex items-center gap-1.5">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#366f68] flex items-center gap-1.5">
                 <Upload className="w-3.5 h-3.5" />
                 <span>4. Attach Patient Medical Documents &amp; Identity Proofs</span>
               </h4>
@@ -491,7 +491,7 @@ export function HospitalEnrollPatientModal({
                     <option value="Prescription Slip">Prescription Slip</option>
                   </select>
                 </div>
-                <label className="h-11 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold font-display flex items-center justify-center gap-2 cursor-pointer transition">
+                <label className="h-11 px-3 rounded-xl bg-[#edf2ed] hover:bg-[#e1e9e1] border border-[#bacbc1] text-[#17383a] text-xs font-bold font-display flex items-center justify-center gap-2 cursor-pointer transition">
                   <Upload className="w-4 h-4" />
                   <span>Choose File (PDF/IMG)</span>
                   <input
@@ -511,9 +511,9 @@ export function HospitalEnrollPatientModal({
                       className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-purple-600 shrink-0" />
+                        <FileText className="w-4 h-4 text-[#366f68] shrink-0" />
                         <span className="font-bold text-slate-800">{d.name}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-purple-100 text-purple-700 font-mono">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-purple-100 text-[#17383a] font-mono">
                           {d.type}
                         </span>
                         {d.size && <span className="text-[11px] text-slate-400">({d.size})</span>}
@@ -542,7 +542,7 @@ export function HospitalEnrollPatientModal({
               </button>
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white text-sm font-display font-bold shadow-md shadow-cyan-600/20 transition cursor-pointer flex items-center gap-2 press-scale"
+                className="px-6 py-2.5 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white text-sm font-display font-bold shadow-md shadow-none transition cursor-pointer flex items-center gap-2 press-scale"
               >
                 <Check className="w-4 h-4" />
                 <span>Enroll Patient into Hospital Vault</span>
@@ -568,7 +568,7 @@ export function HospitalEnrollPatientModal({
               <p className="text-sm text-slate-500 mt-1">
                 Assigned National Decentralized Medical ID:
               </p>
-              <div className="inline-block mt-2 px-4 py-1.5 rounded-xl bg-slate-900 text-cyan-300 font-mono font-black text-lg shadow-sm border border-slate-700">
+              <div className="inline-block mt-2 px-4 py-1.5 rounded-xl bg-[#163638] text-[#9ad0c6] font-mono font-black text-lg shadow-sm border border-slate-700">
                 ID: {enrolledPatient.id}
               </div>
             </div>
@@ -605,7 +605,7 @@ export function HospitalEnrollPatientModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-display font-bold shadow-md shadow-cyan-600/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+                className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-display font-bold shadow-md shadow-none transition cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Done &amp; Return to Dashboard</span>
                 <ArrowRight className="w-4 h-4" />

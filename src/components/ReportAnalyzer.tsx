@@ -198,7 +198,7 @@ export function ReportAnalyzer() {
               type="button"
               onClick={() => handleAnalyze()}
               disabled={loading || !inputText.trim()}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-medium text-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs"
+              className="px-4 py-2 rounded-xl bg-[#17383a] hover:bg-[#102e31] text-white font-medium text-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{loading ? 'Analyzing with Gemini 3.6...' : 'Decode Report'}</span>

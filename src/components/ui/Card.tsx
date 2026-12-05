@@ -34,8 +34,8 @@ export function Card({
     <Tag
       onClick={onClick}
       className={`
-        bg-[var(--color-card)] rounded-2xl
-        border border-[var(--color-border)]/40
+        bg-[#fafbf8] rounded-[18px]
+        border border-[#dbe3dd]
         shadow-[var(--shadow-sm)]
         ${paddingStyles[padding]}
         ${hover ? 'card-hover' : ''}
@@ -43,14 +43,18 @@ export function Card({
         ${staggerIndex !== undefined ? 'stagger-child' : ''}
         ${className}
       `.trim()}
-      style={staggerIndex !== undefined ? { '--stagger-index': staggerIndex } as React.CSSProperties : undefined}
+      style={
+        staggerIndex !== undefined
+          ? ({ '--stagger-index': staggerIndex } as React.CSSProperties)
+          : undefined
+      }
     >
       {children}
     </Tag>
   );
 }
 
-/* Dark card variant for auth page */
+/* Deep Pine Contrast Card Variant for Auth & Console Panels */
 interface DarkCardProps {
   children: React.ReactNode;
   className?: string;
@@ -74,11 +78,12 @@ export function DarkCard({
     <Tag
       onClick={onClick}
       className={`
-        rounded-2xl border
+        rounded-[18px] border
         transition-all duration-[var(--duration-fast)]
-        ${selected
-          ? 'bg-cyan-500/10 border-cyan-400/40 ring-1 ring-cyan-400/20'
-          : 'bg-white/[0.03] border-white/8 hover:border-white/15'
+        ${
+          selected
+            ? 'bg-[#204c4e] border-[#72aaa0]/60 ring-1 ring-[#72aaa0]/30'
+            : 'bg-white/[0.05] border-white/15 hover:border-white/25'
         }
         ${hover ? 'card-hover' : ''}
         ${interactive || onClick ? 'press-scale cursor-pointer' : ''}

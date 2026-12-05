@@ -17,16 +17,16 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, '
 
 const stateStyles: Record<InputState, { border: string; ring: string }> = {
   default: {
-    border: 'border-[var(--color-border)] focus-within:border-[var(--color-border-focus)]',
-    ring: 'focus-within:ring-2 focus-within:ring-[var(--color-ring)]',
+    border: 'border-[#bacbc1] focus-within:border-[#366f68]',
+    ring: 'focus-within:ring-2 focus-within:ring-[#366f68]/20',
   },
   success: {
-    border: 'border-emerald-400 focus-within:border-emerald-500',
-    ring: 'focus-within:ring-2 focus-within:ring-emerald-500/25',
+    border: 'border-[#1f6b56] focus-within:border-[#164e3e]',
+    ring: 'focus-within:ring-2 focus-within:ring-[#1f6b56]/20',
   },
   error: {
-    border: 'border-red-400 focus-within:border-red-500',
-    ring: 'focus-within:ring-2 focus-within:ring-red-500/25',
+    border: 'border-[#df6657] focus-within:border-[#c54f40]',
+    ring: 'focus-within:ring-2 focus-within:ring-[#df6657]/20',
   },
 };
 
@@ -54,40 +54,37 @@ export function Input({
 
   return (
     <div className={`relative ${className}`}>
-      {/* Input container */}
       <div
         className={`
-          relative ${heightClass} rounded-xl
-          bg-[var(--color-surface)] border
+          relative ${heightClass} rounded-[10px]
+          bg-white border
           transition-all duration-[var(--duration-fast)]
           ${stateStyles[currentState].border}
           ${stateStyles[currentState].ring}
         `}
       >
-        {/* Left icon */}
         {icon && (
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-foreground-muted)] z-10 pointer-events-none">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#536b60] z-10 pointer-events-none">
             {icon}
           </div>
         )}
 
-        {/* Floating label */}
         <label
           htmlFor={inputId}
           className={`
-            absolute left-${icon ? '10' : '3.5'} pointer-events-none
-            font-display text-[var(--color-foreground-muted)]
+            absolute ${icon ? 'left-10' : 'left-3.5'} pointer-events-none
+            font-display
             transition-all duration-200 ease-out origin-left
-            ${isFloating
-              ? 'top-1.5 text-[10px] font-medium text-[var(--color-primary)]'
-              : 'top-1/2 -translate-y-1/2 text-[14px]'
+            ${
+              isFloating
+                ? 'top-1.5 text-[11px] font-semibold text-[#366f68]'
+                : 'top-1/2 -translate-y-1/2 text-[14px] text-[#536b60]'
             }
           `}
         >
           {label}
         </label>
 
-        {/* Input element */}
         <input
           id={inputId}
           value={value}
@@ -104,7 +101,7 @@ export function Input({
             ${icon ? 'pl-10' : 'pl-3.5'}
             ${rightAction ? 'pr-10' : 'pr-3.5'}
             ${isFloating ? 'pt-4 pb-1' : 'pt-0 pb-0'}
-            text-[14px] font-body text-[var(--color-foreground)]
+            text-[14px] font-body text-[#17383a]
             placeholder-transparent
             outline-none border-none
             transition-[padding] duration-200
@@ -112,23 +109,17 @@ export function Input({
           {...props}
         />
 
-        {/* Right action / state icon */}
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {currentState === 'success' && (
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          )}
-          {currentState === 'error' && (
-            <AlertCircle className="w-4 h-4 text-red-500" />
-          )}
+          {currentState === 'success' && <CheckCircle2 className="w-4 h-4 text-[#1f6b56]" />}
+          {currentState === 'error' && <AlertCircle className="w-4 h-4 text-[#df6657]" />}
           {rightAction}
         </div>
       </div>
 
-      {/* Helper / Error text */}
       {(errorText || helperText) && (
         <p
           className={`mt-1.5 text-[12px] leading-tight ${
-            errorText ? 'text-red-500' : 'text-[var(--color-foreground-muted)]'
+            errorText ? 'text-[#c54f40] font-medium' : 'text-[#536b60]'
           }`}
           role={errorText ? 'alert' : undefined}
         >
@@ -139,7 +130,7 @@ export function Input({
   );
 }
 
-/* Dark variant for auth page */
+/* Deep Pine variant for dark console panels */
 interface DarkInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   label: string;
   helperText?: string;
@@ -170,26 +161,26 @@ export function DarkInput({
 
   const borderColor =
     currentState === 'error'
-      ? 'border-red-500/60'
+      ? 'border-[#df6657]'
       : currentState === 'success'
-      ? 'border-emerald-500/60'
+      ? 'border-[#72aaa0]'
       : isFocused
-      ? 'border-cyan-400/60'
-      : 'border-white/10';
+      ? 'border-[#72aaa0]'
+      : 'border-white/15';
 
   return (
     <div className={`relative ${className}`}>
       <div
         className={`
-          relative h-12 rounded-xl
-          bg-white/[0.04]
+          relative h-12 rounded-[10px]
+          bg-white/[0.06]
           border ${borderColor}
           transition-all duration-[var(--duration-fast)]
-          ${isFocused ? 'ring-2 ring-cyan-400/20' : ''}
+          ${isFocused ? 'ring-2 ring-[#72aaa0]/25' : ''}
         `}
       >
         {icon && (
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10 pointer-events-none">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b4ccc8] z-10 pointer-events-none">
             {icon}
           </div>
         )}
@@ -200,9 +191,10 @@ export function DarkInput({
             absolute ${icon ? 'left-10' : 'left-3.5'} pointer-events-none
             font-display
             transition-all duration-200 ease-out origin-left
-            ${isFloating
-              ? 'top-1.5 text-[10px] font-medium text-cyan-400'
-              : 'top-1/2 -translate-y-1/2 text-[14px] text-slate-400'
+            ${
+              isFloating
+                ? 'top-1.5 text-[11px] font-medium text-[#9ad0c6]'
+                : 'top-1/2 -translate-y-1/2 text-[14px] text-[#b4ccc8]'
             }
           `}
         >
@@ -225,7 +217,7 @@ export function DarkInput({
             ${icon ? 'pl-10' : 'pl-3.5'}
             ${rightAction ? 'pr-10' : 'pr-3.5'}
             ${isFloating ? 'pt-4 pb-1' : 'pt-0 pb-0'}
-            text-[14px] text-white
+            text-[14px] text-[#f2eee4]
             placeholder-transparent
             outline-none border-none
             transition-[padding] duration-200
@@ -234,12 +226,8 @@ export function DarkInput({
         />
 
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {currentState === 'success' && (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          )}
-          {currentState === 'error' && (
-            <AlertCircle className="w-4 h-4 text-red-400" />
-          )}
+          {currentState === 'success' && <CheckCircle2 className="w-4 h-4 text-[#72aaa0]" />}
+          {currentState === 'error' && <AlertCircle className="w-4 h-4 text-[#df6657]" />}
           {rightAction}
         </div>
       </div>
@@ -247,7 +235,7 @@ export function DarkInput({
       {(errorText || helperText) && (
         <p
           className={`mt-1.5 text-[12px] leading-tight ${
-            errorText ? 'text-red-400' : 'text-slate-500'
+            errorText ? 'text-[#f5b4ab]' : 'text-[#b4ccc8]'
           }`}
           role={errorText ? 'alert' : undefined}
         >

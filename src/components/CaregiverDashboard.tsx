@@ -3,11 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import {
+  PatientProfile,
   CareLinkDevice,
   DeviceTelemetry,
   EmergencyEvent,
-  PatientProfile,
-  CaregiverRelationship,
 } from '@/lib/types';
 import {
   INITIAL_PATIENTS,
@@ -17,26 +16,20 @@ import {
   acknowledgeEmergencyEvent,
 } from '@/lib/mockDatabase';
 import {
-  HeartHandshake,
+  HeartPulse,
   ShieldAlert,
-  Activity,
-  Heart,
   Battery,
-  Radio,
+  MapPin,
   PhoneCall,
-  Clock,
-  AlertTriangle,
   CheckCircle2,
-  Lock,
-  Eye,
-  User,
-  Calendar,
+  UserCheck,
+  Volume2,
+  BellRing,
   Pill,
-  Bell,
+  Activity,
+  Lock,
   RefreshCw,
-  ChevronRight,
-  ShieldCheck,
-  Building2,
+  Clock,
 } from 'lucide-react';
 
 export function CaregiverDashboard() {
@@ -47,428 +40,421 @@ export function CaregiverDashboard() {
   const [emergencyEvents, setEmergencyEvents] = useState<EmergencyEvent[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const [voiceFeedbackSent, setVoiceFeedbackSent] = useState(false);
 
-  // Active permissions granted by patient to caregiver
-  const [permissions, setPermissions] = useState<Array<'VIEW_VITALS' | 'RECEIVE_SOS' | 'VIEW_MEDICATIONS' | 'FULL_RECORDS'>>([
-    'VIEW_VITALS',
-    'RECEIVE_SOS',
-    'VIEW_MEDICATIONS',
-  ]);
+  const [permissions, setPermissions] = useState<
+    Array<'VIEW_VITALS' | 'RECEIVE_SOS' | 'VIEW_MEDICATIONS' | 'FULL_RECORDS'>
+  >(['VIEW_VITALS', 'RECEIVE_SOS', 'VIEW_MEDICATIONS']);
 
   const refreshData = () => {
     setIsRefreshing(true);
-    const d = getCareLinkDeviceForPatient(selectedPatient.id);
-    setDevice(d);
-    setTelemetry(getDeviceTelemetry(d?.id));
+    const dev = getCareLinkDeviceForPatient(selectedPatient.id);
+    setDevice(dev);
+    setTelemetry(getDeviceTelemetry(dev?.id));
     setEmergencyEvents(getEmergencyEvents(selectedPatient.id));
-    setTimeout(() => setIsRefreshing(false), 600);
+    setTimeout(() => setIsRefreshing(false), 350);
   };
 
   useEffect(() => {
     refreshData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPatient]);
 
   const handleAcknowledgeAlert = (eventId: string) => {
-    acknowledgeEmergencyEvent(eventId, `${user?.displayName || 'Ananya Sharma'} (Caregiver)`, 'Checked on patient. False alarm/slip resolved, patient uninjured.');
+    acknowledgeEmergencyEvent(
+      eventId,
+      `${user?.displayName || 'Ananya Sharma'} (Caregiver)`,
+      'Checked on patient. Reassurance spoken prompt dispatched and safety confirmed.'
+    );
     refreshData();
   };
 
-  const hasPermission = (p: 'VIEW_VITALS' | 'RECEIVE_SOS' | 'VIEW_MEDICATIONS' | 'FULL_RECORDS') => {
-    return permissions.includes(p);
+  const handlePingPatientVoice = () => {
+    setVoiceFeedbackSent(true);
+    setTimeout(() => setVoiceFeedbackSent(false), 4000);
   };
 
-  const latestTelemetry = telemetry[0] || {
-    heartRate: 74,
-    spO2: 98,
-    motionMagnitude: 1.02,
-    batteryLevel: 84,
-    status: 'ONLINE',
-  };
+  const latestTelemetry = telemetry[0];
+  const activeAlerts = emergencyEvents.filter((e) => e.status === 'ACTIVE');
 
   return (
-    <div className="w-full space-y-6 font-body text-slate-100">
-      {/* ── TOP CAREGIVER WELCOME BANNER ──────────────────────── */}
-      <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-teal-950/70 via-slate-900 to-cyan-950/60 border border-teal-500/30 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-400 shrink-0">
-            <HeartHandshake className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-display font-bold text-white">
-                Caregiver Monitoring Hub
-              </h1>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                CareLink Network
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-              Authorized Caregiver: <strong>{user?.displayName || 'Ananya Sharma'}</strong> · Linked to father <strong>{selectedPatient.fullName}</strong>
-            </p>
-          </div>
+    <div className="w-full space-y-6 font-body text-[#17383a]">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#dbe3dd]">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#366f68]">
+            <UserCheck className="w-3.5 h-3.5" />
+            Shared Care Circle · Consent Network
+          </span>
+          <h1 className="font-serif font-normal text-[30px] sm:text-[36px] text-[#17383a] leading-tight mt-0.5">
+            Caregiver Command Desk
+          </h1>
+          <p className="text-[13px] text-[#536b60] mt-0.5">
+            Remote monitoring for dependent family members connected via MediSync CareLink.
+          </p>
         </div>
 
-        {/* Quick controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
+            type="button"
             onClick={() => setConsentModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-white/10 hover:border-teal-400 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-full bg-white border border-[#bacbc1] hover:border-[#366f68] text-[12px] font-semibold text-[#17383a] inline-flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Lock className="w-3.5 h-3.5 text-teal-400" />
-            <span>Consent &amp; Permissions</span>
+            <Lock className="w-3.5 h-3.5 text-[#366f68]" />
+            <span>Consent Controls ({permissions.length})</span>
           </button>
+
           <button
+            type="button"
             onClick={refreshData}
-            className={`p-2 rounded-xl bg-slate-800/80 border border-white/10 hover:border-teal-400 text-slate-200 transition-colors cursor-pointer ${
-              isRefreshing ? 'animate-spin text-teal-400' : ''
-            }`}
-            title="Refresh Live Feeds"
+            className="min-h-[40px] min-w-[40px] p-2.5 rounded-full bg-white border border-[#bacbc1] hover:border-[#366f68] text-[#17383a] inline-flex items-center justify-center transition cursor-pointer"
+            title="Refresh live device telemetry"
+            aria-label="Refresh telemetry"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#366f68]' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* ── CONSENT & PERMISSION BADGE NOTIFICATION ──────────── */}
-      <div className="rounded-2xl p-3 bg-slate-900/60 border border-teal-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-teal-300">
-          <ShieldCheck className="w-4 h-4 text-teal-400 shrink-0" />
-          <span>Patient-Authorized Consent Matrix:</span>
-          <div className="flex flex-wrap gap-1.5">
-            {permissions.map((p) => (
-              <span key={p} className="px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 font-mono text-[10px] font-bold">
-                ✓ {p.replace('_', ' ')}
-              </span>
-            ))}
-          </div>
+      {/* Patient Selection Strip */}
+      <div className="rounded-[18px] p-4 bg-[#fafbf8] border border-[#dbe3dd] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-semibold text-[#536b60] mr-1">Monitoring:</span>
+          {INITIAL_PATIENTS.slice(0, 3).map((pat) => {
+            const active = selectedPatient.id === pat.id;
+            return (
+              <button
+                key={pat.id}
+                type="button"
+                onClick={() => setSelectedPatient(pat)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer border ${
+                  active
+                    ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                    : 'bg-white text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
+                }`}
+              >
+                {pat.fullName}
+              </button>
+            );
+          })}
         </div>
-        <span className="text-[11px] text-slate-400 italic">
-          *Access strictly scoped by patient under ABDM consent protocol
+
+        <span className="text-[12px] text-[#536b60] tnum">
+          Consent Audit ID: {selectedPatient.abhaId || '91-4821-3390'}
         </span>
       </div>
 
-      {/* ── CRITICAL EMERGENCY & FALL ALERTS (IF ANY) ─────────── */}
-      {hasPermission('RECEIVE_SOS') && emergencyEvents.some((e) => e.status === 'ACTIVE' || e.status === 'ACKNOWLEDGED') && (
-        <div className="space-y-3">
-          {emergencyEvents
-            .filter((e) => e.status === 'ACTIVE' || e.status === 'ACKNOWLEDGED')
-            .map((event) => (
-              <div
-                key={event.id}
-                className={`p-4 sm:p-5 rounded-3xl border transition-all ${
-                  event.status === 'ACTIVE'
-                    ? 'bg-rose-950/70 border-rose-500 shadow-xl shadow-rose-950/60 animate-pulse'
-                    : 'bg-amber-950/50 border-amber-500/60 shadow-lg'
-                }`}
-              >
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 shrink-0">
-                      <AlertTriangle className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold uppercase tracking-wider text-rose-300">
-                          {event.eventType === 'SUSPECTED_FALL' ? 'Suspected Fall Detected' : 'Emergency SOS Triggered'}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                          event.status === 'ACTIVE' ? 'bg-rose-500 text-white animate-bounce' : 'bg-amber-500/20 text-amber-300'
-                        }`}>
-                          {event.status}
-                        </span>
-                      </div>
-                      <p className="text-sm font-display font-bold text-white mt-0.5">
-                        {event.patientName} · {event.location?.label || 'Home Location'}
-                      </p>
-                      <p className="text-xs text-slate-300 mt-1">{event.notes}</p>
-                      {event.vitalsSnapshot && (
-                        <div className="flex items-center gap-3 mt-2 text-xs font-mono text-slate-300">
-                          <span>HR: <strong>{event.vitalsSnapshot.heartRate} bpm</strong></span>
-                          <span>SpO2: <strong>{event.vitalsSnapshot.spO2}%</strong></span>
-                          <span>BP: <strong>{event.vitalsSnapshot.bloodPressure}</strong></span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                    <a
-                      href={`tel:${selectedPatient.mobileNumber}`}
-                      className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-teal-400"
-                    >
-                      <PhoneCall className="w-3.5 h-3.5" /> Call Father
-                    </a>
-                    {event.status === 'ACTIVE' && (
-                      <button
-                        onClick={() => handleAcknowledgeAlert(event.id)}
-                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs border border-white/20 hover:bg-slate-700"
-                      >
-                        Acknowledge
-                      </button>
-                    )}
-                  </div>
-                </div>
+      {/* Active Emergency Alert Banner (Coral Focal Surface when Triggered) */}
+      {activeAlerts.length > 0 ? (
+        <div className="rounded-[20px] p-5 bg-[#f5e4dc] border-2 border-[#df6657] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#df6657] text-white flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
               </div>
-            ))}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#9b2c1f]">
+                  Active SOS / Fall Event ({activeAlerts.length})
+                </span>
+                <h2 className="font-display font-bold text-[16px] text-[#7c2318]">
+                  {activeAlerts[0].eventType.replace('_', ' ')} reported for {selectedPatient.fullName}
+                </h2>
+                <p className="text-[13px] text-[#9b2c1f] mt-0.5">
+                  Location: {activeAlerts[0].location?.label || 'Sector 18 Residence Beacon'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`tel:${selectedPatient.mobileNumber || '108'}`}
+                className="min-h-[40px] px-4 py-2 rounded-full bg-white text-[#9b2c1f] border border-[#f2b7ad] hover:bg-[#fdf0ec] text-[12px] font-bold inline-flex items-center gap-1.5"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                <span>Call Patient</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => handleAcknowledgeAlert(activeAlerts[0].id)}
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[12px] font-bold cursor-pointer"
+              >
+                Acknowledge &amp; Resolve Alert
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-[18px] p-4 bg-[#e5f1ec] border border-[#b5d9ca] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-[#164e3e] text-[13px] font-semibold">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>No active SOS emergencies for {selectedPatient.fullName}. CareLink node resting calmly.</span>
+          </div>
+          <span className="text-[12px] text-[#164e3e] font-medium tnum">
+            {emergencyEvents.length} historical logs archived
+          </span>
         </div>
       )}
 
-      {/* ── 3-COLUMN DASHBOARD GRID ───────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Live Telemetry & Device Status (lg:col-span-5) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* CareLink Connected Device Card */}
-          <div className="rounded-3xl p-5 bg-slate-900/80 border border-teal-500/30 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-teal-500/20 flex items-center justify-center text-teal-400">
-                  <Activity className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-display font-bold text-white text-sm">
-                    CareLink Assist Device
-                  </h3>
-                  <p className="text-[11px] font-mono text-teal-400">
-                    {device?.id || 'CL-ESP32-9081'}
-                  </p>
-                </div>
-              </div>
-              <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                ONLINE
+      {/* Main Three-Card Caregiver Grid */}
+      <div className="grid lg:grid-cols-12 gap-5">
+        {/* Column 1: Wearable Hardware & Live Vitals (5 cols) */}
+        <div className="lg:col-span-5 rounded-[22px] p-6 bg-[#163638] text-[#f2eee4] space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9ad0c6]">
+                CareLink Wearable Unit
               </span>
+              <h2 className="font-serif text-[26px] text-[#f2eee4] mt-0.5">
+                {device?.deviceModel || 'ESP32-S3 CareLink Pendant'}
+              </h2>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#9ad0c6] tnum inline-flex items-center gap-1.5">
+              <Battery className="w-3.5 h-3.5" />
+              {device?.batteryLevel ?? 86}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 tnum">
+            <div className="p-4 rounded-[16px] bg-[#102e31] border border-white/10">
+              <span className="text-[11px] uppercase tracking-wider text-[#9ad0c6] block">
+                Heart Rate
+              </span>
+              <p className="text-[32px] font-display font-bold text-white leading-none mt-1.5">
+                {latestTelemetry?.heartRate ?? selectedPatient.vitals.heartRate ?? 74}
+              </p>
+              <span className="text-[12px] text-[#b4ccc8] mt-1 block">beats / min</span>
             </div>
 
-            {hasPermission('VIEW_VITALS') ? (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="p-3 rounded-2xl bg-black/40 border border-teal-500/20 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 uppercase">Current Pulse (MAX30102)</span>
-                  <p className="text-2xl font-display font-extrabold text-white mt-0.5">
-                    {latestTelemetry.heartRate} <span className="text-xs font-normal text-teal-400">bpm</span>
-                  </p>
-                  <span className="text-[10px] text-emerald-400 font-semibold">Normal Baseline</span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-black/40 border border-teal-500/20 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 uppercase">Blood Oxygen (SpO2)</span>
-                  <p className="text-2xl font-display font-extrabold text-white mt-0.5">
-                    {latestTelemetry.spO2} <span className="text-xs font-normal text-teal-400">%</span>
-                  </p>
-                  <span className="text-[10px] text-emerald-400 font-semibold">Optimal &gt; 95%</span>
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 text-center text-xs text-slate-400">
-                <Lock className="w-5 h-5 mx-auto mb-1 text-slate-500" />
-                Live Vitals permission has not been granted by the patient.
-              </div>
-            )}
-
-            <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/5 font-mono">
-              <span className="flex items-center gap-1 text-emerald-400">
-                <Battery className="w-3.5 h-3.5" /> Battery: {latestTelemetry.batteryLevel}%
+            <div className="p-4 rounded-[16px] bg-[#102e31] border border-white/10">
+              <span className="text-[11px] uppercase tracking-wider text-[#9ad0c6] block">
+                Blood Oxygen
               </span>
-              <span>Motion IMU: {latestTelemetry.motionMagnitude}g</span>
+              <p className="text-[32px] font-display font-bold text-white leading-none mt-1.5">
+                {latestTelemetry?.spO2 ?? selectedPatient.vitals.spO2 ?? 98}%
+              </p>
+              <span className="text-[12px] text-[#b4ccc8] mt-1 block">SpO2 optical</span>
             </div>
           </div>
 
-          {/* Quick Emergency Dial Ring */}
-          <div className="rounded-3xl p-5 bg-slate-900/80 border border-white/10 space-y-3">
-            <h3 className="font-display font-bold text-white text-sm flex items-center gap-2">
-              <PhoneCall className="w-4 h-4 text-teal-400" />
-              Emergency Response Circle
-            </h3>
-            <div className="space-y-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-950/60 flex items-center justify-between">
+          <div className="p-3.5 rounded-[14px] bg-white/[0.06] border border-white/10 text-[12px] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#c7dfd5]">
+              <MapPin className="w-4 h-4 text-[#9ad0c6] shrink-0" />
+              <span>{emergencyEvents[0]?.location?.label || 'Home Wing Beacon · GPS Ready'}</span>
+            </div>
+            <span className="text-[#9ad0c6] font-semibold shrink-0">{device?.status || 'ONLINE'}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handlePingPatientVoice}
+            className="w-full min-h-[42px] rounded-full bg-[#f2eee4] text-[#17383a] hover:bg-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <Volume2 className="w-4 h-4 text-[#366f68]" />
+            <span>
+              {voiceFeedbackSent
+                ? 'Voice reassurance chime spoken on pendant'
+                : 'Send Calm Voice Reassurance to Pendant'}
+            </span>
+          </button>
+        </div>
+
+        {/* Column 2: Care Contacts & Meds + Alert History (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Emergency Coordination */}
+          <div className="rounded-[20px] p-5 bg-[#fafbf8] border border-[#dbe3dd] space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-[24px] text-[#17383a] flex items-center gap-2">
+                <BellRing className="w-5 h-5 text-[#366f68]" />
+                <span>Care Circle &amp; Physician Escalation</span>
+              </h2>
+              <span className="text-[12px] font-semibold text-[#536b60]">Verified contacts</span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
+              <div className="p-4 rounded-[14px] bg-white border border-[#dbe3dd] flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-bold text-white">Rajesh Sharma (Father)</p>
-                  <p className="text-slate-400 text-[11px]">+91 98765 43210</p>
+                  <p className="font-bold text-[#17383a]">{selectedPatient.fullName}</p>
+                  <p className="text-[12px] text-[#536b60] mt-0.5">
+                    Primary Dependent · {selectedPatient.bloodGroup}
+                  </p>
                 </div>
-                <a href="tel:9876543210" className="px-3 py-1.5 rounded-lg bg-teal-500 text-slate-950 font-bold text-xs">
+                <a
+                  href={`tel:${selectedPatient.mobileNumber || '9876543210'}`}
+                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#edf2ed] border border-[#dbe3dd] text-[#17383a] font-semibold text-[12px] inline-flex items-center gap-1"
+                >
+                  <PhoneCall className="w-3.5 h-3.5 text-[#366f68]" />
                   Call
                 </a>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-950/60 flex items-center justify-between">
+
+              <div className="p-4 rounded-[14px] bg-white border border-[#dbe3dd] flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-bold text-white">Dr. Vivek Mehra (ER Trauma Lead)</p>
-                  <p className="text-slate-400 text-[11px]">SMS Medical College Hospital</p>
+                  <p className="font-bold text-[#17383a]">Dr. Vivek Mehra</p>
+                  <p className="text-[12px] text-[#536b60] mt-0.5">ER Trauma Attending</p>
                 </div>
-                <a href="tel:9829012345" className="px-3 py-1.5 rounded-lg bg-slate-800 text-teal-300 font-bold text-xs border border-teal-500/30">
-                  Call Clinic
-                </a>
-              </div>
-              <div className="p-2.5 rounded-xl bg-rose-950/40 border border-rose-500/30 flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-rose-300">108 Ambulance Network</p>
-                  <p className="text-slate-400 text-[11px]">National Emergency Dispatch</p>
-                </div>
-                <a href="tel:108" className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs">
-                  Dial 108
+                <a
+                  href="tel:108"
+                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#df6657] text-white font-semibold text-[12px] inline-flex items-center gap-1"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" />
+                  108 ER
                 </a>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Right Column: Medications, Activity Timeline & History (lg:col-span-7) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Medication Adherence Section */}
-          <div className="rounded-3xl p-5 bg-slate-900/80 border border-teal-500/30 space-y-3 shadow-lg">
+          {/* Medication Adherence */}
+          <div className="rounded-[20px] p-5 bg-[#fafbf8] border border-[#dbe3dd] space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Pill className="w-4 h-4 text-teal-400" />
-                <h3 className="font-display font-bold text-white text-sm">
-                  Today's Medication Schedule &amp; Adherence
-                </h3>
-              </div>
-              <span className="text-[11px] font-mono text-teal-400 font-bold">2/3 Taken Today</span>
+              <h2 className="font-serif text-[24px] text-[#17383a] flex items-center gap-2">
+                <Pill className="w-5 h-5 text-[#366f68]" />
+                <span>Medication Schedule Status</span>
+              </h2>
+              <span className="text-[12px] font-semibold text-[#164e3e] bg-[#e5f1ec] px-2.5 py-0.5 rounded-full">
+                {permissions.includes('VIEW_MEDICATIONS') ? 'Consent Granted' : 'Restricted'}
+              </span>
             </div>
 
-            {hasPermission('VIEW_MEDICATIONS') ? (
-              <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-2xl bg-black/40 border border-emerald-500/30 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            {permissions.includes('VIEW_MEDICATIONS') ? (
+              <div className="grid sm:grid-cols-2 gap-3">
+                {(selectedPatient.prescriptions.length > 0
+                  ? selectedPatient.prescriptions.slice(0, 4).map((p) => ({
+                      name: p.medicationName,
+                      dosage: p.dosage,
+                      frequency: p.frequency,
+                    }))
+                  : [
+                      { name: 'Metformin 500mg', dosage: 'After Breakfast', frequency: 'OD' },
+                      { name: 'Atorvastatin 10mg', dosage: 'Bedtime', frequency: 'HS' },
+                    ]
+                ).map((med, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-[14px] bg-white border border-[#dbe3dd] flex items-center justify-between gap-2"
+                  >
                     <div>
-                      <p className="font-bold text-white">Metformin 500mg</p>
-                      <p className="text-slate-400 text-[11px]">Morning with Breakfast · Taken at 08:15 AM</p>
+                      <p className="font-bold text-[13px] text-[#17383a]">{med.name}</p>
+                      <p className="text-[11px] text-[#536b60]">
+                        {med.dosage} · {med.frequency}
+                      </p>
                     </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#e5f1ec] text-[#164e3e] text-[11px] font-semibold">
+                      Scheduled
+                    </span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
-                    Confirmed
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-black/40 border border-emerald-500/30 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <div>
-                      <p className="font-bold text-white">Telmisartan 40mg (BP)</p>
-                      <p className="text-slate-400 text-[11px]">Afternoon Post-Lunch · Taken at 01:30 PM</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
-                    Confirmed
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-black/40 border border-amber-500/30 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                    <div>
-                      <p className="font-bold text-white">Atorvastatin 10mg (Lipid)</p>
-                      <p className="text-slate-400 text-[11px]">Bedtime · Scheduled for 09:30 PM</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                    Pending
-                  </span>
-                </div>
+                ))}
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5 text-center text-xs text-slate-400">
-                <Lock className="w-5 h-5 mx-auto mb-1 text-slate-500" />
-                Medication Schedule permission has not been granted by the patient.
-              </div>
+              <p className="text-[13px] text-[#536b60] p-3 rounded-xl bg-white border border-[#dbe3dd]">
+                Enable VIEW_MEDICATIONS under Consent Controls to inspect adherence details.
+              </p>
             )}
           </div>
 
-          {/* Patient Activity Timeline & Device Events */}
-          <div className="rounded-3xl p-5 bg-slate-900/80 border border-white/10 space-y-3">
-            <h3 className="font-display font-bold text-white text-sm flex items-center gap-2">
-              <Clock className="w-4 h-4 text-teal-400" />
-              Patient Activity &amp; Check-In Timeline
-            </h3>
+          {/* Event Timeline */}
+          <div className="rounded-[20px] p-5 bg-[#fafbf8] border border-[#dbe3dd] space-y-3">
+            <h2 className="font-serif text-[24px] text-[#17383a] flex items-center gap-2">
+              <Activity className="w-5 h-5 text-[#366f68]" />
+              <span>Recent Hardware &amp; Alert Timeline</span>
+            </h2>
 
-            <div className="space-y-3 text-xs pl-2 border-l-2 border-teal-500/30">
-              <div className="relative pl-4 space-y-0.5">
-                <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                <span className="text-[10px] font-mono text-slate-400">08:15 AM · CareLink Hub</span>
-                <p className="text-white font-medium">Morning vitals synced (Pulse: 74 bpm, SpO2: 98%).</p>
+            {emergencyEvents.length === 0 ? (
+              <p className="text-[13px] text-[#536b60] p-3 rounded-xl bg-white border border-[#dbe3dd]">
+                No emergency events logged for this patient today.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {emergencyEvents.slice(0, 4).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="p-3.5 rounded-[14px] bg-white border border-[#dbe3dd] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            ev.status === 'ACTIVE'
+                              ? 'bg-[#f5e4dc] text-[#9b2c1f]'
+                              : 'bg-[#e5f1ec] text-[#164e3e]'
+                          }`}
+                        >
+                          {ev.status}
+                        </span>
+                        <span className="font-bold text-[13px] text-[#17383a]">
+                          {ev.eventType.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#536b60] mt-1">
+                        {ev.notes || ev.location?.label || 'CareLink event recorded'}
+                      </p>
+                    </div>
+                    <span className="text-[11px] text-[#536b60] tnum inline-flex items-center gap-1 shrink-0">
+                      <Clock className="w-3.5 h-3.5" />
+                      {new Date(ev.timestamp).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                ))}
               </div>
-
-              <div className="relative pl-4 space-y-0.5">
-                <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-teal-400" />
-                <span className="text-[10px] font-mono text-slate-400">07:30 AM · Motion Sensor</span>
-                <p className="text-white font-medium">Morning walk detected (35 minutes gentle activity, 1.1g vector).</p>
-              </div>
-
-              <div className="relative pl-4 space-y-0.5">
-                <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-slate-500" />
-                <span className="text-[10px] font-mono text-slate-400">Yesterday 09:30 PM · Medication Log</span>
-                <p className="text-white font-medium">Night medication confirmed taken by patient.</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── CONSENT & PERMISSION CONTROLS MODAL ────────────────── */}
+      {/* Consent Permissions Modal */}
       {consentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-teal-500/40 p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-teal-400 font-bold font-display">
-                <Lock className="w-5 h-5" />
-                <span>Patient Consent &amp; Permissions</span>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102e31]/45 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Caregiver Consent Controls"
+            className="w-full max-w-md rounded-[22px] bg-[#fafbf8] border border-[#dbe3dd] p-6 shadow-[var(--shadow-xl)] space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#dbe3dd] pb-3">
+              <h3 className="font-serif text-[24px] text-[#17383a]">Consent Scope Matrix</h3>
               <button
+                type="button"
                 onClick={() => setConsentModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="px-3 py-1 rounded-full bg-[#edf2ed] text-[#17383a] text-[12px] font-semibold cursor-pointer"
               >
-                ✕
+                Done
               </button>
             </div>
 
-            <p className="text-xs text-slate-300">
-              In accordance with ABDM guidelines, patients explicitly choose what data family caregivers can view. Toggle permissions below to simulate patient consent settings:
-            </p>
-
-            <div className="space-y-2 text-xs">
-              {[
-                { id: 'RECEIVE_SOS', label: 'Receive Emergency SOS & Fall Alerts', desc: 'Critical alerts, location, and emergency callback' },
-                { id: 'VIEW_VITALS', label: 'View Live Vitals & Telemetry', desc: 'Continuous heart rate, SpO2, and device battery' },
-                { id: 'VIEW_MEDICATIONS', label: 'View Medication Adherence', desc: 'Prescription schedule and daily dose check-ins' },
-                { id: 'FULL_RECORDS', label: 'Access Full Diagnostic Lab Reports', desc: 'Historical PDFs, hospital discharge summaries' },
-              ].map((item) => {
-                const active = permissions.includes(item.id as any);
+            <div className="space-y-2.5">
+              {(
+                [
+                  { id: 'VIEW_VITALS', label: 'Live Heart Rate & SpO2 Telemetry' },
+                  { id: 'RECEIVE_SOS', label: 'Immediate SOS & Fall Dispatch' },
+                  { id: 'VIEW_MEDICATIONS', label: 'Daily Medication Schedule' },
+                  { id: 'FULL_RECORDS', label: 'Diagnostic & Discharge Documents' },
+                ] as const
+              ).map((perm) => {
+                const enabled = permissions.includes(perm.id);
                 return (
-                  <div
-                    key={item.id}
-                    onClick={() => {
-                      if (active) {
-                        setPermissions(permissions.filter((p) => p !== item.id));
-                      } else {
-                        setPermissions([...permissions, item.id as any]);
-                      }
-                    }}
-                    className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                      active
-                        ? 'bg-teal-950/40 border-teal-500/50 text-white'
-                        : 'bg-black/40 border-white/10 text-slate-400'
-                    }`}
+                  <label
+                    key={perm.id}
+                    className="flex items-center justify-between p-3 rounded-[12px] bg-white border border-[#dbe3dd] cursor-pointer text-[13px]"
                   >
-                    <div>
-                      <p className="font-bold text-white">{item.label}</p>
-                      <p className="text-[11px] text-slate-400">{item.desc}</p>
-                    </div>
-                    <div className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                      active ? 'bg-teal-500 border-teal-400 text-slate-950 font-bold' : 'border-white/20'
-                    }`}>
-                      {active ? '✓' : ''}
-                    </div>
-                  </div>
+                    <span className="font-semibold text-[#17383a]">{perm.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      onChange={() =>
+                        setPermissions((prev) =>
+                          prev.includes(perm.id)
+                            ? prev.filter((p) => p !== perm.id)
+                            : [...prev, perm.id]
+                        )
+                      }
+                      className="w-4 h-4 accent-[#17383a]"
+                    />
+                  </label>
                 );
               })}
             </div>
-
-            <button
-              onClick={() => setConsentModalOpen(false)}
-              className="w-full py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400"
-            >
-              Apply Consent Settings
-            </button>
           </div>
         </div>
       )}

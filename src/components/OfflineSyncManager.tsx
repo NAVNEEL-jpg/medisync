@@ -7,32 +7,26 @@ import {
   WifiOff,
   RefreshCw,
   CheckCircle2,
-  AlertTriangle,
-  UploadCloud,
-  HardDrive,
+  Database,
   Download,
-  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 
-interface OfflineSyncManagerProps {
-  onSyncComplete?: (syncedCount: number) => void;
-  className?: string;
-}
-
-const STORAGE_KEY = 'carelink_offline_sync_queue';
+const OFFLINE_QUEUE_KEY = 'medicync_offline_sync_queue';
 
 export function getOfflineQueue(): OfflineSyncQueueItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    console.warn('Could not read offline queue:', e);
+    const saved = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch {
     return [];
   }
 }
 
-export function addToOfflineQueue(item: Omit<OfflineSyncQueueItem, 'id' | 'timestamp' | 'attempts' | 'status'>): OfflineSyncQueueItem {
+export function addToOfflineQueue(
+  item: Omit<OfflineSyncQueueItem, 'id' | 'timestamp' | 'attempts' | 'status'>
+): OfflineSyncQueueItem {
   const queue = getOfflineQueue();
   const newItem: OfflineSyncQueueItem = {
     ...item,
@@ -43,22 +37,26 @@ export function addToOfflineQueue(item: Omit<OfflineSyncQueueItem, 'id' | 'times
   };
   queue.push(newItem);
   if (typeof window !== 'undefined') {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
-    } catch (e) {
-      console.warn('Could not save to offline queue:', e);
-    }
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
   }
   return newItem;
 }
 
 export function clearOfflineQueue() {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(OFFLINE_QUEUE_KEY);
   }
 }
 
-export function OfflineSyncManager({ onSyncComplete, className = '' }: OfflineSyncManagerProps) {
+interface OfflineSyncManagerProps {
+  onSyncComplete?: (syncedCount: number) => void;
+  className?: string;
+}
+
+export function OfflineSyncManager({
+  onSyncComplete,
+  className = '',
+}: OfflineSyncManagerProps) {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [queue, setQueue] = useState<OfflineSyncQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -83,132 +81,142 @@ export function OfflineSyncManager({ onSyncComplete, className = '' }: OfflineSy
         window.removeEventListener('offline', handleOffline);
       };
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const triggerAutoSync = async () => {
-    const pendingItems = getOfflineQueue().filter((item) => item.status !== 'SYNCED');
-    if (pendingItems.length === 0) return;
+    const currentQueue = getOfflineQueue();
+    if (currentQueue.length === 0) return;
 
     setIsSyncing(true);
-    setSyncStatusMsg(`Synchronizing ${pendingItems.length} cached rural records to ABDM Vault...`);
+    setSyncStatusMsg(`Syncing ${currentQueue.length} offline packet(s) to MediSync Vault...`);
 
+    const remaining: OfflineSyncQueueItem[] = [];
     let successCount = 0;
-    const updatedQueue = [...getOfflineQueue()];
 
-    for (const item of updatedQueue) {
-      if (item.status === 'SYNCED') continue;
-
+    for (const item of currentQueue) {
       try {
         const res = await fetch(item.endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(item.payload),
         });
-
         if (res.ok) {
-          item.status = 'SYNCED';
           successCount++;
         } else {
-          item.attempts += 1;
-          item.status = 'FAILED';
-          item.lastError = `Server responded with ${res.status}`;
+          remaining.push({ ...item, attempts: item.attempts + 1, status: 'FAILED' });
         }
-      } catch (err: unknown) {
-        item.attempts += 1;
-        item.status = 'FAILED';
-        item.lastError = (err as Error).message || 'Network unreachable';
+      } catch {
+        remaining.push({ ...item, attempts: item.attempts + 1, status: 'PENDING' });
       }
     }
 
     if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedQueue));
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
     }
-    setQueue(updatedQueue);
+
+    setQueue(remaining);
     setIsSyncing(false);
-    setSyncStatusMsg(`Successfully synchronized ${successCount} record(s).`);
-    if (onSyncComplete) onSyncComplete(successCount);
+
+    if (successCount > 0) {
+      setSyncStatusMsg(`Synced ${successCount} packet(s) securely.`);
+      if (onSyncComplete) onSyncComplete(successCount);
+    } else if (remaining.length > 0) {
+      setSyncStatusMsg(`Sync paused: ${remaining.length} packet(s) remain buffered offline.`);
+    }
 
     setTimeout(() => setSyncStatusMsg(''), 5000);
   };
 
   const handleExportBackup = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(queue, null, 2));
+    const dataStr =
+      'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(queue, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `carelink_offline_backup_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute(
+      'download',
+      `medisync_offline_backup_${new Date().toISOString().slice(0, 10)}.json`
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
-  const pendingCount = queue.filter((i) => i.status !== 'SYNCED').length;
-
   return (
-    <div className={`p-4 rounded-3xl bg-slate-900/90 border border-teal-500/30 text-xs font-body ${className}`}>
+    <div
+      className={`rounded-[18px] p-4 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] text-[#17383a] ${className}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Network & Queue Status */}
+        {/* Connectivity State */}
         <div className="flex items-center gap-3">
           <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
               isOnline
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                ? 'bg-[#e5f1ec] border-[#b5d9ca] text-[#164e3e]'
+                : 'bg-[#fef3c7] border-[#f2cf79] text-[#854d0e]'
             }`}
           >
             {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display font-bold text-white text-sm">
-                Rural Health Offline Sync Queue
-              </span>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isOnline
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-amber-500/20 text-amber-300 animate-pulse'
-                }`}
-              >
-                {isOnline ? 'Online · Live Sync Ready' : 'Offline Kiosk Mode'}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {pendingCount > 0
-                ? `${pendingCount} record(s) queued for synchronization`
-                : 'All outreach camp records are synchronized with central vault'}
+            <p className="text-[13px] font-bold text-[#17383a] flex items-center gap-2">
+              <span>{isOnline ? 'Online · Cloud Vault Connected' : 'Offline Mode · Local Cache'}</span>
+              {queue.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#fef3c7] text-[#854d0e] border border-[#f2cf79] tnum">
+                  {queue.length} queued
+                </span>
+              )}
+            </p>
+            <p className="text-[12px] text-[#536b60]">
+              {isOnline
+                ? 'Encrypted records commit immediately to the national vault.'
+                : 'Outreach camp enrollments buffer locally with zero data loss.'}
             </p>
           </div>
         </div>
 
-        {/* Sync Controls */}
-        <div className="flex items-center gap-2">
-          {pendingCount > 0 && isOnline && (
-            <button
-              onClick={triggerAutoSync}
-              disabled={isSyncing}
-              className="px-3.5 py-1.5 rounded-xl bg-teal-500 text-slate-950 font-bold hover:bg-teal-400 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <UploadCloud className={`w-3.5 h-3.5 ${isSyncing ? 'animate-bounce' : ''}`} />
-              <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
-            </button>
+        {/* Actions */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {queue.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="min-h-[36px] px-3 py-1.5 rounded-full bg-white text-[#17383a] border border-[#bacbc1] hover:border-[#366f68] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                title="Download local JSON backup of queued outreach camp registrations"
+              >
+                <Download className="w-3.5 h-3.5 text-[#366f68]" />
+                <span>Backup JSON</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={triggerAutoSync}
+                disabled={isSyncing || !isOnline}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? 'Syncing...' : 'Sync Queue Now'}</span>
+              </button>
+            </>
           )}
 
-          {queue.length > 0 && (
-            <button
-              onClick={handleExportBackup}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-              title="Download local JSON backup of outreach camp registrations"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
+          {queue.length === 0 && (
+            <span className="text-[12px] text-[#164e3e] font-semibold inline-flex items-center gap-1.5 bg-[#e5f1ec] px-3 py-1 rounded-full border border-[#b5d9ca]">
+              <Database className="w-3.5 h-3.5" />
+              All Records Synced
+            </span>
           )}
         </div>
       </div>
 
       {syncStatusMsg && (
-        <div className="mt-3 p-2.5 rounded-xl bg-teal-950/60 border border-teal-500/40 text-teal-300 text-[11px] font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+        <div className="mt-3 p-2.5 rounded-xl bg-[#edf2ed] border border-[#dbe3dd] text-[12px] text-[#17383a] flex items-center gap-2 font-medium">
+          {syncStatusMsg.includes('paused') ? (
+            <AlertTriangle className="w-3.5 h-3.5 text-[#dfa345] shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#366f68] shrink-0" />
+          )}
           <span>{syncStatusMsg}</span>
         </div>
       )}

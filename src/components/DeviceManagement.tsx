@@ -10,74 +10,72 @@ import {
 } from '@/lib/mockDatabase';
 import {
   Cpu,
-  Radio,
   Battery,
+  Wifi,
   ShieldAlert,
-  Activity,
+  Volume2,
+  HeartPulse,
+  CheckCircle2,
   Plus,
   Trash2,
-  RefreshCw,
-  CheckCircle2,
-  Lock,
-  Key,
-  AlertTriangle,
-  Smartphone,
   Sliders,
+  Radio,
+  X,
 } from 'lucide-react';
 
 interface DeviceManagementProps {
-  patientId: string;
-  patientName: string;
+  patientId?: string;
+  patientName?: string;
   onDeviceUpdated?: (device: CareLinkDevice) => void;
 }
 
-export function DeviceManagement({ patientId, patientName, onDeviceUpdated }: DeviceManagementProps) {
+export function DeviceManagement({
+  patientId = 'pat-01',
+  patientName = 'Rajesh Sharma',
+  onDeviceUpdated,
+}: DeviceManagementProps) {
   const [device, setDevice] = useState<CareLinkDevice | null>(() => {
-    return INITIAL_CARELINK_DEVICES[0]; // Active default paired device
+    return INITIAL_CARELINK_DEVICES[0];
   });
 
-  const [telemetry, setTelemetry] = useState<DeviceTelemetry[]>(INITIAL_DEVICE_TELEMETRY);
+  const [telemetry] = useState<DeviceTelemetry[]>(INITIAL_DEVICE_TELEMETRY);
   const [showPairModal, setShowPairModal] = useState(false);
   const [pairDeviceId, setPairDeviceId] = useState('');
   const [pairSecretKey, setPairSecretKey] = useState('');
   const [pairError, setPairError] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [sosNotice, setSosNotice] = useState<string | null>(null);
 
-  // Fall threshold configuration
   const [fallSensitivity, setFallSensitivity] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('MEDIUM');
-  const [buzzerVolume, setBuzzerVolume] = useState<'85dB (Max)' | '70dB (Moderate)' | 'Mute'>('85dB (Max)');
+  const [buzzerVolume, setBuzzerVolume] = useState<'85dB (Max)' | '70dB (Moderate)' | 'Mute'>(
+    '85dB (Max)'
+  );
 
   const handlePairDevice = (e: React.FormEvent) => {
     e.preventDefault();
     setPairError('');
 
     if (!pairDeviceId.trim() || !pairSecretKey.trim()) {
-      setPairError('Please enter both Device ID and the 16-character Hardware Provisioning Secret.');
-      return;
-    }
-
-    if (pairSecretKey.length < 8) {
-      setPairError('Invalid provisioning key. Device secret must be at least 8 characters.');
+      setPairError('Enter both CareLink Device ID and 6-character pairing key.');
       return;
     }
 
     const newDevice: CareLinkDevice = {
       id: pairDeviceId.trim().toUpperCase(),
-      patientId: patientId,
-      deviceModel: 'CareLink Assist V1 (ESP32-WROOM-32)',
-      macAddress: '24:6F:28:B4:9A:12',
-      firmwareVersion: 'v2.4.1-swasthya',
-      batteryLevel: 94,
-      isCharging: false,
+      deviceModel: 'CareLink ESP32-S3 Rev2',
+      macAddress: 'A4:CF:12:9E:88:10',
+      firmwareVersion: 'v2.4.1-abdm',
+      patientId,
       status: 'ONLINE',
+      batteryLevel: 94,
       lastHeartbeat: new Date().toISOString(),
       registeredAt: new Date().toISOString(),
-      pairedBy: `${patientName} (Owner / Patient)`,
+      pairedBy: patientName,
       hardwareSpecs: {
-        mcu: 'Espressif ESP32 dual-core 240MHz',
-        pulseOximeter: 'Maxim MAX30102 PPG',
-        motionSensor: 'InvenSense MPU6050 6-Axis IMU',
-        display: '0.96" SSD1306 OLED',
+        mcu: 'ESP32-S3 Dual-Core',
+        pulseOximeter: 'MAX30102 PPG',
+        motionSensor: 'MPU6050 6-Axis IMU',
+        display: '0.96" OLED Monochrome',
         hasPhysicalSos: true,
         hasBuzzer: true,
       },
@@ -86,339 +84,310 @@ export function DeviceManagement({ patientId, patientName, onDeviceUpdated }: De
     saveCareLinkDevice(newDevice);
     setDevice(newDevice);
     setShowPairModal(false);
+    setPairDeviceId('');
+    setPairSecretKey('');
     if (onDeviceUpdated) onDeviceUpdated(newDevice);
   };
 
   const handleRevokeDevice = () => {
-    if (confirm('Are you sure you want to disconnect and revoke this CareLink device? Emergency alerts from this hardware unit will be paused.')) {
+    if (
+      confirm(
+        'Disconnect and revoke this CareLink device? Emergency alerts from this unit will be paused until re-paired.'
+      )
+    ) {
       setDevice(null);
     }
   };
 
-  const handleSimulateSos = () => {
+  const handleSimulateSos = async () => {
     if (!device) return;
+    setIsSyncing(true);
     const testSos: EmergencyEvent = {
-      id: `EVT-TEST-${Date.now()}`,
-      patientId: patientId,
-      patientName: patientName,
+      id: `evt-${Date.now()}`,
       deviceId: device.id,
+      patientId,
+      patientName,
       eventType: 'MANUAL_SOS',
       severity: 'CRITICAL',
-      timestamp: new Date().toISOString(),
       status: 'ACTIVE',
+      timestamp: new Date().toISOString(),
       vitalsSnapshot: {
-        heartRate: 82,
-        spO2: 97,
-        bloodPressure: '124/82 mmHg',
+        heartRate: telemetry[0]?.heartRate || 112,
+        spO2: telemetry[0]?.spO2 || 96,
       },
       location: {
-        label: 'Home Test Simulation',
+        label: 'Sector 18 Residential Beacon',
+        lat: 28.5355,
+        lng: 77.391,
       },
       notifiedContacts: [
-        { name: 'Ananya Sharma (Caregiver)', phone: '+91 98765 11223', role: 'PRIMARY_CAREGIVER', delivered: true },
+        {
+          name: 'Caregiver Circle',
+          phone: '+91 98765 43210',
+          role: 'PRIMARY',
+          delivered: true,
+        },
       ],
-      notes: 'Test SOS trigger initiated from Device Management console.',
     };
+
     recordEmergencyEvent(testSos);
-    alert('Simulated SOS beacon sent! Event logged and sent to Caregiver Dashboard.');
+    try {
+      await fetch('/api/devices/sos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(testSos),
+      });
+    } catch {
+      // fallback already persisted locally
+    }
+
+    setSosNotice('Test SOS broadcast sent to Caregiver Circle & ER Terminal.');
+    setIsSyncing(false);
+    setTimeout(() => setSosNotice(null), 5000);
   };
 
   return (
-    <div className="w-full space-y-6 font-body text-slate-100">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="w-full space-y-6 font-body text-[#17383a]">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#dbe3dd]">
         <div>
-          <h2 className="text-xl font-display font-bold text-white flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-teal-400" />
-            CareLink Assistive Hardware Management
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#366f68]">
+            <Cpu className="w-3.5 h-3.5" />
+            Wearable Hardware &amp; ESP32-S3 Telemetry
+          </span>
+          <h2 className="font-serif font-normal text-[30px] text-[#17383a] mt-0.5">
+            CareLink Hardware Registry
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage your ESP32 CareLink Assist wearable or bedside monitoring hub.
+          <p className="text-[13px] text-[#536b60]">
+            Manage paired SOS buttons, fall-impact IMU sensitivity, and battery health for {patientName}.
           </p>
         </div>
 
-        {device ? (
+        <div className="flex items-center gap-2.5">
+          {device && (
+            <button
+              type="button"
+              onClick={handleRevokeDevice}
+              className="min-h-[40px] px-4 py-2 rounded-full bg-[#f5e4dc] text-[#9b2c1f] border border-[#f2b7ad] hover:bg-[#df6657] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Revoke Unit</span>
+            </button>
+          )}
           <button
-            onClick={handleRevokeDevice}
-            className="px-3.5 py-2 rounded-xl bg-rose-950/40 text-rose-300 border border-rose-500/30 text-xs font-semibold hover:bg-rose-900/40 transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Revoke Device</span>
-          </button>
-        ) : (
-          <button
+            type="button"
             onClick={() => setShowPairModal(true)}
-            className="px-4 py-2 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] text-[12px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>Pair CareLink Device</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Pair New Unit</span>
           </button>
-        )}
+        </div>
       </div>
 
-      {device ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Device Specs & Telemetry status */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Active Device Card */}
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-teal-500/40 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
-                    <Cpu className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-bold text-white text-base">
-                      {device.deviceModel}
-                    </h3>
-                    <p className="font-mono text-xs text-teal-400">
-                      ID: {device.id} · MAC: {device.macAddress}
-                    </p>
-                  </div>
-                </div>
-                <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  CONNECTED
-                </span>
-              </div>
-
-              {/* Hardware Specifications Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">MICROCONTROLLER</p>
-                  <p className="font-bold text-white mt-0.5">ESP32 240MHz</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">PULSE OXIMETER</p>
-                  <p className="font-bold text-rose-300 mt-0.5">MAX30102 PPG</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">FALL IMU SENSOR</p>
-                  <p className="font-bold text-amber-300 mt-0.5">MPU6050 6-Axis</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">OLED SCREEN</p>
-                  <p className="font-bold text-cyan-300 mt-0.5">0.96" SSD1306</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">BATTERY HEALTH</p>
-                  <p className="font-bold text-emerald-300 mt-0.5">{device.batteryLevel}% (Li-Po)</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <p className="text-[10px] font-mono text-slate-400">FIRMWARE</p>
-                  <p className="font-bold text-slate-300 mt-0.5">{device.firmwareVersion}</p>
-                </div>
-              </div>
-
-              {/* Action row */}
-              <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 text-xs">
-                <span className="text-slate-400">
-                  Last heartbeat: <strong>{new Date(device.lastHeartbeat).toLocaleTimeString()}</strong>
-                </span>
-                <button
-                  onClick={handleSimulateSos}
-                  className="px-3.5 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>Test Device SOS Signal</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Live Telemetry Log Table */}
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-white/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-white text-sm flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-teal-400" />
-                  Recent Telemetry Ingest Stream
-                </h3>
-                <span className="text-[10px] font-mono text-slate-400">HTTPS / REST 50Hz</span>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 overflow-hidden text-xs">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-950 text-slate-400 font-mono text-[11px] border-b border-white/10">
-                    <tr>
-                      <th className="p-2.5">Time</th>
-                      <th className="p-2.5">Heart Rate</th>
-                      <th className="p-2.5">SpO2</th>
-                      <th className="p-2.5">IMU Motion</th>
-                      <th className="p-2.5">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5 font-mono">
-                    {telemetry.slice(0, 5).map((t) => (
-                      <tr key={t.id} className="hover:bg-white/5">
-                        <td className="p-2.5 text-slate-400">{new Date(t.timestamp).toLocaleTimeString()}</td>
-                        <td className="p-2.5 text-white font-bold">{t.heartRate} bpm</td>
-                        <td className="p-2.5 text-cyan-300 font-bold">{t.spO2}%</td>
-                        <td className="p-2.5 text-slate-300">{t.motionMagnitude}g</td>
-                        <td className="p-2.5">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
-                            NORMAL
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Hardware Settings & Calibration (lg:col-span-5) */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-white/10 space-y-4">
-              <h3 className="font-display font-bold text-white text-sm flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-teal-400" />
-                Device Configuration &amp; Sensitivity
-              </h3>
-
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="block text-slate-400 font-medium mb-1">
-                    Suspected Fall Detection Sensitivity (MPU6050)
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(['LOW', 'MEDIUM', 'HIGH'] as const).map((lvl) => (
-                      <button
-                        key={lvl}
-                        onClick={() => setFallSensitivity(lvl)}
-                        className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          fallSensitivity === lvl
-                            ? 'bg-teal-500 text-slate-950 shadow-md'
-                            : 'bg-black/40 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1">
-                    {fallSensitivity === 'MEDIUM' && 'Balanced: Flags impacts > 2.4g followed by 30s lack of motion.'}
-                    {fallSensitivity === 'HIGH' && 'High: Flags impacts > 1.8g (Recommended for high-risk elderly patients).'}
-                    {fallSensitivity === 'LOW' && 'Low: Flags severe impacts > 3.0g to reduce false alarms.'}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 font-medium mb-1">
-                    Emergency Siren Loudness (Piezo Buzzer)
-                  </label>
-                  <select
-                    value={buzzerVolume}
-                    onChange={(e) => setBuzzerVolume(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-                  >
-                    <option value="85dB (Max)">85dB (Maximum Audibility for Neighbors)</option>
-                    <option value="70dB (Moderate)">70dB (Moderate Indoor Volume)</option>
-                    <option value="Mute">Mute Local Siren (Silent Dispatch Only)</option>
-                  </select>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-teal-950/30 border border-teal-500/20 text-teal-300 text-[11px] leading-relaxed">
-                  <strong>Hardware Safety Note:</strong> The physical SOS switch remains a direct GPIO interrupt and cannot be disabled through software.
-                </div>
-              </div>
-            </div>
-
-            {/* Firmware & ESP32 Code Link */}
-            <div className="p-5 rounded-3xl bg-slate-900/80 border border-white/10 space-y-2 text-xs">
-              <h4 className="font-bold text-white flex items-center gap-2">
-                <Lock className="w-4 h-4 text-teal-400" />
-                Firmware &amp; End-to-End Encryption
-              </h4>
-              <p className="text-slate-400 leading-relaxed">
-                CareLink firmware signs all telemetry packets with HMAC-SHA256 device credentials. Telemetry is verified before ingestion to prevent counterfeit sensor injections.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Empty State: Device not yet paired */
-        <div className="p-10 rounded-3xl bg-slate-900/40 border border-dashed border-white/20 text-center space-y-4">
-          <div className="w-16 h-16 rounded-3xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 mx-auto">
-            <Cpu className="w-8 h-8" />
-          </div>
-          <div>
-            <h3 className="text-lg font-display font-bold text-white">No CareLink Hardware Paired</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
-              Pair your ESP32-based CareLink assistive device to activate continuous pulse/SpO2 readings, fall detection, and physical SOS alert dispatch.
-            </p>
-          </div>
-          <button
-            onClick={() => setShowPairModal(true)}
-            className="px-5 py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400 transition-colors cursor-pointer"
-          >
-            Pair New Device
-          </button>
+      {sosNotice && (
+        <div className="p-4 rounded-[16px] bg-[#f5e4dc] border border-[#df6657] text-[#9b2c1f] text-[13px] font-semibold flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{sosNotice}</span>
         </div>
       )}
 
-      {/* ── PAIR DEVICE MODAL ─────────────────────────────────── */}
-      {showPairModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-teal-500/40 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-white text-base flex items-center gap-2">
-                <Key className="w-4 h-4 text-teal-400" /> Pair CareLink Assist Device
-              </h3>
-              <button onClick={() => setShowPairModal(false)} className="text-slate-400 hover:text-white">✕</button>
+      {!device ? (
+        <div className="rounded-[22px] p-10 bg-[#fafbf8] border border-dashed border-[#bacbc1] text-center space-y-3">
+          <Cpu className="w-8 h-8 text-[#536b60] mx-auto" />
+          <h3 className="font-serif text-[24px] text-[#17383a]">No Active Wearable Paired</h3>
+          <p className="text-[14px] text-[#536b60] max-w-md mx-auto">
+            Pair a CareLink ESP32-S3 pendant or wristband to stream pulse, SpO2, and instant SOS alerts.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowPairModal(true)}
+            className="min-h-[42px] px-5 py-2 rounded-full bg-[#17383a] text-[#f2eee4] text-[13px] font-semibold cursor-pointer"
+          >
+            Pair Hardware Now
+          </button>
+        </div>
+      ) : (
+        <div className="grid lg:grid-cols-12 gap-5">
+          {/* Paired Hardware Console Card (#163638 Deep Pine Anchor) */}
+          <div className="lg:col-span-6 rounded-[22px] p-6 bg-[#163638] text-[#f2eee4] space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#9ad0c6]">
+                  <span className="w-2 h-2 rounded-full bg-[#72aaa0]" />
+                  <span>{device.status}</span>
+                </div>
+                <h3 className="font-serif text-[28px] text-[#f2eee4] mt-2">
+                  {device.deviceModel}
+                </h3>
+                <p className="text-[12px] text-[#b4ccc8] font-mono tnum">
+                  Unit ID: {device.id} · FW {device.firmwareVersion}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSimulateSos}
+                disabled={isSyncing}
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#df6657] hover:bg-[#c54f40] text-white text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>{isSyncing ? 'Sending...' : 'Test SOS Broadcast'}</span>
+              </button>
             </div>
 
-            <p className="text-xs text-slate-300">
-              Enter the Device ID and Hardware Secret printed on the bottom of the ESP32 enclosure or provided during clinic provisioning:
-            </p>
+            <div className="grid grid-cols-3 gap-3 tnum">
+              <div className="p-3.5 rounded-[14px] bg-[#102e31] border border-white/10">
+                <span className="text-[11px] text-[#9ad0c6] flex items-center gap-1">
+                  <Battery className="w-3.5 h-3.5" /> Battery
+                </span>
+                <p className="text-[22px] font-bold text-white mt-1">{device.batteryLevel}%</p>
+              </div>
+
+              <div className="p-3.5 rounded-[14px] bg-[#102e31] border border-white/10">
+                <span className="text-[11px] text-[#9ad0c6] flex items-center gap-1">
+                  <Wifi className="w-3.5 h-3.5" /> Motion Vector
+                </span>
+                <p className="text-[22px] font-bold text-white mt-1">
+                  {telemetry[0]?.motionMagnitude ?? 1.0} G
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-[14px] bg-[#102e31] border border-white/10">
+                <span className="text-[11px] text-[#9ad0c6] flex items-center gap-1">
+                  <HeartPulse className="w-3.5 h-3.5" /> Pulse
+                </span>
+                <p className="text-[22px] font-bold text-white mt-1">
+                  {telemetry[0]?.heartRate ?? 74} bpm
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-[14px] bg-white/[0.06] border border-white/10 text-[12px] text-[#c7dfd5] flex items-center justify-between">
+              <span className="inline-flex items-center gap-2">
+                <Radio className="w-4 h-4 text-[#9ad0c6]" />
+                {device.hardwareSpecs.mcu} · {device.macAddress}
+              </span>
+              <span className="text-[#9ad0c6] font-semibold">TLS 1.3</span>
+            </div>
+          </div>
+
+          {/* Threshold & Acoustic Calibration Card */}
+          <div className="lg:col-span-6 rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] space-y-5">
+            <h3 className="font-serif text-[24px] text-[#17383a] flex items-center gap-2">
+              <Sliders className="w-5 h-5 text-[#366f68]" />
+              <span>Sensor Thresholds &amp; Spoken Audio</span>
+            </h3>
+
+            <div className="space-y-4">
+              <div>
+                <label className="ms-label">6-Axis IMU Fall Detection Sensitivity</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['LOW', 'MEDIUM', 'HIGH'] as const).map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      onClick={() => setFallSensitivity(level)}
+                      className={`min-h-[40px] rounded-[12px] text-[12px] font-bold border transition cursor-pointer ${
+                        fallSensitivity === level
+                          ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                          : 'bg-white text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
+                      }`}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[12px] text-[#536b60] mt-1.5">
+                  MEDIUM filters routine sitting/standing while catching &gt;2.4G impact vectors.
+                </p>
+              </div>
+
+              <div>
+                <label className="ms-label flex items-center gap-1.5">
+                  <Volume2 className="w-3.5 h-3.5 text-[#366f68]" />
+                  <span>Buzzer &amp; Spoken Prompt Output Level</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['85dB (Max)', '70dB (Moderate)', 'Mute'] as const).map((vol) => (
+                    <button
+                      key={vol}
+                      type="button"
+                      onClick={() => setBuzzerVolume(vol)}
+                      className={`min-h-[40px] rounded-[12px] text-[12px] font-bold border transition cursor-pointer ${
+                        buzzerVolume === vol
+                          ? 'bg-[#366f68] text-white border-[#366f68]'
+                          : 'bg-white text-[#17383a] border-[#dbe3dd] hover:border-[#366f68]'
+                      }`}
+                    >
+                      {vol}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pair Hardware Modal */}
+      {showPairModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102e31]/45 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pair CareLink Wearable Device"
+            className="w-full max-w-md rounded-[22px] bg-[#fafbf8] border border-[#dbe3dd] p-6 shadow-[var(--shadow-xl)] space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#dbe3dd] pb-3">
+              <h3 className="font-serif text-[24px] text-[#17383a]">Pair CareLink Pendant</h3>
+              <button
+                type="button"
+                onClick={() => setShowPairModal(false)}
+                className="w-8 h-8 rounded-full bg-[#edf2ed] text-[#17383a] flex items-center justify-center cursor-pointer"
+                aria-label="Close pairing dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {pairError && (
-              <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500 text-rose-300 text-xs">
+              <p className="p-3 rounded-xl bg-[#f5e4dc] border border-[#f2b7ad] text-[#9b2c1f] text-[12px] font-semibold">
                 {pairError}
-              </div>
+              </p>
             )}
 
-            <form onSubmit={handlePairDevice} className="space-y-3 text-xs">
+            <form onSubmit={handlePairDevice} className="space-y-3 text-[13px]">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Device ID</label>
+                <label className="ms-label">Device ID (printed on rear plate)</label>
                 <input
                   type="text"
-                  placeholder="e.g. CL-ESP32-9081"
                   value={pairDeviceId}
                   onChange={(e) => setPairDeviceId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-white/20 text-white font-mono"
+                  placeholder="CL-ESP32-8942"
+                  className="ms-input"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">16-Character Hardware Secret</label>
+                <label className="ms-label">6-Character Pairing Key</label>
                 <input
-                  type="password"
-                  placeholder="••••••••••••••••"
+                  type="text"
                   value={pairSecretKey}
                   onChange={(e) => setPairSecretKey(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-white/20 text-white font-mono"
+                  placeholder="X9K4M2"
+                  className="ms-input"
                   required
                 />
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] text-slate-400">
-                Tip: Enter any test ID like <strong>CL-ESP32-9081</strong> and key <strong>swasthya-key-2026</strong> for instant pairing demonstration.
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPairModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs hover:bg-teal-400"
-                >
-                  Authorize &amp; Connect
-                </button>
-              </div>
+              <button
+                type="submit"
+                className="w-full min-h-[42px] rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] font-semibold text-[13px] cursor-pointer"
+              >
+                Authorize &amp; Link Hardware
+              </button>
             </form>
           </div>
         </div>
