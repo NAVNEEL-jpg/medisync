@@ -480,6 +480,18 @@ Every showcase section, slide, and role workspace runs on a dedicated Next.js Ap
 
 ---
 
+## 🎙️ Two-Role Voice Architecture (TTS Narration vs. Indian-English ASR)
+
+MediSync separates voice synthesis and speech recognition cleanly so the Vercel Next.js deployment remains lightweight with zero PyTorch/CUDA server overhead:
+
+1. **4-Minute `"Automate"` Demo Narrator (Text-to-Speech):**
+   - [`src/lib/demoVoiceEngine.ts`](src/lib/demoVoiceEngine.ts) + [`src/app/api/tts/narrate/route.ts`](src/app/api/tts/narrate/route.ts) drive synchronized narration and live subtitles across every sub-page, prioritizing Indian-English voices (`Microsoft Neerja (en-IN)`, `Google English India`, `Microsoft Prabhat`, Gemini Neural `en-IN` WAV) with natural English and synchronized caption fallbacks.
+2. **Patient Emergency Voice Input (Speech-to-Text / ASR):**
+   - [`src/components/EmergencyVoiceCommandModal.tsx`](src/components/EmergencyVoiceCommandModal.tsx) (`Voice SOS` button) + [`src/app/api/asr/transcribe/route.ts`](src/app/api/asr/transcribe/route.ts) capture spoken Indian-English commands via `WHISPER_ASR_ENDPOINT` (external fine-tuned Svarah Whisper service), `OPENAI_API_KEY` (`whisper-1`), Gemini multimodal audio ASR, or browser `SpeechRecognition` (`lang="en-IN"`), parsing intents cleanly in [`src/lib/voiceCommandParser.ts`](src/lib/voiceCommandParser.ts).
+   - **External `AI4Bharat/Svarah` + `openai/whisper` Fine-Tuning Workflow:** Kept strictly decoupled in [`asr-offline-module/`](asr-offline-module/README.md) (`train_whisper_svarah.py` + `inference_whisper_svarah.py` with LoRA/PEFT support and `--serve` FastAPI mode).
+
+---
+
 ## 👥 Creators & Attribution
 
 - **Navneel Dutta** *(EEE, IEM, 2nd Year)* — MediSync Digital Health Vault, Backend APIs, Section 30 Security Architecture & Multi-Persona Clinical Portal

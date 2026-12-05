@@ -1,0 +1,17 @@
+# External / Offline ASR Module Requirements (NOT bundled in Next.js / Vercel)
+# Install PyTorch CUDA separately for your GPU driver, e.g.:
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+transformers>=4.45.0
+datasets[audio]>=2.20.0
+accelerate>=0.33.0
+peft>=0.12.0
+evaluate>=0.4.2
+jiwer>=3.0.4
+huggingface_hub>=0.25.0
+soundfile>=0.12.1
+librosa>=0.10.2
+numpy>=1.26.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9

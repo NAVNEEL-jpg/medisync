@@ -55,3 +55,8 @@ firmware/carelink_provisioning.h
 /output/
 /poster-assets/
 /.agents/skills/poster-design-studio/
+asr-offline-module/.venv/
+asr-offline-module/svarah/
+asr-offline-module/whisper_svarah_model*/
+asr-offline-module/whisper_svarah_lora*/
+asr-offline-module/inference_results.json

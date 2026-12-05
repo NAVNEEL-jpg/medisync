@@ -32,6 +32,7 @@ export function DemoDirectorOverlay() {
     voiceMode,
     neuralVoice,
     activeTier,
+    activeVoiceLabel,
     cursor,
     setVoiceMode,
     setNeuralVoice,
@@ -151,13 +152,17 @@ export function DemoDirectorOverlay() {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           {/* Voice Mode & Speaker Selector */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/10 text-[#9ad0c6] font-semibold">
+            <span
+              data-demo-target="demo-voice-badge"
+              title={`Active TTS Engine (${activeTier}): ${activeVoiceLabel}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[#9ad0c6] font-semibold max-w-[205px] truncate"
+            >
               {activeTier === 'captions' ? (
-                <Captions className="w-3.5 h-3.5" />
+                <Captions className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="capitalize">{activeTier}</span>
+              <span className="truncate">{activeVoiceLabel || activeTier}</span>
             </span>
 
             <select
@@ -166,8 +171,9 @@ export function DemoDirectorOverlay() {
               onChange={(e) => setVoiceMode(e.target.value as VoiceEngineMode)}
               className="h-7 px-2 rounded-full bg-[#163638] text-[#f2eee4] border border-white/20 text-[11px] font-semibold cursor-pointer focus:outline-none"
             >
-              <option value="auto">Auto (Neural → Browser)</option>
-              <option value="browser">Browser English Voice</option>
+              <option value="auto">Auto (en-IN Neural → Neerja)</option>
+              <option value="browser">en-IN Browser (Neerja / Google India)</option>
+              <option value="neural">Neural Studio Only</option>
               <option value="captions">Subtitles Only</option>
             </select>
 
@@ -178,8 +184,8 @@ export function DemoDirectorOverlay() {
                 onChange={(e) => setNeuralVoice(e.target.value as NeuralVoiceOption)}
                 className="h-7 px-2 rounded-full bg-[#163638] text-[#f2eee4] border border-white/20 text-[11px] font-semibold cursor-pointer focus:outline-none"
               >
-                <option value="Aoede">Voice: Aoede</option>
-                <option value="Kore">Voice: Kore</option>
+                <option value="Kore">Voice: Kore (en-IN)</option>
+                <option value="Aoede">Voice: Aoede (en-IN)</option>
                 <option value="Puck">Voice: Puck</option>
                 <option value="Charon">Voice: Charon</option>
               </select>

@@ -36,7 +36,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     route: '/',
     estimatedMs: 8500,
     narration:
-      'Welcome to MediSync CareLink — Care Within Reach. Built by Navneel Dutta and Saptarshi Adhikari for Design for Bharat 2027, it unites an independent ESP32 pendant with a schema-aligned health vault.',
+      'Welcome to MediSync CareLink — Care Within Reach. Built by Navneel Dutta and Saptarshi Adhikari for Design for Bharat twenty twenty-seven, it pairs a Wi-Fi ESP32 wearable pendant with an Ayushman Bharat A-B-D-M health vault.',
     execute: async (api) => {
       await api.scrollToTop('MediSync CareLink Overview');
       await api.moveToTarget('hero-card', 'Inspecting 3D CareLink Pendant...');
@@ -124,7 +124,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     route: '/hardware',
     estimatedMs: 12000,
     narration:
-      'Next is the MAX30102 optical pulse oximeter and heart-rate sensor. It estimates BPM and SpO2 using red and infrared light with quality filtering, clearly bounded as wellness telemetry.',
+      'Next is the MAX30102 optical pulse oximeter and heart-rate sensor. It estimates beats per minute and blood oxygen S-P-O-2 using red and infrared light, clearly bounded as wellness telemetry.',
     execute: async (api) => {
       await api.clickTarget('cad-part-max', 'Zooming on MAX30102 Sensor...');
       api.three.focusPart('max');
@@ -152,7 +152,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     route: '/hardware',
     estimatedMs: 12000,
     narration:
-      'Up front, a sunlight-readable 0.96-inch OLED displays BPM, SpO2, and Wi-Fi status alongside an 85-decibel piezo buzzer that sounds immediate local alerts even during outages.',
+      'Up front, a sunlight-readable 0.96-inch O-L-E-D screen displays pulse, blood oxygen, and Wi-Fi status beside an 85-decibel piezo buzzer that sounds immediate local alerts even during outages.',
     execute: async (api) => {
       await api.clickTarget('cad-part-oled', 'Zooming on 0.96" I2C OLED...');
       api.three.focusPart('oled');
@@ -241,7 +241,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     route: '/admin/devices',
     estimatedMs: 15000,
     narration:
-      'In Section 30 Admin Device Management, we register CARELINK-ESP32-001 directly to patient MS1024 and issue a unique per-device credential.',
+      'In Section 30 Admin Device Management, we register CARELINK-ESP32-001 directly to patient M-S-1-0-2-4 and issue a unique per-device credential.',
     execute: async (api) => {
       await api.fillInput('adm-dev-id', 'CARELINK-ESP32-001', 'Entering CARELINK-ESP32-001...');
       await api.fillInput('adm-pat-id', 'MS1024', 'Binding to Patient MS1024...');
@@ -388,20 +388,38 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     act: 'Act 5 · Workspaces',
     title: 'Citizen Vault, AAA Contrast & QR Flip',
     route: '/vault',
-    estimatedMs: 10000,
+    estimatedMs: 9000,
     narration:
-      'Inside Patient Vault, seniors toggle Assistive Mode, AAA contrast, En-Hi-Bn speech, and flip their Zero-Battery revocable QR emergency card.',
+      'Inside Patient Vault, seniors toggle Assistive Mode, AAA high contrast, trilingual English-Hindi-Bengali guidance, and flip their zero-battery revocable Q-R emergency badge.',
     execute: async (api) => {
       await api.clickTarget('assistive-mode-toggle', 'Toggling Assistive Mode...');
-      await api.waitMs(900);
+      await api.waitMs(800);
       await api.clickTarget('assistive-contrast-toggle', 'Testing AAA High Contrast...');
-      await api.waitMs(1000);
+      await api.waitMs(900);
       await api.clickTarget('assistive-contrast-toggle', 'Restoring Botanical Palette...');
       await api.clickTarget('vault-tab-2', 'Opening Emergency QR Tab...');
-      await api.waitMs(600);
+      await api.waitMs(500);
       await api.clickTarget('qr-flip-card', 'Flipping Revocable QR Badge...');
-      await api.waitMs(1100);
+      await api.waitMs(900);
       await api.clickTarget('qr-flip-card', 'Showing Scannable QR Front...');
+    },
+  },
+  {
+    id: 'act5-voice-asr',
+    act: 'Act 5 · Workspaces',
+    title: 'Indian-English Voice SOS Command (Whisper ASR)',
+    route: '/vault',
+    estimatedMs: 8000,
+    narration:
+      'Patients can also speak emergencies hands-free using Voice SOS, powered by Indian-accented Whisper Svarah speech recognition, kept cleanly separate from our Indian-English narrator voice.',
+    execute: async (api) => {
+      await api.clickTarget('voice-cmd-btn', 'Opening Voice SOS Command Console...');
+      await api.waitMs(700);
+      await api.clickTarget('voice-sample-0', 'Parsing Indian-English SOS Command...');
+      await api.waitMs(1400);
+      await api.moveToTarget('voice-parsed-card', 'Verified CRITICAL SOS Intent...');
+      await api.waitMs(900);
+      await api.clickTarget('voice-cmd-close', 'Closing Voice Command Modal...');
       await api.clickTarget('ws-link-/caregiver', 'Opening Caregiver Desk...');
     },
   },
@@ -410,14 +428,14 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     act: 'Act 5 · Workspaces',
     title: 'Caregiver Command & Reassurance Chime',
     route: '/caregiver',
-    estimatedMs: 7000,
+    estimatedMs: 6500,
     narration:
       'Caregivers review scoped medical consents, acknowledge live hardware alerts cleanly, and dispatch a spoken reassurance chime back to the pendant.',
     execute: async (api) => {
       await api.clickTarget('cg-voice-btn', 'Sending Voice Reassurance Chime...');
-      await api.waitMs(1000);
-      await api.clickTarget('cg-ack-btn', 'Acknowledging Active Hardware Alert...');
       await api.waitMs(900);
+      await api.clickTarget('cg-ack-btn', 'Acknowledging Active Hardware Alert...');
+      await api.waitMs(800);
       await api.clickTarget('ws-link-/er-triage', 'Opening ER Trauma Terminal...');
     },
   },
@@ -426,15 +444,15 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     act: 'Act 5 · Workspaces',
     title: 'Hospital ER Triage & Break-Glass Audit',
     route: '/er-triage',
-    estimatedMs: 7000,
+    estimatedMs: 6500,
     narration:
-      'In ER Triage, physicians resolve critical Penicillin anaphylaxis, LAD cardiac stents, and real-time Break-Glass audit trails in seconds.',
+      'In E-R Triage, physicians resolve critical Penicillin anaphylaxis, L-A-D cardiac stents, and real-time Break-Glass audit trails under H-L-7 F-H-I-R in seconds.',
     execute: async (api) => {
       await api.fillInput('er-search-input', 'MS-IND-89421', 'Querying ID MS-IND-89421...');
       await api.clickTarget('er-search-btn', 'Retrieving Emergency FHIR Vault...');
-      await api.waitMs(900);
+      await api.waitMs(800);
       await api.scrollToTarget('er-overview-banner', 'Inspecting Trauma Alert Banner...');
-      await api.waitMs(900);
+      await api.waitMs(800);
       await api.clickTarget('ws-link-/asha', 'Opening ASHA Rural Kiosk...');
     },
   },
@@ -443,9 +461,9 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     act: 'Act 5 · Workspaces',
     title: 'ASHA Offline Kiosk & Summary',
     route: '/asha',
-    estimatedMs: 8000,
+    estimatedMs: 7000,
     narration:
-      'Finally, rural ASHA camps queue citizen enrollments safely offline for auto-sync. Returning home—MediSync CareLink brings emergency care within reach.',
+      'Finally, rural ASHA camps queue citizen enrollments safely offline for auto-sync. Returning home — MediSync CareLink brings emergency care within reach.',
     execute: async (api) => {
       await api.scrollToTarget('asha-offline-manager', 'Inspecting IndexedDB Offline Queue...');
       await api.waitMs(1200);

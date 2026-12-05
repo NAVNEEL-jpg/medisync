@@ -82,7 +82,7 @@ export async function POST(req: Request) {
     const cleanText = (body.text || '').trim();
     const chosenVoice = SUPPORTED_VOICES.has(body.voiceName || '')
       ? (body.voiceName as string)
-      : 'Aoede';
+      : 'Kore';
 
     if (!cleanText || cleanText.length > 1500) {
       return NextResponse.json(
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
 
     const cacheKey = crypto
       .createHash('sha256')
-      .update(`${chosenVoice}:${cleanText}`)
+      .update(`en-IN:${chosenVoice}:${cleanText}`)
       .digest('hex');
 
     const cached = AUDIO_CACHE.get(cacheKey);
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
             {
               parts: [
                 {
-                  text: `Read calmly and clearly in warm studio English narration without adding extra words:\n${cleanText}`,
+                  text: `Read calmly, clearly, and naturally in warm Indian-English (en-IN) healthcare demo narration without adding extra words:\n${cleanText}`,
                 },
               ],
             },

@@ -6,17 +6,23 @@ export type NeuralVoiceOption = 'Aoede' | 'Kore' | 'Puck' | 'Charon';
 
 export interface SpeakStepResult {
   tierUsed: 'neural' | 'browser' | 'captions';
+  voiceLabel?: string;
   aborted: boolean;
 }
 
 const VOICE_PRIORITY_PATTERNS: RegExp[] = [
+  /Microsoft\s+Neerja\s+Online.*Natural/i,
+  /Microsoft\s+Neerja/i,
+  /Google\s+English\s+India/i,
+  /Google.*English.*India/i,
+  /Microsoft\s+Prabhat/i,
+  /\b(Veena|Rishi|Isha|Ananya|Lekha)\b/i,
+  /en-IN/i,
   /Microsoft\s+Aria\s+Online.*Natural/i,
   /Microsoft\s+Jenny/i,
-  /Microsoft\s+Neerja/i,
   /Google\s+US\s+English/i,
   /Google\s+UK\s+English\s+Female/i,
   /Samantha/i,
-  /en-IN/i,
   /en-US/i,
   /en-GB/i,
 ];
@@ -69,6 +75,15 @@ class DemoVoiceEngine {
     }
 
     return voices.find((v) => v.lang.toLowerCase().startsWith('en')) || voices[0];
+  }
+
+  /**
+   * Returns a compact human-readable label for the selected Indian-English / Natural browser voice.
+   */
+  public getSelectedBrowserVoiceLabel(): string {
+    const match = this.selectBestEnglishVoice();
+    if (!match) return 'System English';
+    return `${match.name} (${match.lang || 'en-IN'})`;
   }
 
   /**
@@ -174,57 +189,60 @@ class DemoVoiceEngine {
     neuralVoice?: NeuralVoiceOption;
     fallbackDurationMs?: number;
     signal?: AbortSignal;
-    onTierSelected?: (tier: 'neural' | 'browser' | 'captions') => void;
+    onTierSelected?: (tier: 'neural' | 'browser' | 'captions', voiceLabel?: string) => void;
   }): Promise<SpeakStepResult> {
     this.stopAll();
 
     if (options.signal?.aborted) {
-      return { tierUsed: 'captions', aborted: true };
+      return { tierUsed: 'captions', voiceLabel: 'Subtitles Only', aborted: true };
     }
 
     const durationMs = this.estimateReadableMs(options.text, options.fallbackDurationMs);
 
     if (options.mode === 'captions') {
-      options.onTierSelected?.('captions');
+      options.onTierSelected?.('captions', 'Subtitles Only');
       return this.waitTimedCaptions(durationMs, options.signal);
     }
 
-    // Tier 1: Neural TTS WAV Audio
+    const activeNeuralVoice = options.neuralVoice || 'Kore';
+
+    // Tier 1: Indian-English Neural Studio TTS WAV Audio
     if (options.mode === 'auto' || options.mode === 'neural') {
-      const blobUrl = await this.prefetchNeural(options.text, options.neuralVoice || 'Aoede');
+      const blobUrl = await this.prefetchNeural(options.text, activeNeuralVoice);
       if (options.signal?.aborted) {
-        return { tierUsed: 'neural', aborted: true };
+        return { tierUsed: 'neural', voiceLabel: `${activeNeuralVoice} (en-IN)`, aborted: true };
       }
 
       if (blobUrl) {
-        options.onTierSelected?.('neural');
+        options.onTierSelected?.('neural', `${activeNeuralVoice} (en-IN Studio)`);
         const played = await this.playAudioUrl(blobUrl, durationMs, options.signal);
         if (played !== null) return played;
       }
     }
 
     if (options.signal?.aborted) {
-      return { tierUsed: 'captions', aborted: true };
+      return { tierUsed: 'captions', voiceLabel: 'Subtitles Only', aborted: true };
     }
 
-    // Tier 2: Browser Web Speech Synthesis (studio-ranked natural voices)
+    // Tier 2: Browser Web Speech Synthesis (Microsoft Neerja / Google English India -> Natural English)
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const voices = this.preloadVoices();
       const bestVoice = this.selectBestEnglishVoice();
       if (voices.length > 0 && bestVoice) {
-        options.onTierSelected?.('browser');
+        const label = `${bestVoice.name} (${bestVoice.lang || 'en-IN'})`;
+        options.onTierSelected?.('browser', label);
         const speechResult = await this.playSpeechSynthesis(
           options.text,
           bestVoice,
           durationMs,
           options.signal
         );
-        if (speechResult !== null) return speechResult;
+        if (speechResult !== null) return { ...speechResult, voiceLabel: label };
       }
     }
 
-    // Tier 3: Readable Caption Timing Fallback (e.g. muted/headless browser with 0 OS voices)
-    options.onTierSelected?.('captions');
+    // Tier 3: Synchronized Caption Timing Fallback (e.g. muted/headless browser with 0 OS voices)
+    options.onTierSelected?.('captions', 'Synchronized Subtitles');
     return this.waitTimedCaptions(durationMs, options.signal);
   }
 
@@ -289,18 +307,20 @@ class DemoVoiceEngine {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.voice = voice;
-        utterance.lang = voice.lang || 'en-US';
+        utterance.lang = voice.lang || 'en-IN';
         utterance.rate = 0.98;
-        utterance.pitch = 1.02;
+        utterance.pitch = 1.0;
 
         let settled = false;
         let started = false;
         let startWatchdog: number | null = null;
+        let resumeGuard: number | null = null;
 
         const finish = (aborted: boolean, fallbackToCaption = false) => {
           if (settled) return;
           settled = true;
           if (startWatchdog !== null) window.clearTimeout(startWatchdog);
+          if (resumeGuard !== null) window.clearInterval(resumeGuard);
           if (this.activeTimer !== null) {
             window.clearTimeout(this.activeTimer);
             this.activeTimer = null;
@@ -323,6 +343,15 @@ class DemoVoiceEngine {
             window.clearTimeout(startWatchdog);
             startWatchdog = null;
           }
+          resumeGuard = window.setInterval(() => {
+            try {
+              if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              }
+            } catch {
+              // ignore resume guard errors
+            }
+          }, 9000);
         };
         utterance.onend = () => finish(false, false);
         utterance.onerror = () => finish(false, true);

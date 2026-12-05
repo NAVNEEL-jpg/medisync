@@ -46,6 +46,7 @@ interface AutonomousDemoContextValue {
   voiceMode: VoiceEngineMode;
   neuralVoice: NeuralVoiceOption;
   activeTier: 'neural' | 'browser' | 'captions';
+  activeVoiceLabel: string;
   cursor: CursorVisualState;
   setVoiceMode: (mode: VoiceEngineMode) => void;
   setNeuralVoice: (voice: NeuralVoiceOption) => void;
@@ -78,8 +79,9 @@ const AutonomousDemoContext = createContext<AutonomousDemoContextValue>({
   elapsedMs: 0,
   targetTotalMs: TOTAL_ESTIMATED_DEMO_MS,
   voiceMode: 'auto',
-  neuralVoice: 'Aoede',
+  neuralVoice: 'Kore',
   activeTier: 'browser',
+  activeVoiceLabel: 'en-IN Voice Ready',
   cursor: DEFAULT_CURSOR,
   setVoiceMode: () => {},
   setNeuralVoice: () => {},
@@ -104,9 +106,14 @@ function findDemoElement(targetId: string): HTMLElement | null {
   if (targetId.startsWith('#')) {
     return document.querySelector<HTMLElement>(targetId);
   }
-  const attrMatch = document.querySelector<HTMLElement>(`[data-demo-target="${targetId}"]`);
-  if (attrMatch) return attrMatch;
-  return document.getElementById(targetId);
+  const matches = Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-demo-target="${targetId}"]`)
+  );
+  const visible = matches.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 || r.height > 0;
+  });
+  return visible || matches[0] || document.getElementById(targetId);
 }
 
 export function AutonomousDemoProvider({ children }: { children: React.ReactNode }) {
@@ -120,8 +127,9 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
   const [stepIndex, setStepIndex] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [voiceMode, setVoiceMode] = useState<VoiceEngineMode>('auto');
-  const [neuralVoice, setNeuralVoice] = useState<NeuralVoiceOption>('Aoede');
+  const [neuralVoice, setNeuralVoice] = useState<NeuralVoiceOption>('Kore');
   const [activeTier, setActiveTier] = useState<'neural' | 'browser' | 'captions'>('browser');
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('en-IN Voice Ready');
   const [cursor, setCursor] = useState<CursorVisualState>(DEFAULT_CURSOR);
 
   const cursorPosRef = useRef({ x: 160, y: 120 });
@@ -436,9 +444,15 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
           neuralVoice,
           fallbackDurationMs: step.estimatedMs,
           signal: controller.signal,
-          onTierSelected: (tier) => {
+          onTierSelected: (tier, voiceLabel) => {
             if (!cancelled && runEpochRef.current === currentEpoch) {
               setActiveTier(tier);
+              setActiveVoiceLabel(
+                voiceLabel ||
+                  (tier === 'captions'
+                    ? 'Synchronized Subtitles'
+                    : demoVoiceEngine.getSelectedBrowserVoiceLabel())
+              );
             }
           },
         });
@@ -528,6 +542,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
       voiceMode,
       neuralVoice,
       activeTier,
+      activeVoiceLabel,
       cursor,
       setVoiceMode,
       setNeuralVoice,
@@ -546,6 +561,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
       voiceMode,
       neuralVoice,
       activeTier,
+      activeVoiceLabel,
       cursor,
       startDemo,
       stopDemo,

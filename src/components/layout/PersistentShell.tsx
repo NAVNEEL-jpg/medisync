@@ -19,12 +19,14 @@ import {
   ShieldCheck,
   Play,
   Square,
+  Mic,
 } from 'lucide-react';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useAssistive } from '@/context/AssistiveContext';
 import { useAutonomousDemo } from '@/context/AutonomousDemoContext';
 import { DesignForBharatModal } from '@/components/DesignForBharatModal';
+import { EmergencyVoiceCommandModal } from '@/components/EmergencyVoiceCommandModal';
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Overview', exact: true },
@@ -50,6 +52,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
   const { isRunning: demoRunning, startDemo, stopDemo } = useAutonomousDemo();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDossierModal, setShowDossierModal] = useState(false);
+  const [showVoiceCommandModal, setShowVoiceCommandModal] = useState(false);
 
   // Public responder triage route keeps its own stripped-down emergency header without nav chrome
   const isEmergencyScanRoute = pathname.startsWith('/emergency/');
@@ -127,6 +130,18 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
                 <Play className="w-3 h-3 fill-current" />
               )}
               <span>{demoRunning ? 'Stop Auto' : 'Automate'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-demo-target="voice-cmd-btn"
+              onClick={() => setShowVoiceCommandModal(true)}
+              title="Speak Indian-English Emergency Command (Whisper / en-IN ASR)"
+              aria-label="Open Patient Voice Emergency Command"
+              className="min-h-[36px] px-2.5 py-1 rounded-full text-[12px] font-bold bg-[#edf2ed] hover:bg-[#dfe9e2] text-[#17383a] border border-[#bacbc1] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            >
+              <Mic className="w-3.5 h-3.5 text-[#df6657]" />
+              <span className="hidden xl:inline">Voice SOS</span>
             </button>
 
             <button
@@ -212,6 +227,16 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
                 <Play className="w-3 h-3 fill-current" />
               )}
               <span>{demoRunning ? 'Stop' : 'Automate'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-demo-target="voice-cmd-btn"
+              onClick={() => setShowVoiceCommandModal(true)}
+              aria-label="Open Patient Voice Emergency Command"
+              className="sm:hidden min-h-[36px] min-w-[36px] px-2 py-1 rounded-full border border-[#bacbc1] bg-white text-[#17383a] inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <Mic className="w-4 h-4 text-[#df6657]" />
             </button>
 
             <button
@@ -357,6 +382,11 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
       <DesignForBharatModal
         isOpen={showDossierModal}
         onClose={() => setShowDossierModal(false)}
+      />
+
+      <EmergencyVoiceCommandModal
+        isOpen={showVoiceCommandModal}
+        onClose={() => setShowVoiceCommandModal(false)}
       />
     </div>
   );
