@@ -12,7 +12,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { CARE_STAGES } from '@/lib/carelinkData';
-import { useAccessibility } from '@/context/AccessibilityContext';
+import { useAssistive } from '@/context/AssistiveContext';
 
 interface CareInPracticeTourProps {
   activeSlug: string;
@@ -20,7 +20,7 @@ interface CareInPracticeTourProps {
 
 export function CareInPracticeTour({ activeSlug }: CareInPracticeTourProps) {
   const router = useRouter();
-  const { speak } = useAccessibility();
+  const { speak } = useAssistive();
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [voiceLang, setVoiceLang] = useState<'en' | 'hi' | 'bn'>('en');
 

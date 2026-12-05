@@ -7,7 +7,8 @@ import {
 } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
-import { AccessibilityProvider } from '@/context/AccessibilityContext';
+import { AssistiveProvider } from '@/context/AssistiveContext';
+import { TelemetryProvider } from '@/context/TelemetryContext';
 import { CareLinkThreeProvider } from '@/components/three/CareLinkThreeProvider';
 import { PersistentShell } from '@/components/layout/PersistentShell';
 
@@ -68,11 +69,13 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col overflow-x-hidden w-full max-w-full bg-[var(--paper)] text-[var(--ink)] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
         <AuthProvider>
-          <AccessibilityProvider>
-            <CareLinkThreeProvider>
-              <PersistentShell>{children}</PersistentShell>
-            </CareLinkThreeProvider>
-          </AccessibilityProvider>
+          <AssistiveProvider>
+            <TelemetryProvider>
+              <CareLinkThreeProvider>
+                <PersistentShell>{children}</PersistentShell>
+              </CareLinkThreeProvider>
+            </TelemetryProvider>
+          </AssistiveProvider>
         </AuthProvider>
       </body>
     </html>

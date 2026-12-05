@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { PatientProfile, Allergy, VitalSigns } from '@/lib/types';
+import { PatientProfile, Allergy } from '@/lib/types';
 import { generateHospitalPatientId, saveHospitalPatient } from '@/lib/mockDatabase';
 import { PatientQRCode } from '@/components/PatientQRCode';
 import {
@@ -9,16 +9,11 @@ import {
   UserPlus,
   Shield,
   Heart,
-  Activity,
   AlertTriangle,
   Upload,
   FileText,
   Check,
-  QrCode,
-  Sparkles,
   Trash2,
-  Calendar,
-  Building,
   ArrowRight,
 } from 'lucide-react';
 
@@ -50,10 +45,10 @@ export function HospitalEnrollPatientModal({
   const [bloodGroup, setBloodGroup] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>('O+');
   const [address, setAddress] = useState('');
 
-  // Emergency Contact
-  const [emergencyName, setEmergencyName] = useState('');
-  const [emergencyRel, setEmergencyRel] = useState('Spouse / Family');
-  const [emergencyPhone, setEmergencyPhone] = useState('');
+  // Emergency Contact defaults
+  const [emergencyName] = useState('');
+  const [emergencyRel] = useState('Spouse / Family');
+  const [emergencyPhone] = useState('');
 
   // Baseline Vitals
   const [heartRate, setHeartRate] = useState('72');
@@ -66,8 +61,7 @@ export function HospitalEnrollPatientModal({
   const [allergiesList, setAllergiesList] = useState<Allergy[]>([
     { allergen: 'PENICILLIN & BETA-LACTAMS', severity: 'CRITICAL', reaction: 'Severe respiratory distress' },
   ]);
-  const [conditionsInput, setConditionsInput] = useState('');
-  const [conditionsList, setConditionsList] = useState<string[]>(['None (Healthy)']);
+  const [conditionsList] = useState<string[]>(['None (Healthy)']);
 
   // Document attachments
   const [documents, setDocuments] = useState<
@@ -93,15 +87,6 @@ export function HospitalEnrollPatientModal({
 
   const handleRemoveAllergy = (index: number) => {
     setAllergiesList((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleAddCondition = () => {
-    if (!conditionsInput.trim()) return;
-    setConditionsList((prev) => [
-      ...prev.filter((c) => c !== 'None (Healthy)'),
-      conditionsInput.trim(),
-    ]);
-    setConditionsInput('');
   };
 
   const handleAddDocument = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,7 +256,7 @@ export function HospitalEnrollPatientModal({
                   <label className={labelClass}>Blood Group *</label>
                   <select
                     value={bloodGroup}
-                    onChange={(e) => setBloodGroup(e.target.value as any)}
+                    onChange={(e) => setBloodGroup(e.target.value as PatientProfile['bloodGroup'])}
                     className={selectClass}
                   >
                     <option value="O+">O+ (Universal RBC)</option>
@@ -314,7 +299,7 @@ export function HospitalEnrollPatientModal({
                   <label className={labelClass}>Gender *</label>
                   <select
                     value={gender}
-                    onChange={(e) => setGender(e.target.value as any)}
+                    onChange={(e) => setGender(e.target.value as 'Male' | 'Female' | 'Other')}
                     className={selectClass}
                   >
                     <option value="Male">Male</option>

@@ -4,7 +4,6 @@ import {
   DeviceTelemetry,
   EmergencyEvent,
   CaregiverProfile,
-  CaregiverRelationship,
 } from './types';
 
 export const INITIAL_PATIENTS: PatientProfile[] = [

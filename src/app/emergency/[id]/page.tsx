@@ -36,7 +36,7 @@ function decodePatientSnapshot(b64: string): PatientProfile | null {
       pastDiseases: [],
       surgeriesAndImplants: [],
       allergies: Array.isArray(c.al) && c.al.length > 0
-        ? c.al.map((a: any) => ({
+        ? c.al.map((a: { a?: string; s?: PatientProfile['allergies'][number]['severity']; r?: string }) => ({
             allergen: a.a || 'Unknown Allergy',
             severity: a.s || 'CRITICAL',
             reaction: a.r || 'Severe sensitivity / notify attending team',
@@ -56,7 +56,7 @@ function decodePatientSnapshot(b64: string): PatientProfile | null {
         lastRecorded: c.ut || new Date().toISOString(),
       },
       prescriptions: Array.isArray(c.rx) && c.rx.length > 0
-        ? c.rx.map((r: any, idx: number) => ({
+        ? c.rx.map((r: { m?: string; d?: string; f?: string }, idx: number) => ({
             id: `rx-${idx}`,
             medicationName: r.m || 'Prescribed Drug',
             dosage: r.d || 'Standard Dose',
@@ -67,7 +67,7 @@ function decodePatientSnapshot(b64: string): PatientProfile | null {
           }))
         : [],
       emergencyContacts: Array.isArray(c.ec) && c.ec.length > 0
-        ? c.ec.map((ec: any, idx: number) => ({
+        ? c.ec.map((ec: { n?: string; r?: string; p?: string }, idx: number) => ({
             id: `ec-${idx}`,
             name: ec.n || 'Emergency Contact',
             relationship: ec.r || 'Contact',
@@ -218,7 +218,7 @@ function EmergencyScanContent() {
               }
             }
           }
-        } catch (e) {
+        } catch {
           // ignore local storage errors
         }
       }
@@ -242,7 +242,7 @@ function EmergencyScanContent() {
         const fallbackProfile: PatientProfile = {
           id: formattedId,
           fullName: nameParam || (rawId.includes('MS-IND-') ? 'Navneel Dutta' : 'Emergency Citizen Patient'),
-          bloodGroup: (bgParam as any) || 'O+',
+          bloodGroup: (bgParam as PatientProfile['bloodGroup']) || 'O+',
           mobileNumber: mobileParam || '9876543210',
           aadhaarNumber: 'XXXX-XXXX-8921',
           dob: '1995-08-14',

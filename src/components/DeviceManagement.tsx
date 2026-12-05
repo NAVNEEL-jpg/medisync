@@ -1,15 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import { useTelemetry } from '@/context/TelemetryContext';
 import { HardwarePodView } from '@/components/three/HardwarePodView';
-import { CareLinkDevice, DeviceTelemetry, EmergencyEvent } from '@/lib/types';
-import {
-  INITIAL_CARELINK_DEVICES,
-  INITIAL_DEVICE_TELEMETRY,
-  saveCareLinkDevice,
-  recordEmergencyEvent,
-} from '@/lib/mockDatabase';
+import { CareLinkDevice } from '@/lib/types';
 import {
   Cpu,
   Battery,
@@ -36,12 +30,7 @@ export function DeviceManagement({
   patientName = 'Rajesh Sharma',
   onDeviceUpdated,
 }: DeviceManagementProps) {
-  const { user } = useAuth();
-  const [device, setDevice] = useState<CareLinkDevice | null>(() => {
-    return INITIAL_CARELINK_DEVICES[0];
-  });
-
-  const [telemetry] = useState<DeviceTelemetry[]>(INITIAL_DEVICE_TELEMETRY);
+  const { device, telemetry, pairDevice, setDevice, triggerSos } = useTelemetry();
   const [showPairModal, setShowPairModal] = useState(false);
   const [pairDeviceId, setPairDeviceId] = useState('');
   const [pairSecretKey, setPairSecretKey] = useState('');
@@ -87,8 +76,7 @@ export function DeviceManagement({
       },
     };
 
-    saveCareLinkDevice(newDevice);
-    setDevice(newDevice);
+    pairDevice(newDevice);
     setShowPairModal(false);
     setPairDeviceId('');
     setPairSecretKey('');
@@ -108,51 +96,14 @@ export function DeviceManagement({
   const handleSimulateSos = async () => {
     if (!device) return;
     setIsSyncing(true);
-    const testSos: EmergencyEvent = {
-      id: `evt-${Date.now()}`,
-      deviceId: device.id,
+    await triggerSos({
       patientId,
       patientName,
-      eventType: 'MANUAL_SOS',
-      severity: 'CRITICAL',
-      status: 'ACTIVE',
-      timestamp: new Date().toISOString(),
-      vitalsSnapshot: {
-        heartRate: telemetry[0]?.heartRate || 112,
-        spO2: telemetry[0]?.spO2 || 96,
-      },
-      location: {
-        label: 'Sector 18 Residential Beacon',
-        lat: 28.5355,
-        lng: 77.391,
-      },
-      notifiedContacts: [
-        {
-          name: 'Caregiver Circle',
-          phone: '+91 98765 43210',
-          role: 'PRIMARY',
-          delivered: true,
-        },
-      ],
-    };
-
-    recordEmergencyEvent(testSos);
-    try {
-      await fetch('/api/devices/sos', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-medisync-uid': user?.uid || 'demo-patient-01',
-          'x-medisync-role': user?.role || 'PATIENT',
-        },
-        body: JSON.stringify(testSos),
-      });
-    } catch {
-      // fallback already persisted locally
-    }
+      reason: 'Device Management Hardware Test',
+    });
 
     setSosNotice(
-      'Test SOS recorded in emergency timeline (Simulated notification dispatch — SMS/112 provider unconfigured).'
+      'Test SOS recorded in shared TelemetryContext & timeline (Simulated notification dispatch — SMS/112 provider unconfigured).'
     );
     setIsSyncing(false);
     setTimeout(() => setSosNotice(null), 5000);

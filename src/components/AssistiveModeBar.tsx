@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAccessibility } from '@/context/AccessibilityContext';
+import { useAssistive } from '@/context/AssistiveContext';
+import { useTelemetry } from '@/context/TelemetryContext';
 import {
   Volume2,
   VolumeX,
@@ -36,7 +37,8 @@ export function AssistiveModeBar({
     speak,
     stopSpeaking,
     t,
-  } = useAccessibility();
+  } = useAssistive();
+  const { triggerSos } = useTelemetry();
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
@@ -58,6 +60,7 @@ export function AssistiveModeBar({
   const handleTriggerSos = () => {
     setSosSent(true);
     speak(t('sosTriggered'));
+    void triggerSos({ patientId: 'MS-IND-89421', patientName, reason: 'Assistive Bar SOS' });
     if (onTriggerSos) onTriggerSos();
     setTimeout(() => setSosSent(false), 8000);
   };

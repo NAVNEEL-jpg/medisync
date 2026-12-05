@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Radio, AlertTriangle } from 'lucide-react';
+import { Radio } from 'lucide-react';
 
 interface MarqueeItem {
   headline: string;
@@ -46,11 +46,13 @@ export function LiveNewsMarquee() {
       .then((res) => res.json())
       .then((data) => {
         if (data.articles && data.articles.length > 0) {
-          const formatted: MarqueeItem[] = data.articles.slice(0, 8).map((art: any) => ({
-            headline: art.title,
-            category: art.category || 'CLINICAL ALERT',
-            source: art.source?.name || 'Medical Wire',
-          }));
+          const formatted: MarqueeItem[] = data.articles.slice(0, 8).map(
+            (art: { title: string; category?: string; source?: { name?: string } }) => ({
+              headline: art.title,
+              category: art.category || 'CLINICAL ALERT',
+              source: art.source?.name || 'Medical Wire',
+            })
+          );
           setHeadlines(formatted);
         }
       })

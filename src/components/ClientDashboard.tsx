@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import { PatientProfile, DiagnosticRecord, PrescriptionDoc, SurgicalRecord, VitalLogEntry, Allergy } from '@/lib/types';
 import { LiveNewsMarquee } from '@/components/LiveNewsMarquee';
@@ -12,11 +13,9 @@ import {
   CreditCard,
   QrCode,
   Download,
-  FileText,
   AlertCircle,
   CheckCircle2,
   Sparkles,
-  ArrowRight,
   Phone,
   User,
   LogOut,
@@ -24,24 +23,15 @@ import {
   Scissors,
   Plus,
   Upload,
-  Calendar,
-  Building2,
   Edit3,
   Check,
   X,
-  ExternalLink,
   ShoppingBag,
-  Tag,
-  Share2,
   Lock,
   Globe2,
   Heart,
-  FileCheck,
-  ChevronRight,
-  Printer,
   Copy,
   AlertTriangle,
-  Flame,
   ShieldAlert,
   History,
   Clock,
@@ -113,10 +103,6 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   const [surgImplants, setSurgImplants] = useState('');
   const [surgNote, setSurgNote] = useState('');
 
-  // Editing note modal/state
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [editNoteText, setEditNoteText] = useState('');
-
   // Setup Modal for New Users
   const [showSetupModal, setShowSetupModal] = useState(false);
 
@@ -126,20 +112,19 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   const [profileAadhaar, setProfileAadhaar] = useState(patient.aadhaarNumber || user?.aadhaarNumber || '');
   const [profileBlood, setProfileBlood] = useState(patient.bloodGroup || 'O+');
   const [profileAddress, setProfileAddress] = useState(patient.address || '');
-  const [profileDob, setProfileDob] = useState(patient.dob || '');
-  const [profileGender, setProfileGender] = useState(patient.gender || 'Male');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [copiedId, setCopiedId] = useState(false);
 
   // Synchronize profile state when patient changes
   React.useEffect(() => {
-    setProfileName(patient.fullName || '');
-    setProfilePhone(patient.mobileNumber || user?.phoneNumber || '');
-    setProfileAadhaar(patient.aadhaarNumber || user?.aadhaarNumber || '');
-    setProfileBlood(patient.bloodGroup || 'O+');
-    setProfileAddress(patient.address || '');
-    setProfileDob(patient.dob || '');
-    setProfileGender(patient.gender || 'Male');
+    const timer = window.setTimeout(() => {
+      setProfileName(patient.fullName || '');
+      setProfilePhone(patient.mobileNumber || user?.phoneNumber || '');
+      setProfileAadhaar(patient.aadhaarNumber || user?.aadhaarNumber || '');
+      setProfileBlood(patient.bloodGroup || 'O+');
+      setProfileAddress(patient.address || '');
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [patient, user]);
 
   // Determine if this is a demo user vs new patient with incomplete info
@@ -185,28 +170,31 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
   }, [isProfileIncomplete]);
 
   React.useEffect(() => {
-    setSetupName(patient.fullName || '');
-    setSetupAadhaar(patient.aadhaarNumber || '');
-    setSetupDob(patient.dob || '');
-    setSetupGender(patient.gender || 'Male');
-    setSetupBlood(patient.bloodGroup || 'O+');
-    setSetupContactName(patient.emergencyContacts?.[0]?.name || '');
-    setSetupContactRel(patient.emergencyContacts?.[0]?.relationship || 'Parent');
-    setSetupContactPhone(patient.emergencyContacts?.[0]?.phone || patient.mobileNumber || '');
-    setSetupAllergies(
-      patient.allergies && patient.allergies.length > 0
-        ? patient.allergies.map(a => a.allergen)
-        : ['No Known Allergies']
-    );
-    setSetupConditions(
-      patient.existingConditions && patient.existingConditions.length > 0
-        ? patient.existingConditions
-        : ['None (Healthy)']
-    );
-    setSetupBp(patient.vitals?.bloodPressure && patient.vitals.bloodPressure !== '--/--' ? patient.vitals.bloodPressure : '');
-    setSetupHeartRate(patient.vitals?.heartRate || 0);
-    setSetupSpo2(patient.vitals?.spO2 || 0);
-    setSetupAddress(patient.address || '');
+    const timer = window.setTimeout(() => {
+      setSetupName(patient.fullName || '');
+      setSetupAadhaar(patient.aadhaarNumber || '');
+      setSetupDob(patient.dob || '');
+      setSetupGender(patient.gender || 'Male');
+      setSetupBlood(patient.bloodGroup || 'O+');
+      setSetupContactName(patient.emergencyContacts?.[0]?.name || '');
+      setSetupContactRel(patient.emergencyContacts?.[0]?.relationship || 'Parent');
+      setSetupContactPhone(patient.emergencyContacts?.[0]?.phone || patient.mobileNumber || '');
+      setSetupAllergies(
+        patient.allergies && patient.allergies.length > 0
+          ? patient.allergies.map(a => a.allergen)
+          : ['No Known Allergies']
+      );
+      setSetupConditions(
+        patient.existingConditions && patient.existingConditions.length > 0
+          ? patient.existingConditions
+          : ['None (Healthy)']
+      );
+      setSetupBp(patient.vitals?.bloodPressure && patient.vitals.bloodPressure !== '--/--' ? patient.vitals.bloodPressure : '');
+      setSetupHeartRate(patient.vitals?.heartRate || 0);
+      setSetupSpo2(patient.vitals?.spO2 || 0);
+      setSetupAddress(patient.address || '');
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [patient]);
 
   const toggleAllergy = (allergen: string) => {
@@ -294,7 +282,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       aadhaarNumber: setupAadhaar || patient.aadhaarNumber,
       dob: setupDob || patient.dob,
       gender: setupGender,
-      bloodGroup: setupBlood as any,
+      bloodGroup: setupBlood as PatientProfile['bloodGroup'],
       address: setupAddress || patient.address,
       allergies: updatedAllergies,
       existingConditions: setupConditions.filter(c => c !== 'None (Healthy)'),
@@ -572,7 +560,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       fullName: profileName,
       mobileNumber: profilePhone,
       aadhaarNumber: profileAadhaar,
-      bloodGroup: profileBlood as any,
+      bloodGroup: profileBlood as PatientProfile['bloodGroup'],
       address: profileAddress,
     });
     try {
@@ -588,21 +576,6 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
     navigator.clipboard.writeText(patient.id);
     setCopiedId(true);
     setTimeout(() => setCopiedId(false), 2500);
-  };
-
-  // Helper for status badge
-  const renderStatusPill = (status: string) => {
-    switch (status) {
-      case 'CRITICAL':
-        return <span className="status-badge badge-critical">Critical</span>;
-      case 'ELEVATED':
-      case 'HIGH':
-        return <span className="status-badge badge-elevated">Elevated</span>;
-      case 'LOW':
-        return <span className="status-badge badge-low">Low</span>;
-      default:
-        return <span className="status-badge badge-normal">Normal</span>;
-    }
   };
 
   const navItems = [
@@ -949,7 +922,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
                 <div className="space-y-2.5">
                   {patient.diagnostics && patient.diagnostics.length > 0 ? (
-                    patient.diagnostics.map((d: any) => (
+                    patient.diagnostics.map((d: DiagnosticRecord) => (
                       <div key={d.id} className="p-3.5 rounded-2xl space-y-2"
                            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-center justify-between gap-2">
@@ -998,7 +971,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
                 <div className="space-y-2.5">
                   {patient.prescriptions && patient.prescriptions.length > 0 ? (
-                    patient.prescriptions.map((p: any) => (
+                    patient.prescriptions.map((p: PrescriptionDoc) => (
                       <div key={p.id} className="p-3.5 rounded-2xl space-y-2"
                            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-center justify-between gap-2">
@@ -1047,7 +1020,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
                 <div className="space-y-2.5">
                   {patient.surgicalLogs && patient.surgicalLogs.length > 0 ? (
-                    patient.surgicalLogs.map((s: any) => (
+                    patient.surgicalLogs.map((s: SurgicalRecord) => (
                       <div key={s.id} className="p-3.5 rounded-2xl space-y-2"
                            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
                         <div className="flex items-start justify-between gap-2">
@@ -1108,7 +1081,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
 
                 <div className="space-y-2.5">
                   {patient.allergies && patient.allergies.length > 0 ? (
-                    patient.allergies.map((a: any, idx: number) => {
+                    patient.allergies.map((a: Allergy, idx: number) => {
                       const isCritical = a.severity === 'CRITICAL';
                       const isModerate = a.severity === 'MODERATE';
                       return (
@@ -1130,7 +1103,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                               <button
                                 type="button"
                                 title={`Remove ${a.allergen}`}
-                                onClick={() => handleDeleteAllergy(a.allergen)}
+                                onClick={() => handleDeleteAllergy(idx)}
                                 className="opacity-70 hover:opacity-100 hover:bg-white/10 p-1 rounded transition cursor-pointer text-slate-400 hover:text-rose-400"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1371,7 +1344,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Result Status</label>
                     <select
                       value={diagStatus}
-                      onChange={(e) => setDiagStatus(e.target.value as any)}
+                      onChange={(e) => setDiagStatus(e.target.value as DiagnosticRecord['status'])}
                       className={selectClass}
                     >
                       <option value="NORMAL">Normal</option>
@@ -1591,7 +1564,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Severity Rating *</label>
                     <select
                       value={allergySeverity}
-                      onChange={(e) => setAllergySeverity(e.target.value as any)}
+                      onChange={(e) => setAllergySeverity(e.target.value as Allergy['severity'])}
                       className={selectClass}
                     >
                       <option value="CRITICAL">Critical (Life-threatening / Anaphylaxis)</option>
@@ -1679,7 +1652,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
             <div className="w-full pt-3.5 sm:pt-4 border-t border-[var(--color-border)] flex items-center justify-center gap-2 text-xs sm:text-sm font-mono text-center"
                  style={{ color: 'var(--color-foreground-muted)' }}>
               <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Encrypted with ABDM 256-bit Token</span>
+              <span>Protected by Server-Verified Revocable Lookup Token</span>
             </div>
           </div>
 
@@ -1714,7 +1687,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 <div className="flex items-center justify-between border-b border-white/15 pb-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-white/20">
-                      <img src="/medisync-logo.jpg" alt="MediSync" className="w-full h-full object-cover" />
+                      <Image src="/medisync-logo.jpg" alt="MediSync" width={32} height={32} className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <span className="font-display font-bold text-sm tracking-tight text-white block leading-none">
@@ -2020,7 +1993,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   <label className={labelClass}>Blood Group</label>
                   <select
                     value={profileBlood}
-                    onChange={(e) => setProfileBlood(e.target.value as any)}
+                    onChange={(e) => setProfileBlood(e.target.value as PatientProfile['bloodGroup'])}
                     className={selectClass}
                   >
                     {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((b) => (
@@ -2097,7 +2070,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               <div className="flex items-center justify-between border-b border-white/15 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-xl overflow-hidden shrink-0 border border-white/20">
-                    <img src="/medisync-logo.jpg" alt="MediSync" className="w-full h-full object-cover" />
+                    <Image src="/medisync-logo.jpg" alt="MediSync" width={32} height={32} className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <span className="font-display font-bold text-base tracking-tight text-white block leading-none">
@@ -2293,7 +2266,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                 Get Your Physical Emergency Wallet Card
               </h3>
               <p className="text-xs text-slate-500 font-body">
-                Dead phones can't display QR codes in road accidents. Carry your indestructible, waterproof NFC trauma card anywhere.
+                Dead phones can&apos;t display QR codes in road accidents. Carry your indestructible, waterproof NFC trauma card anywhere.
               </p>
             </div>
 
@@ -2394,7 +2367,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Gender</label>
                     <select
                       value={setupGender}
-                      onChange={(e) => setSetupGender(e.target.value as any)}
+                      onChange={(e) => setSetupGender(e.target.value as 'Male' | 'Female' | 'Other')}
                       className={selectClass}
                     >
                       <option value="Male">Male</option>
@@ -2406,7 +2379,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                     <label className={labelClass}>Blood Group *</label>
                     <select
                       value={setupBlood}
-                      onChange={(e) => setSetupBlood(e.target.value as any)}
+                      onChange={(e) => setSetupBlood(e.target.value as PatientProfile['bloodGroup'])}
                       className={selectClass}
                       required
                     >
@@ -2635,7 +2608,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   onClick={() => setShowSetupModal(false)}
                   className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-display font-semibold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  I'll Fill It Later
+                  I&apos;ll Fill It Later
                 </button>
                 <button
                   type="submit"
@@ -2938,7 +2911,7 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
               }`}
             >
               <div className={`p-1 rounded-lg ${isActive ? 'bg-[var(--clr-coral-light)]' : ''}`}>
-                {React.cloneElement(item.icon as React.ReactElement<any>, { className: 'w-4 h-4' })}
+                {React.cloneElement(item.icon as React.ReactElement<{ className?: string }>, { className: 'w-4 h-4' })}
               </div>
               <span className="text-[10px] font-display font-semibold leading-tight text-center truncate max-w-[62px]">
                 {item.id === 1 ? 'Records' : item.id === 6 ? 'Device' : item.id === 2 ? 'Emergency' : item.id === 3 ? 'News' : item.id === 4 ? 'Profile' : 'Card'}

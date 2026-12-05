@@ -74,7 +74,10 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
   }, [authHeaders]);
 
   useEffect(() => {
-    fetchRegistry();
+    const timer = window.setTimeout(() => {
+      void fetchRegistry();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [fetchRegistry]);
 
   const handleProvision = async (e: React.FormEvent) => {

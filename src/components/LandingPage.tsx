@@ -23,15 +23,17 @@ import {
   PORTAL_DIRECTORY,
   ROADMAP_MILESTONES,
 } from '@/lib/carelinkData';
-import { HeroPendantView, HeroPendantMode } from '@/components/three/HeroPendantView';
+import { useTelemetry } from '@/context/TelemetryContext';
+import { HeroPendantView } from '@/components/three/HeroPendantView';
 import { GlobalMedicalNews } from '@/components/GlobalMedicalNews';
 import { LiveNewsMarquee } from '@/components/LiveNewsMarquee';
 
 export function LandingPage() {
-  const [heroPendantMode, setHeroPendantMode] =
-    useState<HeroPendantMode>('standby');
+  const { activeScenario, setScenarioId } = useTelemetry();
   const [showBiosurveillanceModal, setShowBiosurveillanceModal] =
     useState(false);
+
+  const heroPendantMode = activeScenario.pendantMode;
 
   const showcaseRoutes = PORTAL_DIRECTORY.filter(
     (r) => r.category === 'showcase'
@@ -145,7 +147,15 @@ export function LandingPage() {
                       <button
                         key={m}
                         type="button"
-                        onClick={() => setHeroPendantMode(m)}
+                        onClick={() =>
+                          setScenarioId(
+                            m === 'sos'
+                              ? 'manual-sos'
+                              : m === 'fall'
+                              ? 'suspected-fall'
+                              : 'normal-day'
+                          )
+                        }
                         className={`px-2.5 py-1 rounded-full capitalize cursor-pointer transition ${
                           heroPendantMode === m
                             ? m === 'sos'
@@ -165,14 +175,8 @@ export function LandingPage() {
                 <div className="h-[340px] sm:h-[380px] rounded-[22px] bg-gradient-to-br from-[#f5f7f4] via-[#edf2ed] to-[#e1ebe5] border border-[#dbe3dd]">
                   <HeroPendantView
                     mode={heroPendantMode}
-                    bpm={
-                      heroPendantMode === 'sos'
-                        ? 114
-                        : heroPendantMode === 'fall'
-                        ? 102
-                        : 74
-                    }
-                    spo2={heroPendantMode === 'sos' ? 95 : 98}
+                    bpm={activeScenario.bpm}
+                    spo2={activeScenario.spo2}
                   />
                 </div>
 

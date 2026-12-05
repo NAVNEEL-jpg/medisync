@@ -1,9 +1,15 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 import { AccessibilityPreferences } from '@/lib/types';
 
-interface AccessibilityContextType {
+export interface AssistiveContextType {
   prefs: AccessibilityPreferences;
   isAssistiveMode: boolean;
   toggleAssistiveMode: () => void;
@@ -25,14 +31,13 @@ const DEFAULT_PREFS: AccessibilityPreferences = {
   language: 'en',
 };
 
-// Vernacular localization strings for Swasthya / Assistive Tech
 const TRANSLATIONS: Record<'en' | 'hi' | 'bn', Record<string, string>> = {
   en: {
     appName: 'MediSync CareLink',
     assistiveMode: 'Assistive Mode',
     exitAssistiveMode: 'Exit Assistive Mode',
     emergencySos: 'Emergency SOS',
-    sosTriggered: 'Emergency SOS Sent! Paramedics and Family Notified.',
+    sosTriggered: 'Emergency SOS Logged! Alert Dispatch Initiated (Demo Mode).',
     vitalsTitle: 'Current Health Vitals',
     heartRate: 'Heart Rate',
     pulse: 'Pulse',
@@ -60,7 +65,7 @@ const TRANSLATIONS: Record<'en' | 'hi' | 'bn', Record<string, string>> = {
     assistiveMode: 'सहायक मोड (सुलभता)',
     exitAssistiveMode: 'सामान्य मोड पर लौटें',
     emergencySos: 'आपातकालीन एसओएस',
-    sosTriggered: 'आपातकालीन चेतावनी भेजी गई! परिवार और एम्बुलेंस को सूचित किया गया।',
+    sosTriggered: 'आपातकालीन एसओएस दर्ज किया गया! सहायता अलर्ट शुरू हो गया है।',
     vitalsTitle: 'वर्तमान स्वास्थ्य स्थिति (वाइटल्स)',
     heartRate: 'हृदय गति (नाड़ी)',
     pulse: 'पल्स',
@@ -78,66 +83,73 @@ const TRANSLATIONS: Record<'en' | 'hi' | 'bn', Record<string, string>> = {
     language: 'भाषा',
     normal: 'सामान्य',
     large: 'बड़ा',
-    extraLarge: 'अति विशाल',
-    pressToCall: 'आपातकाल 108 पर कॉल करें',
-    fallSuspected: 'संभावित गिरावट (फॉल) का पता चला',
-    allClear: 'सभी स्वास्थ्य संकेत सामान्य हैं',
+    extraLarge: 'अति बड़ा',
+    pressToCall: 'आपातकालीन कॉल (108)',
+    fallSuspected: 'संभावित गिरावट का पता चला',
+    allClear: 'सभी स्वास्थ्य मानक सामान्य हैं',
   },
   bn: {
-    appName: 'মেডিসিংক কেয়ারলিঙ্ক',
-    assistiveMode: 'সহায়ক মোড (অ্যাক্সেসিবিলিটি)',
+    appName: 'মেডিসিঙ্ক কেয়ারলিঙ্ক',
+    assistiveMode: 'সহায়ক মোড (সহজলভ্যতা)',
     exitAssistiveMode: 'সাধারণ মোডে ফিরুন',
-    emergencySos: 'জরুরি এসওএস',
-    sosTriggered: 'জরুরি সতর্কতা পাঠানো হয়েছে! পরিবার ও অ্যাম্বুলেন্সকে জানানো হয়েছে।',
-    vitalsTitle: 'বর্তমান স্বাস্থ্য পরিস্থিতি (ভাইটালস)',
-    heartRate: 'হৃৎস্পন্দন',
+    emergencySos: 'জরুরি এসওএস (সাহায্য)',
+    sosTriggered: 'জরুরি সতর্কবার্তা নথিভুক্ত হয়েছে! সহায়তা প্রক্রিয়া শুরু হয়েছে।',
+    vitalsTitle: 'বর্তমান স্বাস্থ্য তথ্য',
+    heartRate: 'হৃদস্পন্দন (পালস)',
     pulse: 'পালস',
-    bloodOxygen: 'রক্তের অক্সিজেন (SpO2)',
-    bloodPressure: 'রক্তচাপ',
+    bloodOxygen: 'রক্তে অক্সিজেন (SpO2)',
+    bloodPressure: 'রক্তচাপ (বিপি)',
     deviceStatus: 'কেয়ারলিঙ্ক ডিভাইস',
-    deviceOnline: 'সংযুক্ত ও সক্রিয়',
+    deviceOnline: 'সংযুক্ত এবং সক্রিয়',
     deviceBattery: 'ব্যাটারি',
     medications: 'ওষুধের সময়সূচী',
     emergencyContacts: 'জরুরি যোগাযোগ',
-    readAloud: 'পড়ে শোনান',
-    speechActive: 'ভয়েস কমান্ড শুনছি...',
-    textSize: 'লেখার আকার',
-    highContrast: 'উচ্চ বৈসাদৃশ্য (হাই কন্ট্রাস্ট)',
+    readAloud: 'শুনুন (ভয়েস গাইড)',
+    speechActive: 'ভয়েস নির্দেশনা শুনছে...',
+    textSize: 'অক্ষরের আকার',
+    highContrast: 'হাই কনট্রাস্ট মোড',
     language: 'ভাষা',
-    normal: 'স্বাভাবিক',
+    normal: 'সাধারণ',
     large: 'বড়',
-    extraLarge: 'অত্যন্ত বড়',
-    pressToCall: 'জরুরি পরিষেবায় কল করুন (১০৮)',
-    fallSuspected: 'সম্ভাব্য পড়ে যাওয়ার শনাক্তকরণ',
-    allClear: 'সকল স্বাস্থ্য সূচক স্বাভাবিক আছে',
+    extraLarge: 'অতি বড়',
+    pressToCall: 'অ্যাম্বুলেন্স কল করুন (১০৮)',
+    fallSuspected: 'সম্ভাব্য পড়ে যাওয়ার সংকেত',
+    allClear: 'সব স্বাস্থ্য সূচক স্বাভাবিক',
   },
 };
 
-const AccessibilityContext = createContext<AccessibilityContextType | undefined>(undefined);
+const AssistiveContext = createContext<AssistiveContextType | undefined>(
+  undefined
+);
 
-export function AccessibilityProvider({ children }: { children: React.ReactNode }) {
+export function AssistiveProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<AccessibilityPreferences>(DEFAULT_PREFS);
   const [isAssistiveMode, setIsAssistiveMode] = useState(false);
 
-  // Load preferences from localStorage on mount
+  // Restore saved preferences asynchronously after hydration so initial SSR matches cleanly
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
       try {
         const saved = localStorage.getItem('carelink_accessibility_prefs');
         if (saved) {
-          const parsed = JSON.parse(saved);
+          const parsed = JSON.parse(saved) as AccessibilityPreferences;
           setPrefs(parsed);
-          if (parsed.fontSizeScale === 'large' || parsed.fontSizeScale === 'extra-large' || parsed.highContrast) {
+          if (
+            parsed.fontSizeScale === 'large' ||
+            parsed.fontSizeScale === 'extra-large' ||
+            parsed.highContrast
+          ) {
             setIsAssistiveMode(true);
           }
         }
       } catch (e) {
-        console.warn('Could not load accessibility prefs:', e);
+        console.warn('Could not load assistive prefs:', e);
       }
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  // Sync classes with documentElement for global CSS targeting
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -148,7 +160,11 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
       root.classList.remove('high-contrast');
     }
 
-    root.classList.remove('font-scale-normal', 'font-scale-large', 'font-scale-xl');
+    root.classList.remove(
+      'font-scale-normal',
+      'font-scale-large',
+      'font-scale-xl'
+    );
     if (prefs.fontSizeScale === 'large') {
       root.classList.add('font-scale-large');
     } else if (prefs.fontSizeScale === 'extra-large') {
@@ -162,67 +178,53 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     setPrefs(next);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('carelink_accessibility_prefs', JSON.stringify(next));
+        localStorage.setItem(
+          'carelink_accessibility_prefs',
+          JSON.stringify(next)
+        );
       } catch (e) {
-        console.warn('Could not save accessibility prefs:', e);
+        console.warn('Could not save assistive prefs:', e);
       }
     }
   }, []);
 
-  const setHighContrast = (highContrast: boolean) => {
+  const setHighContrast = (highContrast: boolean) =>
     savePrefs({ ...prefs, highContrast });
-  };
-
-  const setFontSizeScale = (fontSizeScale: 'normal' | 'large' | 'extra-large') => {
-    savePrefs({ ...prefs, fontSizeScale });
-  };
-
-  const setLanguage = (language: 'en' | 'hi' | 'bn') => {
+  const setFontSizeScale = (
+    fontSizeScale: 'normal' | 'large' | 'extra-large'
+  ) => savePrefs({ ...prefs, fontSizeScale });
+  const setLanguage = (language: 'en' | 'hi' | 'bn') =>
     savePrefs({ ...prefs, language });
-  };
-
-  const setTtsEnabled = (ttsEnabled: boolean) => {
+  const setTtsEnabled = (ttsEnabled: boolean) =>
     savePrefs({ ...prefs, ttsEnabled });
-  };
-
-  const setVoiceNavEnabled = (voiceNavEnabled: boolean) => {
+  const setVoiceNavEnabled = (voiceNavEnabled: boolean) =>
     savePrefs({ ...prefs, voiceNavEnabled });
-  };
 
   const toggleAssistiveMode = () => {
     setIsAssistiveMode((prev) => {
       const next = !prev;
-      if (next) {
-        savePrefs({
-          ...prefs,
-          fontSizeScale: 'large',
-          ttsEnabled: true,
-        });
-      } else {
-        savePrefs({
-          ...prefs,
-          fontSizeScale: 'normal',
-          highContrast: false,
-        });
-      }
+      savePrefs(
+        next
+          ? { ...prefs, fontSizeScale: 'large', ttsEnabled: true }
+          : { ...prefs, fontSizeScale: 'normal', highContrast: false }
+      );
       return next;
     });
   };
 
   const speak = useCallback(
     (text: string) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel(); // Stop any active speech
-
+      if (typeof window === 'undefined' || !('speechSynthesis' in window))
+        return;
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      if (prefs.language === 'hi') {
-        utterance.lang = 'hi-IN';
-      } else if (prefs.language === 'bn') {
-        utterance.lang = 'bn-IN';
-      } else {
-        utterance.lang = 'en-IN';
-      }
-      utterance.rate = 0.9; // Slightly slower for elderly comprehension
+      utterance.lang =
+        prefs.language === 'hi'
+          ? 'hi-IN'
+          : prefs.language === 'bn'
+          ? 'bn-IN'
+          : 'en-IN';
+      utterance.rate = 0.9;
       window.speechSynthesis.speak(utterance);
     },
     [prefs.language]
@@ -243,7 +245,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   );
 
   return (
-    <AccessibilityContext.Provider
+    <AssistiveContext.Provider
       value={{
         prefs,
         isAssistiveMode,
@@ -259,14 +261,18 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
       }}
     >
       {children}
-    </AccessibilityContext.Provider>
+    </AssistiveContext.Provider>
   );
 }
 
-export function useAccessibility() {
-  const ctx = useContext(AccessibilityContext);
+export function useAssistive(): AssistiveContextType {
+  const ctx = useContext(AssistiveContext);
   if (!ctx) {
-    throw new Error('useAccessibility must be used within an AccessibilityProvider');
+    throw new Error('useAssistive must be used within an AssistiveProvider');
   }
   return ctx;
 }
+
+// Canonical backwards-compatible aliases to preserve zero breaking renames
+export const AccessibilityProvider = AssistiveProvider;
+export const useAccessibility = useAssistive;

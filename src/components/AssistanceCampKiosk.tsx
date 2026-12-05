@@ -19,6 +19,97 @@ interface AssistanceCampKioskProps {
   onPatientEnrolled: (patient: PatientProfile) => void;
 }
 
+interface CampFormData {
+  fullName: string;
+  aadhaarNumber: string;
+  mobileNumber: string;
+  bloodGroup: string;
+  age: string;
+  allergies: string;
+  chronicConditions: string;
+  heartRate: string;
+  bp: string;
+  spO2: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  disabilityType: string;
+}
+
+function buildLocalCampPatient(
+  formData: CampFormData,
+  campLocation: string,
+  operatorName: string
+): PatientProfile {
+  const cleanAadhaar = formData.aadhaarNumber.replace(/\s+/g, '');
+  const abhaSuffix = cleanAadhaar.slice(-4).padStart(4, '0');
+  const now = Date.now();
+  const todayIso = new Date(now).toISOString().slice(0, 10);
+  const reviewDate = new Date(now + 180 * 86400000).toISOString().slice(0, 10);
+
+  return {
+    id: `MS-IND-${Math.floor(10000 + Math.random() * 89999)}`,
+    fullName: formData.fullName.trim(),
+    dob: `${2026 - (parseInt(formData.age, 10) || 55)}-01-15`,
+    age: parseInt(formData.age, 10) || 55,
+    gender: 'Female',
+    bloodGroup: formData.bloodGroup as PatientProfile['bloodGroup'],
+    aadhaarNumber: cleanAadhaar,
+    abhaId: `91-7840-${abhaSuffix}-${Math.floor(1000 + Math.random() * 8999)}`,
+    mobileNumber: formData.mobileNumber.trim() || '9876543210',
+    address: campLocation,
+    city: 'District Outreach Node',
+    state: 'India',
+    emergencyContacts: [
+      {
+        id: `ec-${now}`,
+        name: formData.emergencyContactName.trim() || 'ASHA Local Contact',
+        relationship: 'Care Circle',
+        phone: formData.emergencyContactPhone.trim() || '9876543211',
+        isPrimary: true,
+      },
+    ],
+    nominees: [],
+    organDonor: false,
+    dnrStatus: false,
+    allergies: formData.allergies
+      ? [
+          {
+            allergen: formData.allergies.trim(),
+            severity: 'CRITICAL',
+            reaction: 'Field Screened Allergy',
+          },
+        ]
+      : [],
+    existingConditions: formData.chronicConditions
+      ? formData.chronicConditions.split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
+    pastDiseases: [],
+    surgeriesAndImplants: [],
+    vitals: {
+      bloodPressure: formData.bp || '120/80 mmHg',
+      heartRate: parseInt(formData.heartRate, 10) || 76,
+      spO2: parseInt(formData.spO2, 10) || 98,
+      bloodSugar: '104 mg/dL',
+      lastRecorded: todayIso,
+    },
+    prescriptions: [],
+    accessLogs: [
+      {
+        id: `log-${now}`,
+        accessorName: operatorName,
+        accessorRole: 'CAMP_VOLUNTEER',
+        hospitalOrLocation: campLocation,
+        accessType: 'CAMP_REGISTRATION',
+        timestamp: new Date(now).toISOString(),
+      },
+    ],
+    lastProfileUpdate: todayIso,
+    nextReviewDueDate: reviewDate,
+    isRegisteredAtOfflineCamp: true,
+    registeredCampLocation: campLocation,
+  };
+}
+
 export function AssistanceCampKiosk({ onPatientEnrolled }: AssistanceCampKioskProps) {
   const [campLocation, setCampLocation] = useState(
     'Outreach Health Camp #14, CHC Rural Center'
@@ -29,7 +120,7 @@ export function AssistanceCampKiosk({ onPatientEnrolled }: AssistanceCampKioskPr
   const [registeredList, setRegisteredList] = useState<PatientProfile[]>([]);
   const [successPatient, setSuccessPatient] = useState<PatientProfile | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CampFormData>({
     fullName: '',
     aadhaarNumber: '',
     mobileNumber: '',
@@ -49,70 +140,7 @@ export function AssistanceCampKiosk({ onPatientEnrolled }: AssistanceCampKioskPr
     e.preventDefault();
     if (!formData.fullName.trim() || !formData.aadhaarNumber.trim()) return;
 
-    const cleanAadhaar = formData.aadhaarNumber.replace(/\s+/g, '');
-    const abhaSuffix = cleanAadhaar.slice(-4).padStart(4, '0');
-    const localPatient: PatientProfile = {
-      id: `MS-IND-${Math.floor(10000 + Math.random() * 89999)}`,
-      fullName: formData.fullName.trim(),
-      dob: `${2026 - (parseInt(formData.age, 10) || 55)}-01-15`,
-      age: parseInt(formData.age, 10) || 55,
-      gender: 'Female',
-      bloodGroup: formData.bloodGroup as PatientProfile['bloodGroup'],
-      aadhaarNumber: cleanAadhaar,
-      abhaId: `91-7840-${abhaSuffix}-${Math.floor(1000 + Math.random() * 8999)}`,
-      mobileNumber: formData.mobileNumber.trim() || '9876543210',
-      address: campLocation,
-      city: 'District Outreach Node',
-      state: 'India',
-      emergencyContacts: [
-        {
-          id: `ec-${Date.now()}`,
-          name: formData.emergencyContactName.trim() || 'ASHA Local Contact',
-          relationship: 'Care Circle',
-          phone: formData.emergencyContactPhone.trim() || '9876543211',
-          isPrimary: true,
-        },
-      ],
-      nominees: [],
-      organDonor: false,
-      dnrStatus: false,
-      allergies: formData.allergies
-        ? [
-            {
-              allergen: formData.allergies.trim(),
-              severity: 'CRITICAL',
-              reaction: 'Field Screened Allergy',
-            },
-          ]
-        : [],
-      existingConditions: formData.chronicConditions
-        ? formData.chronicConditions.split(',').map((s) => s.trim()).filter(Boolean)
-        : [],
-      pastDiseases: [],
-      surgeriesAndImplants: [],
-      vitals: {
-        bloodPressure: formData.bp || '120/80 mmHg',
-        heartRate: parseInt(formData.heartRate, 10) || 76,
-        spO2: parseInt(formData.spO2, 10) || 98,
-        bloodSugar: '104 mg/dL',
-        lastRecorded: new Date().toISOString().slice(0, 10),
-      },
-      prescriptions: [],
-      accessLogs: [
-        {
-          id: `log-${Date.now()}`,
-          accessorName: operatorName,
-          accessorRole: 'CAMP_VOLUNTEER',
-          hospitalOrLocation: campLocation,
-          accessType: 'CAMP_REGISTRATION',
-          timestamp: new Date().toISOString(),
-        },
-      ],
-      lastProfileUpdate: new Date().toISOString().slice(0, 10),
-      nextReviewDueDate: new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10),
-      isRegisteredAtOfflineCamp: true,
-      registeredCampLocation: campLocation,
-    };
+    const localPatient = buildLocalCampPatient(formData, campLocation, operatorName);
 
     try {
       const res = await fetch('/api/patients/update', {

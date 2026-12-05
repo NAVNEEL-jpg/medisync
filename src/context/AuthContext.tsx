@@ -165,23 +165,33 @@ export function saveRegisteredAccount(account: RegisteredAccount) {
   }
 }
 
+function createAuthError(code: string, message: string): Error & { code: string } {
+  return Object.assign(new Error(message), { code });
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Deterministic initial state matching SSR; localStorage restores post-hydration to prevent #418 mismatches
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Immediate post-hydration session restore from localStorage
-    let initialDemoOrLocal: AppUser | null = null;
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('medicync_auth_user');
-        if (saved) {
-          initialDemoOrLocal = JSON.parse(saved);
-          setUser(initialDemoOrLocal);
-        }
-      } catch {}
-    }
+    // Immediate post-hydration session restore from localStorage via async tick
+    const restoreTimer =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            try {
+              const saved = localStorage.getItem('medicync_auth_user');
+              if (saved) {
+                setUser(JSON.parse(saved) as AppUser);
+              }
+            } catch {
+              // ignore storage errors
+            }
+            if (!isFirebaseConfigured || !auth) {
+              setLoading(false);
+            }
+          }, 0)
+        : null;
 
     if (isFirebaseConfigured && auth) {
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
@@ -257,18 +267,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      return () => unsubscribe();
+      return () => {
+        if (restoreTimer !== null) window.clearTimeout(restoreTimer);
+        unsubscribe();
+      };
     } else {
-      // Local storage restore for mock session
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('medicync_auth_user') : null;
-      if (saved) {
-        try {
-          setUser(JSON.parse(saved));
-        } catch {
-          setUser(null);
-        }
-      }
-      setLoading(false);
+      return () => {
+        if (restoreTimer !== null) window.clearTimeout(restoreTimer);
+      };
     }
   }, []);
 
@@ -318,23 +324,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           })();
         }
-      } catch (err: any) {
-        const code = err?.code || '';
-        const msg = err?.message || String(err);
+      } catch (err: unknown) {
+        const errObj = err as { code?: string; message?: string };
+        const code = errObj?.code || '';
+        const msg = errObj?.message || String(err);
         const registered = getRegisteredAccounts();
         const accountExists =
           registered.some((a) => a.email.toLowerCase() === cleanEmail) ||
           Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
 
         if (code === 'auth/user-not-found' || (!accountExists && (code === 'auth/invalid-credential' || msg.includes('invalid-credential')))) {
-          const notFoundError = new Error(`No account exists for ${email}. Please sign up first.`);
-          (notFoundError as any).code = 'auth/user-not-found';
-          throw notFoundError;
+          throw createAuthError('auth/user-not-found', `No account exists for ${email}. Please sign up first.`);
         }
 
-        const invalidCredError = new Error('Invalid email or password. Access denied.');
-        (invalidCredError as any).code = 'auth/wrong-password';
-        throw invalidCredError;
+        throw createAuthError('auth/wrong-password', 'Invalid email or password. Access denied.');
       }
     } else {
       // Local / Offline authentication mode
@@ -344,9 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // 1. Check if email exists at all
       if (!localAcc && !demoAcc) {
-        const notFoundError = new Error(`No account exists for ${email}. Please sign up first.`);
-        (notFoundError as any).code = 'auth/user-not-found';
-        throw notFoundError;
+        throw createAuthError('auth/user-not-found', `No account exists for ${email}. Please sign up first.`);
       }
 
       // 2. Email exists -> Verify password
@@ -375,9 +376,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!isPasswordCorrect) {
-        const invalidCredError = new Error('Invalid email or password. Access denied.');
-        (invalidCredError as any).code = 'auth/wrong-password';
-        throw invalidCredError;
+        throw createAuthError('auth/wrong-password', 'Invalid email or password. Access denied.');
       }
 
       // Password matches -> Set user session
@@ -557,9 +556,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
 
     if (isAlreadyRegistered) {
-      const existsErr = new Error(`An account with email ${email} is already registered. Please sign in.`);
-      (existsErr as any).code = 'auth/email-already-in-use';
-      throw existsErr;
+      throw createAuthError(
+        'auth/email-already-in-use',
+        `An account with email ${email} is already registered. Please sign in.`
+      );
     }
 
     if (isFirebaseConfigured && auth) {
@@ -625,9 +625,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
 
     if (isAlreadyRegistered) {
-      const existsErr = new Error(`An account with email ${data.email} is already registered. Please sign in.`);
-      (existsErr as any).code = 'auth/email-already-in-use';
-      throw existsErr;
+      throw createAuthError(
+        'auth/email-already-in-use',
+        `An account with email ${data.email} is already registered. Please sign in.`
+      );
     }
 
     if (isFirebaseConfigured && auth) {
@@ -722,9 +723,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
 
     if (isAlreadyRegistered) {
-      const existsErr = new Error(`An account with email ${data.email} is already registered. Please sign in.`);
-      (existsErr as any).code = 'auth/email-already-in-use';
-      throw existsErr;
+      throw createAuthError(
+        'auth/email-already-in-use',
+        `An account with email ${data.email} is already registered. Please sign in.`
+      );
     }
 
     if (isFirebaseConfigured && auth) {

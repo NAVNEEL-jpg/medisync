@@ -8,11 +8,8 @@ import {
   X,
   Camera,
   Upload,
-  AlertTriangle,
   CheckCircle2,
   ShieldAlert,
-  Loader2,
-  RefreshCw,
   QrCode,
   ScanLine,
   Check,
@@ -50,7 +47,7 @@ function decodePatientSnapshot(b64: string): PatientProfile | null {
       pastDiseases: [],
       surgeriesAndImplants: [],
       allergies: Array.isArray(c.al)
-        ? c.al.map((a: any) => ({
+        ? c.al.map((a: { a?: string; s?: PatientProfile['allergies'][number]['severity']; r?: string }) => ({
             allergen: a.a || 'Unknown Allergen',
             severity: a.s || 'CRITICAL',
             reaction: a.r || 'Triage sensitive',
@@ -64,22 +61,22 @@ function decodePatientSnapshot(b64: string): PatientProfile | null {
         lastRecorded: c.ut || new Date().toISOString(),
       },
       prescriptions: Array.isArray(c.rx)
-        ? c.rx.map((r: any, idx: number) => ({
+        ? c.rx.map((r: { m?: string; d?: string; f?: string }, idx: number) => ({
             id: `rx-${idx}`,
-            medicationName: r.m,
-            dosage: r.d,
-            frequency: r.f,
+            medicationName: r.m || 'Medication',
+            dosage: r.d || 'Standard',
+            frequency: r.f || 'Daily',
             prescribedBy: 'Prescribing Physician',
             hospitalOrClinic: 'Clinical Node',
             datePrescribed: (c.ut || new Date().toISOString()).slice(0, 10),
           }))
         : [],
       emergencyContacts: Array.isArray(c.ec)
-        ? c.ec.map((ec: any, idx: number) => ({
+        ? c.ec.map((ec: { n?: string; r?: string; p?: string }, idx: number) => ({
             id: `ec-${idx}`,
-            name: ec.n,
-            relationship: ec.r,
-            phone: ec.p,
+            name: ec.n || 'Emergency Contact',
+            relationship: ec.r || 'Contact',
+            phone: ec.p || '',
             isPrimary: idx === 0,
           }))
         : [],
@@ -105,7 +102,6 @@ export function HospitalQrScannerModal({
   const [activeTab, setActiveTab] = useState<'camera' | 'upload' | 'demo'>('camera');
   const [cameraError, setCameraError] = useState('');
   const [scanError, setScanError] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
   const [scannedSuccess, setScannedSuccess] = useState<PatientProfile | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -204,7 +200,7 @@ export function HospitalQrScannerModal({
         const fallbackPatient: PatientProfile = {
           id: patientId ? (patientId.startsWith('#') ? patientId : `#${patientId}`) : `#MS-IND-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
           fullName: name,
-          bloodGroup: (bg as any) || 'O+',
+          bloodGroup: (bg as PatientProfile['bloodGroup']) || 'O+',
           mobileNumber: mobile,
           aadhaarNumber: 'XXXX-XXXX-9102',
           dob: '1992-05-18',
@@ -276,7 +272,6 @@ export function HospitalQrScannerModal({
   const startCamera = useCallback(async () => {
     setCameraError('');
     setScanError('');
-    setIsScanning(true);
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -317,12 +312,11 @@ export function HospitalQrScannerModal({
 
         animFrameRef.current = requestAnimationFrame(scanFrame);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Camera access error:', err);
       setCameraError(
         'Could not access camera device. You can switch to the "Upload QR Image" or "Registered Patient Test" tabs below.'
       );
-      setIsScanning(false);
     }
   }, [processScannedData]);
 
@@ -357,12 +351,16 @@ export function HospitalQrScannerModal({
   };
 
   useEffect(() => {
+    let startTimer: number | null = null;
     if (isOpen && activeTab === 'camera' && !scannedSuccess) {
-      startCamera();
+      startTimer = window.setTimeout(() => {
+        void startCamera();
+      }, 0);
     } else {
       stopCamera();
     }
     return () => {
+      if (startTimer !== null) window.clearTimeout(startTimer);
       stopCamera();
     };
   }, [isOpen, activeTab, scannedSuccess, startCamera, stopCamera]);

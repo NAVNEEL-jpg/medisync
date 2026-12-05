@@ -6,25 +6,15 @@ import {
   ShieldAlert,
   Heart,
   Activity,
-  AlertTriangle,
   Pill,
   PhoneCall,
   Sparkles,
-  FileText,
-  UserCheck,
   CheckCircle2,
   Clock,
-  Printer,
-  ArrowLeft,
   Lock,
   Flame,
-  AlertCircle,
-  Share2,
-  MapPin,
   Download,
-  Stethoscope,
   Radio,
-  Calendar,
   User,
   History,
 } from 'lucide-react';
@@ -35,7 +25,7 @@ interface EmergencyPatientViewProps {
   onBack?: () => void;
 }
 
-export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyPatientViewProps) {
+export function EmergencyPatientView({ patient }: EmergencyPatientViewProps) {
   const [sessionSeconds, setSessionSeconds] = useState(14 * 60 + 56);
   const [geminiBrief, setGeminiBrief] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
@@ -63,7 +53,6 @@ export function EmergencyPatientView({ patient, accessType, onBack }: EmergencyP
   const pConditions = patient?.existingConditions || [];
   const pMeds = patient?.prescriptions || [];
   const pContacts = patient?.emergencyContacts || [];
-  const pLogs = patient?.accessLogs || [];
   const pVitalsHistory = patient?.vitalsHistory || [];
 
   const lastUpdatedFormatted = patient?.lastProfileUpdate

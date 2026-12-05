@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
   query,
   where,
 } from 'firebase/firestore';
@@ -14,7 +13,6 @@ import {
   findPatientByAadhaarOrMobile as findMockPatient,
   updatePatientProfile as updateMockPatient,
   logPatientAccess as logMockAccess,
-  INITIAL_PATIENTS,
   normalizeQuery,
 } from './mockDatabase';
 

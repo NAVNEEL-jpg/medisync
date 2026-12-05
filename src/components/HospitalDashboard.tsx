@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import { PatientProfile, DiagnosticRecord, PrescriptionDoc, SurgicalRecord } from '@/lib/types';
 import { INITIAL_PATIENTS, getHospitalPatients, saveHospitalPatient } from '@/lib/mockDatabase';
 import { HospitalEnrollPatientModal } from '@/components/HospitalEnrollPatientModal';
 import { HospitalQrScannerModal } from '@/components/HospitalQrScannerModal';
 import { PatientQrPreviewModal } from '@/components/PatientQrPreviewModal';
-import { HospitalEditRecordModal, EditModalType } from '@/components/HospitalEditRecordModal';
+import { HospitalEditRecordModal, EditModalType, EditModalRecordData } from '@/components/HospitalEditRecordModal';
 import { LiveNewsMarquee } from '@/components/LiveNewsMarquee';
 import { GlobalMedicalNews } from '@/components/GlobalMedicalNews';
 import { Card } from '@/components/ui/Card';
@@ -20,41 +21,25 @@ import {
   QrCode,
   Search,
   Activity,
-  Shield,
   Stethoscope,
   Scissors,
   Plus,
   ArrowRight,
-  Phone,
-  User,
   LogOut,
   Sparkles,
   CheckCircle2,
-  AlertCircle,
-  Download,
   Copy,
   Check,
-  CreditCard,
   DollarSign,
-  TrendingUp,
-  Award,
   Globe2,
   Printer,
-  FileBadge,
   Loader2,
-  UserCheck,
-  Building,
-  Calendar,
-  Layers,
   UserPlus,
   ScanLine,
   Eye,
-  FileText,
   Pencil,
   ChevronRight,
   Heart,
-  AlertTriangle,
-  Trash2,
 } from 'lucide-react';
 
 interface HospitalDashboardProps {
@@ -78,7 +63,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
   // Hospital Record Edit Modal State
   const [showEditRecordModal, setShowEditRecordModal] = useState(false);
   const [editModalType, setEditModalType] = useState<EditModalType>('diagnostic');
-  const [editModalRecordData, setEditModalRecordData] = useState<any>(null);
+  const [editModalRecordData, setEditModalRecordData] = useState<EditModalRecordData>(null);
 
   // Page 1: Patient Search & Clinical Editor
   const [searchQuery, setSearchQuery] = useState('');
@@ -88,8 +73,10 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
 
   // Load and synchronize enrolled hospital patients on mount
   React.useEffect(() => {
-    const list = getHospitalPatients();
-    setEnrolledPatients(list);
+    const timer = window.setTimeout(() => {
+      setEnrolledPatients(getHospitalPatients());
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // AI Symptoms Assistant for Doctors
@@ -216,7 +203,7 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
   };
 
   // Open Record Edit Modal Helper
-  const handleOpenEditRecord = (type: EditModalType, recordData?: any) => {
+  const handleOpenEditRecord = (type: EditModalType, recordData?: EditModalRecordData) => {
     setEditModalType(type);
     setEditModalRecordData(recordData || null);
     setShowEditRecordModal(true);
@@ -744,7 +731,9 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                       { id: 'surgical', label: '3. Surgical & Intervention Logs', icon: <Scissors className="w-4 h-4" /> },
                     ]}
                     activeTab={activeRecordTab}
-                    onTabChange={(tabId: string) => setActiveRecordTab(tabId as any)}
+                    onTabChange={(tabId: string) =>
+                      setActiveRecordTab(tabId as 'diagnostics' | 'prescriptions' | 'surgical')
+                    }
                   />
                 </div>
 
@@ -813,7 +802,9 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                         <label className={labelClass}>Severity Classification</label>
                         <select
                           value={diagStatus}
-                          onChange={(e) => setDiagStatus(e.target.value as any)}
+                          onChange={(e) =>
+                            setDiagStatus(e.target.value as 'NORMAL' | 'ELEVATED' | 'LOW' | 'CRITICAL')
+                          }
                           className={selectClass}
                         >
                           <option value="NORMAL">Normal</option>
@@ -1412,9 +1403,11 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                 </div>
 
                 <div className="p-6 bg-[var(--color-muted)]/50 border-2 border-dashed border-[var(--color-border)] rounded-3xl inline-block mx-auto shadow-inner">
-                  <img
+                  <Image
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=https://medisync.vercel.app/hospital/${hospLicense}`}
                     alt="Hospital Facility QR"
+                    width={224}
+                    height={224}
                     className="w-56 h-56 rounded-2xl shadow-sm bg-white p-2"
                   />
                 </div>

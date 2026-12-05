@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   EPIDEMIC_WATCH_BANNER,
   CLINICAL_METRICS,
@@ -22,10 +22,6 @@ import {
   Volume2,
   Bell,
   CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  Filter,
-  Check,
   RefreshCw,
   Activity,
 } from 'lucide-react';
@@ -33,6 +29,7 @@ import {
 export function GlobalMedicalNews() {
   const [activeFilter, setActiveFilter] = useState<'all' | 'outbreaks' | 'recalls' | 'trials'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const searchQueryRef = useRef('');
   const [currentTime, setCurrentTime] = useState('');
   const [dispatches, setDispatches] = useState<ClinicalDispatch[]>(CLINICAL_DISPATCHES);
   const [metrics, setMetrics] = useState(CLINICAL_METRICS);
@@ -48,42 +45,55 @@ export function GlobalMedicalNews() {
       const now = new Date();
       setCurrentTime(now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC');
     };
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
-    return () => clearInterval(timer);
+    const initTimer = window.setTimeout(updateTime, 0);
+    const timer = window.setInterval(updateTime, 1000);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(timer);
+    };
   }, []);
 
   // Fetch live medical news from /api/news/live
-  const fetchLiveNews = async (query = '', filter = activeFilter) => {
-    setIsLoading(true);
-    try {
-      const url = `/api/news/live?filter=${filter}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.dispatches && data.dispatches.length > 0) {
-          setDispatches(data.dispatches);
+  const fetchLiveNews = useCallback(
+    async (query = '', filter: 'all' | 'outbreaks' | 'recalls' | 'trials' = activeFilter) => {
+      setIsLoading(true);
+      try {
+        const url = `/api/news/live?filter=${filter}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.dispatches && data.dispatches.length > 0) {
+            setDispatches(data.dispatches);
+          }
+          if (data.metrics) {
+            setMetrics(data.metrics);
+          }
+          if (typeof data.isLive === 'boolean') {
+            setIsLiveStream(data.isLive);
+          }
+          if (data.totalMedicalDispatches) {
+            setTotalDispatches(data.totalMedicalDispatches);
+          }
         }
-        if (data.metrics) {
-          setMetrics(data.metrics);
-        }
-        if (typeof data.isLive === 'boolean') {
-          setIsLiveStream(data.isLive);
-        }
-        if (data.totalMedicalDispatches) {
-          setTotalDispatches(data.totalMedicalDispatches);
-        }
+      } catch (err) {
+        console.error('Failed to fetch live medical dispatches:', err);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error('Failed to fetch live medical dispatches:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [activeFilter]
+  );
 
   useEffect(() => {
-    fetchLiveNews(searchQuery, activeFilter);
-  }, [activeFilter]);
+    searchQueryRef.current = searchQuery;
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchLiveNews(searchQueryRef.current, activeFilter);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [activeFilter, fetchLiveNews]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

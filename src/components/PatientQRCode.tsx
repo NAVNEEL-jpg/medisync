@@ -31,28 +31,11 @@ interface PatientQRCodeProps {
   className?: string;
 }
 
-/** Helper to encode object into URL-safe base64 */
-function toUrlSafeBase64(obj: any): string {
-  try {
-    const jsonStr = JSON.stringify(obj);
-    if (typeof btoa === 'function') {
-      return btoa(unescape(encodeURIComponent(jsonStr)))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
-    }
-    return '';
-  } catch {
-    return '';
-  }
-}
-
 /**
  * Patient-specific QR code component.
  *
- * Encodes the dynamic emergency triage URL with a self-contained
- * emergency clinical snapshot so scanners get the medical profile
- * instantly on ANY phone or device with 0 network delay.
+ * Encodes the dynamic emergency triage URL with a non-guessable
+ * revocable lookup token so scanners resolve the current verified vault record.
  */
 export function PatientQRCode({
   patient,
@@ -74,12 +57,6 @@ export function PatientQRCode({
   const [rotating, setRotating] = useState(false);
   const [rotationMessage, setRotationMessage] = useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.origin) {
-      setOrigin(window.location.origin);
-    }
-  }, []);
-
   /**
    * QR data payload — strictly limited to non-guessable lookup token + patient ID.
    * ZERO raw medical data is encoded inside the QR string itself.
@@ -91,10 +68,15 @@ export function PatientQRCode({
   const [token, setToken] = useState<string>(`CL-REV-${cleanId}-SECURE`);
 
   React.useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      if (window.location.origin) {
+        setOrigin(window.location.origin);
+      }
       const saved = localStorage.getItem(`carelink_token_${cleanId}`);
       if (saved) setToken(saved);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [cleanId]);
 
   const handleRevokeAndRegenerate = async () => {

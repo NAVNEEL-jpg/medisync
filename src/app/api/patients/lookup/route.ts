@@ -56,7 +56,7 @@ export async function POST(req: Request) {
         success: true,
         patient,
         accessType: 'BREAK_GLASS_OVERRIDE',
-        message: 'Emergency Break-Glass access granted. Access logged in audit trail and SMS alert dispatched to registered next-of-kin.',
+        message: 'Emergency Break-Glass access granted and logged in audit trail (Alert queued in demo mode).',
       });
     }
 

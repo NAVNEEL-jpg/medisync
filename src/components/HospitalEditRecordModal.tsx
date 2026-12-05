@@ -7,13 +7,11 @@ import {
   PrescriptionDoc,
   SurgicalRecord,
   Allergy,
-  VitalSigns,
   VitalLogEntry,
 } from '@/lib/types';
 import { saveHospitalPatient } from '@/lib/mockDatabase';
 import {
   X,
-  Edit3,
   Trash2,
   Save,
   Activity,
@@ -21,18 +19,19 @@ import {
   Scissors,
   Heart,
   AlertTriangle,
-  Plus,
   CheckCircle2,
 } from 'lucide-react';
 
 export type EditModalType = 'diagnostic' | 'prescription' | 'surgical' | 'vitals' | 'allergies';
+
+export type EditModalRecordData = DiagnosticRecord | PrescriptionDoc | SurgicalRecord | null | undefined;
 
 interface HospitalEditRecordModalProps {
   isOpen: boolean;
   onClose: () => void;
   recordType: EditModalType;
   patient: PatientProfile;
-  recordData?: any; // DiagnosticRecord | PrescriptionDoc | SurgicalRecord
+  recordData?: EditModalRecordData;
   onSave: (updatedPatient: PatientProfile) => void;
   hospitalStaffName?: string;
 }
@@ -90,42 +89,48 @@ export function HospitalEditRecordModal({
   // Prepopulate state whenever modal opens or props change
   useEffect(() => {
     if (!isOpen) return;
-    setStatusMsg('');
+    const timer = window.setTimeout(() => {
+      setStatusMsg('');
 
-    if (recordType === 'diagnostic' && recordData) {
-      setDiagTestName(recordData.testName || '');
-      setDiagValue(recordData.value || '');
-      setDiagUnit(recordData.unit || '');
-      setDiagRange(recordData.referenceRange || '');
-      setDiagStatus(recordData.status || 'NORMAL');
-      setDiagLabName(recordData.laboratoryName || '');
-      setDiagNote(recordData.specialNote || '');
-    } else if (recordType === 'prescription' && recordData) {
-      setRxMedicine(recordData.medicationName || '');
-      setRxDose(recordData.dosage || '');
-      setRxFreq(recordData.frequency || '');
-      setRxDoctor(recordData.prescribedBy || hospitalStaffName);
-      setRxClinic(recordData.hospitalOrClinic || 'SMS Medical College Hospital');
-      setRxNote(recordData.notes || '');
-    } else if (recordType === 'surgical' && recordData) {
-      setSurgProcedure(recordData.procedureName || '');
-      setSurgDate(recordData.surgeryDate || '');
-      setSurgSurgeon(recordData.operatingSurgeon || hospitalStaffName);
-      setSurgHospital(recordData.hospitalOfSurgery || 'SMS Medical College Hospital');
-      setSurgImplants(recordData.implantsUsed || '');
-      setSurgNote(recordData.specialNote || '');
-    } else if (recordType === 'vitals') {
-      setVitalsHr(patient.vitals?.heartRate || 72);
-      setVitalsBp(patient.vitals?.bloodPressure || '120/80 mmHg');
-      setVitalsSpo2(patient.vitals?.spO2 || 98);
-      setVitalsBloodSugar(patient.vitals?.bloodSugar || '100 mg/dL');
-      setVitalsTemp(patient.vitals?.temperature || '98.6 °F');
-      setVitalsNote('');
-    } else if (recordType === 'allergies') {
-      setAllergiesList(patient.allergies ? [...patient.allergies] : []);
-      setNewAllergen('');
-      setNewReaction('');
-    }
+      if (recordType === 'diagnostic' && recordData) {
+        const diag = recordData as DiagnosticRecord;
+        setDiagTestName(diag.testName || '');
+        setDiagValue(diag.value || '');
+        setDiagUnit(diag.unit || '');
+        setDiagRange(diag.referenceRange || '');
+        setDiagStatus(diag.status || 'NORMAL');
+        setDiagLabName(diag.laboratoryName || '');
+        setDiagNote(diag.specialNote || '');
+      } else if (recordType === 'prescription' && recordData) {
+        const rx = recordData as PrescriptionDoc;
+        setRxMedicine(rx.medicationName || '');
+        setRxDose(rx.dosage || '');
+        setRxFreq(rx.frequency || '');
+        setRxDoctor(rx.prescribedBy || hospitalStaffName);
+        setRxClinic(rx.hospitalOrClinic || 'SMS Medical College Hospital');
+        setRxNote(rx.notes || '');
+      } else if (recordType === 'surgical' && recordData) {
+        const surg = recordData as SurgicalRecord;
+        setSurgProcedure(surg.procedureName || '');
+        setSurgDate(surg.surgeryDate || '');
+        setSurgSurgeon(surg.operatingSurgeon || hospitalStaffName);
+        setSurgHospital(surg.hospitalOfSurgery || 'SMS Medical College Hospital');
+        setSurgImplants(surg.implantsUsed || '');
+        setSurgNote(surg.specialNote || '');
+      } else if (recordType === 'vitals') {
+        setVitalsHr(patient.vitals?.heartRate || 72);
+        setVitalsBp(patient.vitals?.bloodPressure || '120/80 mmHg');
+        setVitalsSpo2(patient.vitals?.spO2 || 98);
+        setVitalsBloodSugar(patient.vitals?.bloodSugar || '100 mg/dL');
+        setVitalsTemp(patient.vitals?.temperature || '98.6 °F');
+        setVitalsNote('');
+      } else if (recordType === 'allergies') {
+        setAllergiesList(patient.allergies ? [...patient.allergies] : []);
+        setNewAllergen('');
+        setNewReaction('');
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [isOpen, recordType, recordData, patient, hospitalStaffName]);
 
   if (!isOpen) return null;
@@ -498,7 +503,7 @@ export function HospitalEditRecordModal({
                   <label className={labelClass}>Severity Classification</label>
                   <select
                     value={diagStatus}
-                    onChange={(e) => setDiagStatus(e.target.value as any)}
+                    onChange={(e) => setDiagStatus(e.target.value as 'NORMAL' | 'ELEVATED' | 'LOW' | 'CRITICAL')}
                     className={selectClass}
                   >
                     <option value="NORMAL">NORMAL</option>
@@ -917,7 +922,7 @@ export function HospitalEditRecordModal({
                   />
                   <select
                     value={newSeverity}
-                    onChange={(e) => setNewSeverity(e.target.value as any)}
+                    onChange={(e) => setNewSeverity(e.target.value as 'CRITICAL' | 'MODERATE' | 'MILD')}
                     className={selectClass}
                   >
                     <option value="CRITICAL">CRITICAL (Life-Threatening)</option>

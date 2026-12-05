@@ -62,29 +62,7 @@ export function OfflineSyncManager({
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncStatusMsg, setSyncStatusMsg] = useState<string>('');
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsOnline(navigator.onLine);
-      setQueue(getOfflineQueue());
-
-      const handleOnline = () => {
-        setIsOnline(true);
-        triggerAutoSync();
-      };
-      const handleOffline = () => setIsOnline(false);
-
-      window.addEventListener('online', handleOnline);
-      window.addEventListener('offline', handleOffline);
-
-      return () => {
-        window.removeEventListener('online', handleOnline);
-        window.removeEventListener('offline', handleOffline);
-      };
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const triggerAutoSync = async () => {
+  const triggerAutoSync = React.useCallback(async () => {
     const currentQueue = getOfflineQueue();
     if (currentQueue.length === 0) return;
 
@@ -126,7 +104,31 @@ export function OfflineSyncManager({
     }
 
     setTimeout(() => setSyncStatusMsg(''), 5000);
-  };
+  }, [onSyncComplete]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const initTimer = window.setTimeout(() => {
+      setIsOnline(navigator.onLine);
+      setQueue(getOfflineQueue());
+    }, 0);
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      void triggerAutoSync();
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [triggerAutoSync]);
 
   const handleExportBackup = () => {
     const dataStr =

@@ -12,7 +12,6 @@ import {
   CareLinkDevice,
   DeviceAuthLog,
   DeviceCommand,
-  DeviceRegistrationStatus,
   DeviceTelemetry,
   EmergencyEvent,
   EventLifecycleStatus,

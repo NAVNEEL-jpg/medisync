@@ -3,7 +3,7 @@
 import React from 'react';
 import { PatientProfile } from '@/lib/types';
 import { PatientQRCode } from '@/components/PatientQRCode';
-import { X, Copy, Check, QrCode, Shield, Activity, Phone, FileText } from 'lucide-react';
+import { X, Copy, Check, QrCode, Shield, Activity } from 'lucide-react';
 
 interface PatientQrPreviewModalProps {
   patient: PatientProfile | null;
@@ -111,7 +111,7 @@ export function PatientQrPreviewModal({ patient, isOpen, onClose }: PatientQrPre
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 text-left flex items-start gap-2">
             <Activity className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <span>
-              This QR code can be scanned by any smartphone camera or ambulance paramedic to open the patient's verified emergency health records, vitals history, and drug allergies instantly.
+              This QR code can be scanned by any smartphone camera or ambulance paramedic to open the patient&apos;s verified emergency health records, vitals history, and drug allergies instantly.
             </span>
           </div>
         </div>

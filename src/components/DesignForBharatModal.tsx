@@ -8,9 +8,7 @@ import {
   Cpu,
   HeartHandshake,
   TrendingUp,
-  ShieldCheck,
   CheckCircle2,
-  FileText,
   DollarSign,
   Globe2,
   Users,
@@ -22,10 +20,10 @@ interface DesignForBharatModalProps {
   onClose: () => void;
 }
 
+type ModalTab = 'overview' | 'problem' | 'hardware' | 'platform' | 'caregiver' | 'affordability' | 'scalability' | 'roadmap';
+
 export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalProps) {
-  const [activeTab, setActiveTab] = useState<
-    'overview' | 'problem' | 'hardware' | 'platform' | 'caregiver' | 'affordability' | 'scalability' | 'roadmap'
-  >('overview');
+  const [activeTab, setActiveTab] = useState<ModalTab>('overview');
 
   if (!isOpen) return null;
 
@@ -74,7 +72,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
           ].map((t) => (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id as any)}
+              onClick={() => setActiveTab(t.id as ModalTab)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl whitespace-nowrap transition-all ${
                 activeTab === t.id
                   ? 'bg-[#9ad0c6] text-[#102e31] font-bold shadow-md'
@@ -97,7 +95,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                   Project Identity & Mission
                 </h3>
                 <p className="text-teal-200/90 text-sm">
-                  <strong className="text-white">MediSync CareLink:</strong> "Technology That Cares. Healthcare That Reaches Everyone."
+                  <strong className="text-white">MediSync CareLink:</strong> &ldquo;Technology That Cares. Healthcare That Reaches Everyone.&rdquo;
                 </p>
                 <p className="mt-2 text-slate-300 text-xs leading-normal">
                   MediSync CareLink transforms passive digital records into an active assistive healthcare safety net for India. By uniting a custom sub-₹1,800 ESP32 wearable, an ABDM-aligned personal health vault, and an authorized caregiver communication ring, CareLink addresses the acute care gap for elderly citizens and rural communities.
@@ -109,7 +107,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                   <p className="text-[11px] font-mono text-teal-400 font-semibold uppercase">Hardware Pillar</p>
                   <p className="text-white font-bold text-sm mt-0.5">CareLink Assist Device</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    ESP32 + MAX30102 + MPU6050 fall sensor + tactile SOS with 0.96" OLED.
+                    ESP32 + MAX30102 + MPU6050 fall sensor + tactile SOS with 0.96&quot; OLED.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-[#1b423d] border border-white/10">
@@ -232,7 +230,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                 </div>
                 <div className="p-3.5 rounded-2xl bg-[#1b423d] border border-white/10">
                   <p className="font-mono text-[#9ad0c6] font-bold uppercase text-[11px]">User Interface & Alerting</p>
-                  <p className="text-white font-semibold mt-1">0.96" OLED + SOS Switch + 85dB Siren</p>
+                  <p className="text-white font-semibold mt-1">0.96&quot; OLED + SOS Switch + 85dB Siren</p>
                   <p className="text-slate-400 mt-1">
                     High-contrast monochrome display readable in bright sunlight, hardware interrupt physical SOS button, and local auditory alert buzzer for nearby assistance.
                   </p>
@@ -283,7 +281,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                 <div className="p-3.5 rounded-2xl bg-[#1b423d] border border-white/10">
                   <p className="text-teal-400 font-bold mb-1">Real-Time Event Dispatch</p>
                   <p className="text-slate-400">
-                    When an SOS or suspected fall occurs, the backend validates the device HMAC token and sends instant alerts with the patient's last recorded location and vitals snapshot.
+                    When an SOS or suspected fall occurs, the backend validates the device HMAC token and sends instant alerts with the patient&apos;s last recorded location and vitals snapshot.
                   </p>
                 </div>
               </div>
@@ -326,7 +324,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                       <td className="p-2.5 text-right font-mono text-teal-400 font-bold">₹110</td>
                     </tr>
                     <tr>
-                      <td className="p-2.5 text-white font-medium">0.96" SSD1306 OLED</td>
+                      <td className="p-2.5 text-white font-medium">0.96&quot; SSD1306 OLED</td>
                       <td className="p-2.5 text-slate-400">128x64 Monochrome I2C Screen</td>
                       <td className="p-2.5 text-right font-mono text-teal-400 font-bold">₹160</td>
                     </tr>

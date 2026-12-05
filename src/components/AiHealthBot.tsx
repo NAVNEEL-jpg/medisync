@@ -6,15 +6,6 @@ import {
   Sparkles,
   X,
   Send,
-  MessageSquare,
-  Shield,
-  Heart,
-  Activity,
-  QrCode,
-  HelpCircle,
-  ExternalLink,
-  ChevronDown,
-  RefreshCw,
 } from 'lucide-react';
 import { PatientProfile } from '@/lib/types';
 
@@ -64,6 +55,15 @@ const PRESET_ANSWERS: Record<string, string> = {
 3. You maintain full consent control to revoke access at any time.`,
 };
 
+function buildUserChatMessage(queryText: string): Message {
+  return {
+    id: `user-${Date.now()}`,
+    sender: 'user',
+    text: queryText,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  };
+}
+
 export function AiHealthBot({ patient }: AiHealthBotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showWelcomeBubble, setShowWelcomeBubble] = useState(true);
@@ -90,7 +90,6 @@ I can help explain your vitals, review medications, guide you on your Emergency 
 
   useEffect(() => {
     if (isOpen) {
-      setShowWelcomeBubble(false);
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [isOpen, messages]);
@@ -99,13 +98,7 @@ I can help explain your vitals, review medications, guide you on your Emergency 
     const queryText = (userQuery || inputVal).trim();
     if (!queryText) return;
 
-    const userMsgId = `user-${Date.now()}`;
-    const newMsg: Message = {
-      id: userMsgId,
-      sender: 'user',
-      text: queryText,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
+    const newMsg = buildUserChatMessage(queryText);
 
     setMessages((prev) => [...prev, newMsg]);
     if (!userQuery) setInputVal('');
@@ -361,7 +354,10 @@ I can help explain your vitals, review medications, guide you on your Emergency 
         {/* Welcome Callout Speech Pill */}
         {showWelcomeBubble && !isOpen && (
           <div
-            onClick={() => setIsOpen(true)}
+            onClick={() => {
+              setShowWelcomeBubble(false);
+              setIsOpen(true);
+            }}
             className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#17383a] border border-[#dbe3dd] shadow-[var(--shadow-lg)] cursor-pointer hover:border-[#366f68] transition-all animate-fadeIn"
           >
             <span className="w-2 h-2 rounded-full bg-[#366f68] shrink-0" />
@@ -383,7 +379,10 @@ I can help explain your vitals, review medications, guide you on your Emergency 
 
         {/* Floating Action Button */}
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            setShowWelcomeBubble(false);
+            setIsOpen(!isOpen);
+          }}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
           className="group relative w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 press-scale bg-[#17383a] hover:bg-[#102e31] text-[#f2eee4] border border-[#285659] shadow-[var(--shadow-lg)]"

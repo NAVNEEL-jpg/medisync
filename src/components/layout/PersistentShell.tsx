@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { MediSyncLogo } from '@/components/MediSyncLogo';
 import { useAuth } from '@/context/AuthContext';
-import { useAccessibility } from '@/context/AccessibilityContext';
+import { useAssistive } from '@/context/AssistiveContext';
 import { DesignForBharatModal } from '@/components/DesignForBharatModal';
 
 const PRIMARY_NAV = [
@@ -43,7 +43,7 @@ const WORKSPACE_LINKS = [
 export function PersistentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const { user, logOut } = useAuth();
-  const { prefs, setLanguage, setHighContrast } = useAccessibility();
+  const { prefs, setLanguage, setHighContrast } = useAssistive();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDossierModal, setShowDossierModal] = useState(false);
 

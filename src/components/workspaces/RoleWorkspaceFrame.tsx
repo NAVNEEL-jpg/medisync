@@ -99,44 +99,45 @@ export function RoleWorkspaceFrame({
   children,
 }: RoleWorkspaceFrameProps) {
   const { user, loading, quickLoginAs } = useAuth();
-  const [patient, setPatient] = useState<PatientProfile>(INITIAL_PATIENTS[0]);
+  const [customPatientMap, setCustomPatientMap] = useState<
+    Record<string, PatientProfile>
+  >({});
 
   useEffect(() => {
     if (loading) return;
     if (!user || (user.authProvider === 'demo' && user.role !== targetRole)) {
       quickLoginAs(targetRole);
-      return;
     }
+  }, [user, loading, targetRole, quickLoginAs]);
 
+  const patient: PatientProfile = React.useMemo(() => {
+    if (!user) return INITIAL_PATIENTS[0];
     const isDemo =
       user.uid === 'demo-pat-01' ||
       user.email === 'rajesh.sharma@gmail.com' ||
       user.authProvider === 'demo';
-    if (isDemo) {
-      setPatient(INITIAL_PATIENTS[0]);
-    } else {
-      const saved =
-        typeof window !== 'undefined'
-          ? localStorage.getItem(`medisync_patient_${user.uid}`)
-          : null;
+    if (isDemo) return INITIAL_PATIENTS[0];
+    if (customPatientMap[user.uid]) return customPatientMap[user.uid];
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(`medisync_patient_${user.uid}`);
       if (saved) {
         try {
-          setPatient(JSON.parse(saved));
+          return JSON.parse(saved) as PatientProfile;
         } catch {
-          setPatient(buildEmptyPatientProfile(user));
+          // fallback below
         }
-      } else {
-        setPatient(buildEmptyPatientProfile(user));
       }
     }
-  }, [user, loading, targetRole, quickLoginAs]);
+    return buildEmptyPatientProfile(user);
+  }, [user, customPatientMap]);
 
   const handleUpdatePatient: React.Dispatch<React.SetStateAction<PatientProfile>> = (
     val
   ) => {
-    setPatient((prev) => {
-      const next = typeof val === 'function' ? val(prev) : val;
-      if (user && user.uid && user.authProvider !== 'demo') {
+    const next = typeof val === 'function' ? val(patient) : val;
+    if (user && user.uid) {
+      setCustomPatientMap((prev) => ({ ...prev, [user.uid]: next }));
+      if (user.authProvider !== 'demo' && typeof window !== 'undefined') {
         try {
           localStorage.setItem(`medisync_patient_${user.uid}`, JSON.stringify(next));
           localStorage.setItem(`medisync_patient_${next.id}`, JSON.stringify(next));
@@ -144,8 +145,7 @@ export function RoleWorkspaceFrame({
           console.warn('Could not cache patient profile:', e);
         }
       }
-      return next;
-    });
+    }
   };
 
   const isWorkspaceRoleSynced =

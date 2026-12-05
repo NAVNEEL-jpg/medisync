@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { Cpu, ShieldAlert, ArrowRight, Wifi, Layers, Sparkles } from 'lucide-react';
-import { HeroPendantView, HeroPendantMode } from '@/components/three/HeroPendantView';
+import { useTelemetry } from '@/context/TelemetryContext';
+import { HeroPendantView } from '@/components/three/HeroPendantView';
 import { PendantExplorer3D } from '@/components/three/PendantExplorer3D';
 
 export function HardwareShowcaseSection() {
-  const [pendantMode, setPendantMode] = useState<HeroPendantMode>('standby');
-
-  const modeBpm = pendantMode === 'sos' ? 114 : pendantMode === 'fall' ? 102 : 74;
-  const modeSpo2 = pendantMode === 'sos' ? 95 : 98;
+  const { activeScenario, setScenarioId } = useTelemetry();
+  const pendantMode = activeScenario.pendantMode;
+  const modeBpm = activeScenario.bpm;
+  const modeSpo2 = activeScenario.spo2;
 
   return (
     <div className="bg-[#f5f7f4] text-[#17383a] min-h-full">
@@ -56,7 +57,15 @@ export function HardwareShowcaseSection() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setPendantMode(item.id)}
+                    onClick={() =>
+                      setScenarioId(
+                        item.id === 'sos'
+                          ? 'manual-sos'
+                          : item.id === 'fall'
+                          ? 'suspected-fall'
+                          : 'normal-day'
+                      )
+                    }
                     className={`min-h-[42px] rounded-xl text-[13px] font-bold border transition cursor-pointer ${
                       pendantMode === item.id
                         ? item.id === 'sos'

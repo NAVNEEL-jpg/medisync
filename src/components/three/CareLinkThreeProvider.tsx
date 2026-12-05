@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useAccessibility } from '@/context/AccessibilityContext';
+import { useAssistive } from '@/context/AssistiveContext';
 
 const CareLinkCanvasInner = dynamic(
   () => import('./CareLinkCanvasInner').then((mod) => mod.CareLinkCanvasInner),
@@ -29,7 +29,7 @@ export function useThreeBridge() {
 
 export function CareLinkThreeProvider({ children }: { children: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { prefs } = useAccessibility();
+  const { prefs } = useAssistive();
   const [webglSupported, setWebglSupported] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [contextLost, setContextLost] = useState(false);
@@ -37,22 +37,27 @@ export function CareLinkThreeProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Detect WebGL support safely without throwing
-    try {
-      const testCanvas = document.createElement('canvas');
-      const gl =
-        testCanvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
-        testCanvas.getContext('webgl', { failIfMajorPerformanceCaveat: false });
-      setWebglSupported(Boolean(gl));
-    } catch {
-      setWebglSupported(false);
-    }
-
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+
+    const timer = window.setTimeout(() => {
+      try {
+        const testCanvas = document.createElement('canvas');
+        const gl =
+          testCanvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
+          testCanvas.getContext('webgl', { failIfMajorPerformanceCaveat: false });
+        setWebglSupported(Boolean(gl));
+      } catch {
+        setWebglSupported(false);
+      }
+      setReducedMotion(mq.matches);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      mq.removeEventListener?.('change', onChange);
+    };
   }, []);
 
   const canRenderWebGL = webglSupported && !prefs.highContrast && !contextLost;

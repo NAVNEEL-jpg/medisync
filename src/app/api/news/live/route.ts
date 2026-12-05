@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CLINICAL_DISPATCHES, CLINICAL_METRICS, EPIDEMIC_WATCH_BANNER, TRUST_MATRIX } from '@/lib/newsData';
+import { CLINICAL_DISPATCHES, EPIDEMIC_WATCH_BANNER, TRUST_MATRIX } from '@/lib/newsData';
 import { generateWithFallback } from '@/lib/gemini';
 import { ClinicalDispatch, OutbreakMetric } from '@/lib/types';
 

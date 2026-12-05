@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import {
   Shield,
   Activity,
@@ -264,9 +265,11 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
 
           {/* Triage Visual Frame */}
           <div className="relative rounded-[20px] overflow-hidden border border-white/15 bg-[#102e31] group">
-            <img
+            <Image
               src="/login-hero.jpg"
               alt="MediSync Emergency Field Triage"
+              width={640}
+              height={260}
               className="w-full h-52 object-cover object-center opacity-85"
             />
             <div className="p-4 bg-[#102e31]/95 border-t border-white/10 flex items-center justify-between gap-3">

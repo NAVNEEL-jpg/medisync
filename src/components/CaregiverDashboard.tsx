@@ -1,23 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useTelemetry } from '@/context/TelemetryContext';
 import { HardwarePodView } from '@/components/three/HardwarePodView';
+import { PatientProfile } from '@/lib/types';
+import { INITIAL_PATIENTS } from '@/lib/mockDatabase';
 import {
-  PatientProfile,
-  CareLinkDevice,
-  DeviceTelemetry,
-  EmergencyEvent,
-} from '@/lib/types';
-import {
-  INITIAL_PATIENTS,
-  getCareLinkDeviceForPatient,
-  getDeviceTelemetry,
-  getEmergencyEvents,
-  acknowledgeEmergencyEvent,
-} from '@/lib/mockDatabase';
-import {
-  HeartPulse,
   ShieldAlert,
   Battery,
   MapPin,
@@ -35,10 +24,13 @@ import {
 
 export function CaregiverDashboard() {
   const { user } = useAuth();
+  const {
+    device,
+    telemetry,
+    events: emergencyEvents,
+    acknowledgeEvent,
+  } = useTelemetry();
   const [selectedPatient, setSelectedPatient] = useState<PatientProfile>(INITIAL_PATIENTS[0]);
-  const [device, setDevice] = useState<CareLinkDevice | undefined>(undefined);
-  const [telemetry, setTelemetry] = useState<DeviceTelemetry[]>([]);
-  const [emergencyEvents, setEmergencyEvents] = useState<EmergencyEvent[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
   const [voiceFeedbackSent, setVoiceFeedbackSent] = useState(false);
@@ -49,41 +41,15 @@ export function CaregiverDashboard() {
 
   const refreshData = () => {
     setIsRefreshing(true);
-    const dev = getCareLinkDeviceForPatient(selectedPatient.id);
-    setDevice(dev);
-    setTelemetry(getDeviceTelemetry(dev?.id));
-    setEmergencyEvents(getEmergencyEvents(selectedPatient.id));
     setTimeout(() => setIsRefreshing(false), 350);
   };
 
-  useEffect(() => {
-    refreshData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPatient]);
-
   const handleAcknowledgeAlert = async (eventId: string) => {
-    acknowledgeEmergencyEvent(
+    await acknowledgeEvent(
       eventId,
       `${user?.displayName || 'Ananya Sharma'} (Caregiver)`,
       'Checked on patient. Reassurance spoken prompt dispatched and safety confirmed.'
     );
-    try {
-      await fetch(`/api/events/${encodeURIComponent(eventId)}/acknowledge`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-medisync-uid': user?.uid || 'demo-caregiver-01',
-          'x-medisync-role': user?.role || 'CAREGIVER',
-        },
-        body: JSON.stringify({
-          status: 'RESOLVED',
-          notes: 'Caregiver verified status and spoke reassurance.',
-        }),
-      });
-    } catch {
-      // fallback already persisted locally
-    }
-    refreshData();
   };
 
   const handlePingPatientVoice = () => {
