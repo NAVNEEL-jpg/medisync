@@ -1,0 +1,202 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ShieldCheck, KeyRound } from 'lucide-react';
+import { useAuth, UserRole } from '@/context/AuthContext';
+import { INITIAL_PATIENTS } from '@/lib/mockDatabase';
+import { PatientProfile } from '@/lib/types';
+import { AssistiveModeBar } from '@/components/AssistiveModeBar';
+import { AiHealthBot } from '@/components/AiHealthBot';
+
+function buildEmptyPatientProfile(
+  currentUser: NonNullable<ReturnType<typeof useAuth>['user']>
+): PatientProfile {
+  const name =
+    currentUser.displayName || currentUser.email?.split('@')[0] || 'New Patient';
+  const cleanUid = (currentUser.uid || 'NEW01').replace(/[^a-zA-Z0-9]/g, '');
+  const idSuffix =
+    cleanUid.length >= 6
+      ? cleanUid.slice(-6).toUpperCase()
+      : cleanUid.toUpperCase().padStart(6, '0');
+
+  return {
+    id: `MS-IND-${idSuffix}`,
+    fullName: name,
+    aadhaarNumber: currentUser.aadhaarNumber || '',
+    mobileNumber: currentUser.phoneNumber || '',
+    dob: '',
+    gender: 'Male',
+    bloodGroup: (currentUser.bloodGroup as PatientProfile['bloodGroup']) || 'O+',
+    address: '',
+    city: '',
+    state: '',
+    existingConditions: [],
+    pastDiseases: [],
+    surgeriesAndImplants: [],
+    allergies: [],
+    vitals: {
+      bloodPressure: '120/80 mmHg',
+      heartRate: 72,
+      spO2: 98,
+      bloodSugar: '110 mg/dL',
+      temperature: '98.6 °F',
+      lastRecorded: new Date().toISOString(),
+    },
+    prescriptions: [],
+    emergencyContacts: currentUser.phoneNumber
+      ? [
+          {
+            id: 'ec-1',
+            name: `${name} (Self)`,
+            relationship: 'Self / Guardian',
+            phone: currentUser.phoneNumber,
+            isPrimary: true,
+          },
+        ]
+      : [],
+    nominees: [],
+    organDonor: false,
+    dnrStatus: false,
+    hasCompletedSetup: false,
+    hasNoKnownAllergies: true,
+    diagnostics: [],
+    surgicalLogs: [],
+    lastProfileUpdate: new Date().toISOString(),
+    lastUpdatedBy: `${name} (Self)`,
+    vitalsHistory: [
+      {
+        id: `vh-init-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        recordedBy: `${name} (Self / Profile Setup)`,
+        heartRate: 72,
+        bloodPressure: '120/80 mmHg',
+        spO2: 98,
+        bloodSugar: '110 mg/dL',
+        notes: 'Baseline initial vitals registration.',
+      },
+    ],
+    nextReviewDueDate: '',
+    isRegisteredAtOfflineCamp: false,
+    accessLogs: [],
+  };
+}
+
+interface RoleWorkspaceFrameProps {
+  targetRole: UserRole;
+  subdomainTag: string;
+  showAssistiveBar?: boolean;
+  children: (ctx: {
+    patient: PatientProfile;
+    handleUpdatePatient: React.Dispatch<React.SetStateAction<PatientProfile>>;
+  }) => React.ReactNode;
+}
+
+export function RoleWorkspaceFrame({
+  targetRole,
+  subdomainTag,
+  showAssistiveBar = false,
+  children,
+}: RoleWorkspaceFrameProps) {
+  const { user, loading, quickLoginAs } = useAuth();
+  const [patient, setPatient] = useState<PatientProfile>(INITIAL_PATIENTS[0]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user || (user.authProvider === 'demo' && user.role !== targetRole)) {
+      quickLoginAs(targetRole);
+      return;
+    }
+
+    const isDemo =
+      user.uid === 'demo-pat-01' ||
+      user.email === 'rajesh.sharma@gmail.com' ||
+      user.authProvider === 'demo';
+    if (isDemo) {
+      setPatient(INITIAL_PATIENTS[0]);
+    } else {
+      const saved =
+        typeof window !== 'undefined'
+          ? localStorage.getItem(`medisync_patient_${user.uid}`)
+          : null;
+      if (saved) {
+        try {
+          setPatient(JSON.parse(saved));
+        } catch {
+          setPatient(buildEmptyPatientProfile(user));
+        }
+      } else {
+        setPatient(buildEmptyPatientProfile(user));
+      }
+    }
+  }, [user, loading, targetRole, quickLoginAs]);
+
+  const handleUpdatePatient: React.Dispatch<React.SetStateAction<PatientProfile>> = (
+    val
+  ) => {
+    setPatient((prev) => {
+      const next = typeof val === 'function' ? val(prev) : val;
+      if (user && user.uid && user.authProvider !== 'demo') {
+        try {
+          localStorage.setItem(`medisync_patient_${user.uid}`, JSON.stringify(next));
+          localStorage.setItem(`medisync_patient_${next.id}`, JSON.stringify(next));
+        } catch (e) {
+          console.warn('Could not cache patient profile:', e);
+        }
+      }
+      return next;
+    });
+  };
+
+  const isWorkspaceRoleSynced =
+    Boolean(user) &&
+    !loading &&
+    (user?.authProvider !== 'demo' || user?.role === targetRole);
+
+  return (
+    <div className="flex-1 flex flex-col bg-[#f5f7f4] text-[#17383a]">
+      {/* Compact Workspace Identity Strip */}
+      <div className="px-4 sm:px-6 py-2 bg-[#163638] text-[#f2eee4] border-b border-[#245254]">
+        <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-mono font-bold text-[#9ad0c6]">{subdomainTag}</span>
+            <span className="text-[#9ad0c6]/40">·</span>
+            <span className="inline-flex items-center gap-1 text-[#c7dfd5]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#72aaa0]" />
+              {user?.authProvider === 'demo' || !user
+                ? 'Demo Workspace Active (Simulated Telemetry Clearly Badged)'
+                : `Signed In: ${user.displayName}`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[11px] bg-white/10 px-2 py-0.5 rounded tnum">
+              Health ID: {patient.id}
+            </span>
+            <Link
+              href="/auth"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9ad0c6] hover:text-white underline underline-offset-2"
+            >
+              <KeyRound className="w-3 h-3" />
+              <span>Real Account Auth</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Workspace Area */}
+      <main className="flex-1 max-w-[1320px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-24 lg:pb-10 space-y-6">
+        {showAssistiveBar && <AssistiveModeBar patientName={patient.fullName} />}
+        {isWorkspaceRoleSynced ? (
+          children({ patient, handleUpdatePatient })
+        ) : (
+          <div className="rounded-[22px] p-10 bg-white border border-[#dbe3dd] text-center text-[14px] text-[#536b60]">
+            Preparing {targetRole} workspace session...
+          </div>
+        )}
+      </main>
+
+      <AiHealthBot patient={patient} />
+    </div>
+  );
+}

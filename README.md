@@ -458,6 +458,28 @@ Healthcare applications demand uncompromising standards of privacy and security:
 
 ---
 
+### Subdomain & Multi-Page Routing (`src/proxy.ts`)
+
+Every showcase section, slide, and role workspace runs on a dedicated Next.js App Router path with automatic host-header subdomain rewrites in [`src/proxy.ts`](file:///d:/Projects/medicync/src/proxy.ts):
+
+| Dedicated Route | Subdomain Host | Purpose |
+| :--- | :--- | :--- |
+| `/` | Apex / `medisync-signal4.vercel.app` | Executive Overview, Hero 3D Preview & Route Hub |
+| `/hardware` | `hardware.<your-domain>` | Full-stage 3D Pendant & Lazy-Loaded 10-Part Exploded CAD BOM |
+| `/architecture` | `arch.<your-domain>` | 4-Layer System Architecture, Offline Recovery & Reality Check |
+| `/care-in-practice/[stage]` | `tour.<your-domain>` | 8 Deep-Linkable Slides (`01-standby` .. `08-er-break-glass`) w/ En/Hi/Bn TTS |
+| `/simulation` | `live.<your-domain>` | Synchronized 3-View Care Circle Simulation Console |
+| `/vault` | `vault.<your-domain>` | Citizen / Patient Health Vault & Assistive Mode |
+| `/caregiver` | `caregiver.<your-domain>` | Family & Caregiver Command Desk + Lifecycle Feed |
+| `/er-triage` | `er.<your-domain>` | Doctor / Hospital ER Break-Glass Terminal |
+| `/asha` | `asha.<your-domain>` | ASHA Rural Camp Offline-First Enrollment Kiosk |
+| `/admin/devices` | `admin.<your-domain>` | Section 30 Admin Device Provisioning, Rotation & Revocation |
+| `/emergency` & `/emergency/[id]` | `qr.<your-domain>` | Public Responder Zero-Battery QR Lookup |
+
+**Vercel Custom Subdomain Setup:** In Vercel Dashboard -> **Project Settings -> Domains**, attach each wildcard or explicit subdomain (`hardware.yourdomain.com`, `vault.yourdomain.com`, `admin.yourdomain.com`, etc.) with CNAME pointing to `cname.vercel-dns.com`. Next.js `src/proxy.ts` rewrites incoming requests transparently while leaving `/api/*`, `/models/*`, and direct path routes unaffected.
+
+---
+
 ## 👥 Creators & Attribution
 
 - **Navneel Dutta** *(EEE, IEM, 2nd Year)* — MediSync Digital Health Vault, Backend APIs, Section 30 Security Architecture & Multi-Persona Clinical Portal

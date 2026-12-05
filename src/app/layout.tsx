@@ -9,6 +9,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { AccessibilityProvider } from '@/context/AccessibilityContext';
 import { CareLinkThreeProvider } from '@/components/three/CareLinkThreeProvider';
+import { PersistentShell } from '@/components/layout/PersistentShell';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -68,7 +69,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col overflow-x-hidden w-full max-w-full bg-[var(--paper)] text-[var(--ink)] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
         <AuthProvider>
           <AccessibilityProvider>
-            <CareLinkThreeProvider>{children}</CareLinkThreeProvider>
+            <CareLinkThreeProvider>
+              <PersistentShell>{children}</PersistentShell>
+            </CareLinkThreeProvider>
           </AccessibilityProvider>
         </AuthProvider>
       </body>

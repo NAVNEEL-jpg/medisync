@@ -123,14 +123,25 @@ function EmergencyScanContent() {
     let isMounted = true;
 
     async function resolveRecord() {
-      const cleanTargetId = rawId.replace('#', '').toLowerCase();
-      const tokenParam = searchParams.get('token');
+      // Support both `/emergency/<patientId>?token=...` AND path-style `/emergency/CL-REV-<patientId>-...`
+      const upperRaw = rawId.replace('#', '').toUpperCase();
+      let effectivePatientId = rawId;
+      let tokenParam = searchParams.get('token');
+      if (!tokenParam && upperRaw.startsWith('CL-REV-')) {
+        tokenParam = rawId;
+        const segments = upperRaw.replace('CL-REV-', '').split('-');
+        if (segments.length >= 2) {
+          effectivePatientId = segments.slice(0, -1).join('-');
+        }
+      }
+
+      const cleanTargetId = effectivePatientId.replace('#', '').toLowerCase();
 
       // Check server-side revocable QR ledger first when token parameter is provided
       if (tokenParam) {
         try {
           const checkRes = await fetch(
-            `/api/qr?patientId=${encodeURIComponent(rawId)}&token=${encodeURIComponent(tokenParam)}`
+            `/api/qr?patientId=${encodeURIComponent(effectivePatientId)}&token=${encodeURIComponent(tokenParam)}`
           );
           if (checkRes.status === 403) {
             const checkBody = await checkRes.json().catch(() => ({}));

@@ -87,14 +87,15 @@ export function PatientQRCode({
   const cleanId = patientId.replace('#', '').trim();
   const baseUrl = origin || 'https://medisync-signal4.vercel.app';
 
-  // Secure revocable token state
-  const [token, setToken] = useState<string>(() => {
+  // Deterministic SSR-safe revocable token state (restores saved rotated token post-mount)
+  const [token, setToken] = useState<string>(`CL-REV-${cleanId}-SECURE`);
+
+  React.useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(`carelink_token_${cleanId}`);
-      if (saved) return saved;
+      if (saved) setToken(saved);
     }
-    return `CL-REV-${cleanId}-SECURE`;
-  });
+  }, [cleanId]);
 
   const handleRevokeAndRegenerate = async () => {
     setRotating(true);

@@ -166,24 +166,23 @@ export function saveRegisteredAccount(account: RegisteredAccount) {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Synchronous zero-latency session recovery from localStorage
-  const [user, setUser] = useState<AppUser | null>(() => {
+  // Deterministic initial state matching SSR; localStorage restores post-hydration to prevent #418 mismatches
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    // Immediate post-hydration session restore from localStorage
+    let initialDemoOrLocal: AppUser | null = null;
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('medicync_auth_user');
-        if (saved) return JSON.parse(saved);
+        if (saved) {
+          initialDemoOrLocal = JSON.parse(saved);
+          setUser(initialDemoOrLocal);
+        }
       } catch {}
     }
-    return null;
-  });
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return !localStorage.getItem('medicync_auth_user');
-    }
-    return false;
-  });
 
-  useEffect(() => {
     if (isFirebaseConfigured && auth) {
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
         if (firebaseUser) {
@@ -241,9 +240,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         } else {
-          setUser(null);
+          // Preserve explicit demo / local-mock sessions on client reloads; clear stale Firebase sessions
+          setUser((prev) => (prev?.authProvider === 'demo' ? prev : null));
           if (typeof window !== 'undefined') {
-            localStorage.removeItem('medicync_auth_user');
+            try {
+              const saved = localStorage.getItem('medicync_auth_user');
+              const parsed = saved ? JSON.parse(saved) : null;
+              if (parsed?.authProvider !== 'demo') {
+                localStorage.removeItem('medicync_auth_user');
+              }
+            } catch {
+              localStorage.removeItem('medicync_auth_user');
+            }
           }
           setLoading(false);
         }
