@@ -26,7 +26,7 @@ export interface DemoStep {
   estimatedMs: number;
   /** Clean spelling displayed in the compact subtitle pill (Navneel Dutta, Saptarshi Adhikari) */
   subtitleText: string;
-  /** Phonetic pronunciation string sent to Kokoro-82M / browser TTS */
+  /** Phonetic pronunciation string sent to Edge Neural TTS / browser speech */
   spokenText: string;
   execute: (api: DemoRuntimeApi) => Promise<void>;
 }
@@ -63,7 +63,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'India faces 153M seniors, 1 in 3 annual falls, 68% missing ER medication history, and a 4.2x specialist gap.',
     spokenText:
-      'Exactly, Bella. And scrolling right past our Live Medical Wire shows why it matters on the ground: India is approaching one hundred and fifty-three million seniors, one in three experiences a fall each year, sixty-eight percent reach trauma rooms missing medication records, and rural clinics face a four-point-two times specialist shortage.',
+      'That is so true. And scrolling right past our Live Medical Wire shows why it matters on the ground: India is approaching one hundred and fifty-three million seniors, one in three experiences a fall each year, sixty-eight percent reach trauma rooms missing medication records, and rural clinics face a four-point-two times specialist shortage.',
     execute: async (api) => {
       await api.scrollToTarget('live-medical-wire', 'Scanning Live Medical Wire...');
       await api.waitMs(1300);
@@ -81,7 +81,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'Biosurveillance Radar streams clinical alerts, while CareLink connects over Wi-Fi without needing a smartphone.',
     spokenText:
-      'Notice the Biosurveillance Radar right below—pulling live public health advisories for clinicians and ASHA camps. Now Adam, what stops an emergency alert if an older adult drops or forgets their smartphone?',
+      'Notice the Biosurveillance Radar right below—pulling live public health advisories for clinicians and ASHA camps. Now, what stops an emergency alert if an older adult drops or forgets their smartphone?',
     execute: async (api) => {
       await api.clickTarget('radar-open-btn', 'Opening Biosurveillance Radar...');
       await api.waitMs(1600);
@@ -125,7 +125,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'Saptarshi Adhikari modeled the chest lanyard chassis cleanly before we unpack the internal electronics.',
     spokenText:
-      'Here in the CAD workbench, Shawp-tor-shee O-dhee-ka-ree modelled a light chamfered shell worn comfortably on a lanyard. Adam, walk us through what actually sits inside this pendant.',
+      'Here in the CAD workbench, Shawp-tor-shee O-dhee-ka-ree modelled a light chamfered shell worn comfortably on a lanyard. Let us take a look at what actually sits inside this pendant.',
     execute: async (api) => {
       await api.scrollToTarget('cad-explorer', 'Centering CAD Workbench...');
       await api.clickTarget('cad-tab-wearable', 'Checking Lanyard Fit...');
@@ -393,7 +393,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'Design safeguards bound prototype claims honestly before we step into Section 30 device authentication.',
     spokenText:
-      'Our field reality checklist keeps hardware claims honest for real clinics. Now Adam, show us how the server actually authenticates each ESP32 token in Admin Device Management.',
+      'Our field reality checklist keeps hardware claims honest for real clinics. Next, let us see how the server authenticates each ESP32 token inside Admin Device Management.',
     execute: async (api) => {
       await api.scrollToTarget('arch-reality-check', 'Checking Field Safeguards...');
       await api.waitMs(1300);
@@ -460,7 +460,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'Every device API verification and failure lands in the immutable Section 30 audit trail.',
     spokenText:
-      'All token verifications and rejections land cleanly in the audit ledger right below. Now Bella, take us through the eight stages of Care in Practice.',
+      'All token verifications and rejections land cleanly in the audit ledger right below. Now let us walk together through all eight stages of Care in Practice.',
     execute: async (api) => {
       await api.scrollToTarget('adm-auth-logs', 'Checking Auth Audit Trail...');
       await api.waitMs(1400);
@@ -714,7 +714,7 @@ export const DEMO_SCRIPT_STEPS: DemoStep[] = [
     subtitleText:
       'MediSync CareLink — Navneel Dutta & Saptarshi Adhikari · Design for Bharat 2027.',
     spokenText:
-      'From a chest-worn ESP32 pendant to trauma rooms in seconds, MediSync CareLink puts life-saving continuity back in patients’ hands. Thank you for exploring it with Bella and me — on behalf of Naw-bho-neel Dawt-to and Shawp-tor-shee O-dhee-ka-ree.',
+      'From a chest-worn ESP32 pendant to trauma rooms in seconds, MediSync CareLink puts life-saving continuity back in patients’ hands. Thank you for exploring it with us today — on behalf of Naw-bho-neel Dawt-to and Shawp-tor-shee O-dhee-ka-ree.',
     execute: async (api) => {
       await api.scrollToTop('MediSync CareLink Tour Complete');
       await api.moveToTarget('hero-card', 'Care Within Reach');

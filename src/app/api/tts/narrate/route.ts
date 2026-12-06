@@ -1,99 +1,153 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 export const runtime = 'nodejs';
 
 interface CachedAudioEntry {
   mimeType: string;
   base64: string;
-  createdAt: number;
 }
 
 const AUDIO_CACHE = new Map<string, CachedAudioEntry>();
-const MAX_CACHE_ITEMS = 64;
+const MAX_CACHE_ITEMS = 128;
 
-const SUPPORTED_VOICES = new Set(['Aoede', 'Kore', 'Puck', 'Charon', 'Fenrir']);
+const ALLOWED_EDGE_VOICES = new Set([
+  // Tier 1 (S-Tier)
+  'en-US-AndrewMultilingualNeural',
+  'en-US-BrianMultilingualNeural',
+  'en-US-AvaMultilingualNeural',
+  'en-US-EmmaMultilingualNeural',
+  'en-IN-PrabhatNeural',
+  'en-IN-NeerjaExpressiveNeural',
+  // Tier 2 (A-Tier)
+  'en-US-ChristopherNeural',
+  'en-US-GuyNeural',
+  'en-US-JennyNeural',
+  'en-GB-RyanNeural',
+  'en-GB-SoniaNeural',
+  'en-US-EricNeural',
+  // Tier 3 Regional
+  'en-IN-NeerjaNeural',
+  'en-GB-ThomasNeural',
+  'en-GB-LibbyNeural',
+  'en-GB-MaisieNeural',
+  'en-AU-WilliamMultilingualNeural',
+  'en-AU-NatashaNeural',
+  'en-CA-LiamNeural',
+  'en-CA-ClaraNeural',
+  'en-IE-ConnorNeural',
+  'en-IE-EmilyNeural',
+  'en-SG-WayneNeural',
+  'en-PH-JamesNeural',
+]);
 
-/**
- * Wraps raw linear PCM (audio/L16) bytes in a standard 44-byte RIFF/WAVE header
- * so HTMLAudioElement and Web Audio can play Gemini TTS output directly in all browsers.
- */
-function wrapPcmWithWavHeader(
-  pcmBytes: Buffer,
-  sampleRate = 24000,
-  channels = 1,
-  bitsPerSample = 16
-): Buffer {
-  const header = Buffer.alloc(44);
-  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
-  const blockAlign = (channels * bitsPerSample) / 8;
+const VOICE_RESILIENCE_FALLBACKS: Partial<Record<string, string>> = {
+  'en-US-AndrewMultilingualNeural': 'en-US-AndrewNeural',
+  'en-IN-PrabhatNeural': 'en-US-AndrewNeural',
+};
 
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + pcmBytes.length, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16); // PCM subchunk size
-  header.writeUInt16LE(1, 20); // Linear PCM format
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(bitsPerSample, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(pcmBytes.length, 40);
-
-  return Buffer.concat([header, pcmBytes]);
-}
-
-function parseSampleRateFromMime(mimeType: string): number {
-  const match = mimeType.match(/rate=(\d+)/i);
-  if (match) {
-    const parsed = Number(match[1]);
-    if (Number.isFinite(parsed) && parsed >= 8000 && parsed <= 96000) {
-      return parsed;
-    }
-  }
-  return 24000;
-}
-
-function isGeminiKeyLikelyConfigured(rawKey: string | undefined): rawKey is string {
-  if (!rawKey) return false;
-  const clean = rawKey.trim();
-  if (clean.length < 16) return false;
-  const lower = clean.toLowerCase();
-  if (lower.includes('your_') || lower.includes('placeholder') || lower.includes('xxxxx')) {
-    return false;
-  }
-  return true;
+function escapeSsmlText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function pruneCacheIfNeeded() {
   if (AUDIO_CACHE.size < MAX_CACHE_ITEMS) return;
   const oldestKey = AUDIO_CACHE.keys().next().value;
-  if (oldestKey) {
-    AUDIO_CACHE.delete(oldestKey);
+  if (oldestKey) AUDIO_CACHE.delete(oldestKey);
+}
+
+/**
+ * Synthesizes fast Edge Neural MP3 audio via WebSocket with bounded per-attempt timeout
+ * and XML-escaped text so UI narration never stalls or blocks browser rendering.
+ */
+async function attemptEdgeTtsMp3(
+  text: string,
+  voiceName: string,
+  rate = '+5%',
+  timeoutMs = 4500
+): Promise<{ buffer: Buffer | null; errorReason?: string }> {
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: 3800, synthesisTimeoutMs: timeoutMs });
+  try {
+    await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    const { audioStream } = tts.toStream(escapeSsmlText(text), { rate });
+
+    const audioBuffer = await Promise.race<Buffer | null>([
+      new Promise<Buffer>((resolve, reject) => {
+        const chunks: Buffer[] = [];
+        audioStream.on('data', (chunk: Buffer) => chunks.push(chunk));
+        audioStream.on('end', () => resolve(Buffer.concat(chunks)));
+        audioStream.on('error', (err: Error) => reject(err));
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs + 300)),
+    ]);
+
+    if (!audioBuffer || audioBuffer.length < 128) {
+      return { buffer: null, errorReason: 'timeout-or-empty-stream' };
+    }
+    return { buffer: audioBuffer };
+  } catch (err) {
+    return {
+      buffer: null,
+      errorReason: err instanceof Error ? err.message : 'edge-tts-unknown-error',
+    };
+  } finally {
+    try {
+      tts.close();
+    } catch {
+      // ignore close error
+    }
   }
+}
+
+async function synthesizeEdgeTtsMp3(
+  text: string,
+  voiceName: string,
+  rate = '+5%'
+): Promise<{ buffer: Buffer; actualVoice: string } | { buffer: null; lastError: string }> {
+  const primary = await attemptEdgeTtsMp3(text, voiceName, rate, 4500);
+  if (primary.buffer) {
+    return { buffer: primary.buffer, actualVoice: voiceName };
+  }
+
+  const fallbackVoice = VOICE_RESILIENCE_FALLBACKS[voiceName];
+  if (fallbackVoice) {
+    const fb = await attemptEdgeTtsMp3(text, fallbackVoice, rate, 4200);
+    if (fb.buffer) {
+      return { buffer: fb.buffer, actualVoice: fallbackVoice };
+    }
+    return { buffer: null, lastError: fb.errorReason || primary.errorReason || 'fallback-failed' };
+  }
+
+  return { buffer: null, lastError: primary.errorReason || 'primary-failed' };
 }
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as { text?: string; voiceName?: string };
+    const body = (await req.json()) as {
+      text?: string;
+      voiceName?: string;
+      rate?: string;
+    };
     const cleanText = (body.text || '').trim();
-    const chosenVoice = SUPPORTED_VOICES.has(body.voiceName || '')
+    const chosenVoice = ALLOWED_EDGE_VOICES.has(body.voiceName || '')
       ? (body.voiceName as string)
-      : 'Kore';
+      : 'en-US-AndrewMultilingualNeural';
+    const rate = /^[-+]\d{1,2}%$/.test(body.rate || '') ? (body.rate as string) : '+5%';
 
     if (!cleanText || cleanText.length > 1500) {
       return NextResponse.json(
-        { mode: 'browser-fallback', reason: 'Invalid narration length.' },
+        { mode: 'browser-fallback', reason: 'Invalid narration text length.' },
         { status: 400 }
       );
     }
 
     const cacheKey = crypto
       .createHash('sha256')
-      .update(`en-IN:${chosenVoice}:${cleanText}`)
+      .update(`${chosenVoice}:${rate}:${cleanText}`)
       .digest('hex');
 
     const cached = AUDIO_CACHE.get(cacheKey);
@@ -102,88 +156,36 @@ export async function POST(req: Request) {
         status: 200,
         headers: {
           'Content-Type': cached.mimeType,
-          'Cache-Control': 'public, max-age=3600',
-          'X-TTS-Tier': 'neural-cached',
+          'Cache-Control': 'public, max-age=86400',
+          'X-TTS-Engine': 'edge-tts-cached',
         },
       });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!isGeminiKeyLikelyConfigured(apiKey)) {
-      return NextResponse.json(
-        {
-          mode: 'browser-fallback',
-          reason: 'GEMINI_API_KEY not configured for server neural TTS.',
+    const synthResult = await synthesizeEdgeTtsMp3(cleanText, chosenVoice, rate);
+    if (synthResult.buffer) {
+      pruneCacheIfNeeded();
+      AUDIO_CACHE.set(cacheKey, {
+        mimeType: 'audio/mpeg',
+        base64: synthResult.buffer.toString('base64'),
+      });
+
+      return new Response(Uint8Array.from(synthResult.buffer), {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=86400',
+          'X-TTS-Engine': 'edge-tts-live',
+          'X-TTS-Voice': synthResult.actualVoice,
         },
-        { status: 200 }
-      );
+      });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-    for (const model of ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']) {
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: [
-            {
-              parts: [
-                {
-                  text: `Read calmly, clearly, and naturally in warm Indian-English (en-IN) healthcare demo narration without adding extra words:\n${cleanText}`,
-                },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: chosenVoice },
-              },
-            },
-          },
-        });
-
-        const part = response?.candidates?.[0]?.content?.parts?.[0];
-        const inlineData = part?.inlineData;
-        if (!inlineData?.data) continue;
-
-        const rawBytes = Buffer.from(inlineData.data, 'base64');
-        const rawMime = (inlineData.mimeType || 'audio/L16').toLowerCase();
-
-        let finalBytes: Uint8Array = rawBytes;
-        let finalMime = rawMime.split(';')[0] || 'audio/wav';
-
-        if (rawMime.includes('l16') || rawMime.includes('pcm')) {
-          const sampleRate = parseSampleRateFromMime(rawMime);
-          finalBytes = wrapPcmWithWavHeader(rawBytes, sampleRate, 1, 16);
-          finalMime = 'audio/wav';
-        }
-
-        pruneCacheIfNeeded();
-        AUDIO_CACHE.set(cacheKey, {
-          mimeType: finalMime,
-          base64: Buffer.from(finalBytes).toString('base64'),
-          createdAt: Date.now(),
-        });
-
-        return new Response(Uint8Array.from(finalBytes), {
-          status: 200,
-          headers: {
-            'Content-Type': finalMime,
-            'Cache-Control': 'public, max-age=3600',
-            'X-TTS-Tier': 'neural-live',
-          },
-        });
-      } catch {
-        // Continue to next neural model or fall through cleanly to Tier 2
-      }
-    }
-
-    // Return 200 fallback descriptor so Tier 2 speechSynthesis triggers cleanly with zero console errors
     return NextResponse.json(
       {
         mode: 'browser-fallback',
-        reason: 'Neural TTS quota or authentication unavailable; switching to Tier 2 browser voice.',
+        reason: 'Edge Neural TTS unreachable right now; switching smoothly to local browser speech.',
+        detail: synthResult.lastError,
       },
       { status: 200 }
     );
@@ -191,7 +193,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         mode: 'browser-fallback',
-        reason: 'Unexpected TTS route condition; using local voice engine.',
+        reason: 'Fallback to browser SpeechSynthesis.',
       },
       { status: 200 }
     );

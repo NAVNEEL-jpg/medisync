@@ -480,12 +480,13 @@ Every showcase section, slide, and role workspace runs on a dedicated Next.js Ap
 
 ---
 
-## 🎙️ Two-Role Voice Architecture (TTS Narration vs. Indian-English ASR)
+## 🎙️ Two-Role Voice Architecture (Edge Neural TTS Narration vs. Indian-English ASR)
 
-MediSync separates voice synthesis and speech recognition cleanly so the Vercel Next.js deployment remains lightweight with zero PyTorch/CUDA server overhead:
+MediSync separates voice synthesis and speech recognition cleanly so the Vercel Next.js deployment remains lightweight with zero PyTorch/CUDA or browser ONNX/WASM lag:
 
-1. **Under-8-Minute `"Automate"` Demo Narrator (Two-Host Kokoro-82M Client Dialogue):**
-   - [`src/lib/demoVoiceEngine.ts`](src/lib/demoVoiceEngine.ts) runs quantized [`kokoro-js`](https://github.com/hexgrad/kokoro) (`onnx-community/Kokoro-82M-v1.0-ONNX`, `dtype: "q8"`) directly in the browser with NotebookLM-style two-host turns between **Host A Adam (`am_adam`, Hardware/REST Architect)** and **Host B Bella (`af_bella`, Clinical/UX Specialist)** (plus selectable `am_michael`, `bm_george`, `am_onyx`, `af_heart`), next-turn audio prefetching, phonetic creator pronunciation (`spokenText`) paired with clean subtitles (`subtitleText`), and male/female browser fallback inside an ultra-minimal bottom pill ([`DemoDirectorOverlay.tsx`](src/components/DemoDirectorOverlay.tsx)).
+1. **Under-8-Minute `"Automate"` Demo Narrator (Zero-Lag Microsoft Edge Neural TTS):**
+   - [`src/lib/demoVoiceEngine.ts`](src/lib/demoVoiceEngine.ts) delivers instant zero-hang playback for the 38-step tour using pre-generated static MP3s ([`public/audio/demo/studio-duo/`](public/audio/demo/studio-duo)) paired with live serverless synthesis at [`/api/tts/narrate`](src/app/api/tts/narrate/route.ts) via [`msedge-tts`](https://www.npmjs.com/package/msedge-tts).
+   - Features NotebookLM-style two-host dialogue defaults — **Studio Duo (`duo-studio`)** pairing **Host A Andrew (`en-US-AndrewMultilingualNeural`)** + **Host B Ava (`en-US-AvaMultilingualNeural`)**, **Indian English Duo (`duo-india`)** pairing **Prabhat (`en-IN-PrabhatNeural`)** + **Neerja Expressive (`en-IN-NeerjaExpressiveNeural`)**, plus 20 ranked Tier 1 (S-Tier), Tier 2 (A-Tier), and Tier 3 (B-Tier) voices with phonetic creator pronunciation (`spokenText`), clean subtitles (`subtitleText`), and browser/caption fallback inside an ultra-minimal bottom pill ([`DemoDirectorOverlay.tsx`](src/components/DemoDirectorOverlay.tsx)).
 2. **Patient Emergency Voice Input (Speech-to-Text / ASR):**
    - [`src/components/EmergencyVoiceCommandModal.tsx`](src/components/EmergencyVoiceCommandModal.tsx) (`Voice SOS` button) + [`src/app/api/asr/transcribe/route.ts`](src/app/api/asr/transcribe/route.ts) capture spoken Indian-English commands via `WHISPER_ASR_ENDPOINT` (external fine-tuned Svarah Whisper service), `OPENAI_API_KEY` (`whisper-1`), Gemini multimodal audio ASR, or browser `SpeechRecognition` (`lang="en-IN"`), parsing intents cleanly in [`src/lib/voiceCommandParser.ts`](src/lib/voiceCommandParser.ts).
    - **External `AI4Bharat/Svarah` + `openai/whisper` Fine-Tuning Workflow:** Kept strictly decoupled in [`asr-offline-module/`](asr-offline-module/README.md) (`train_whisper_svarah.py` + `inference_whisper_svarah.py` with LoRA/PEFT support and `--serve` FastAPI mode).

@@ -12,10 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useAutonomousDemo } from '@/context/AutonomousDemoContext';
-import {
-  KOKORO_VOICE_CHOICES,
-  KokoroVoiceOption,
-} from '@/lib/demoVoiceEngine';
+import { EDGE_VOICE_DIRECTORY, EdgeVoiceId } from '@/lib/demoVoiceEngine';
 
 export function DemoDirectorOverlay() {
   const {
@@ -25,13 +22,13 @@ export function DemoDirectorOverlay() {
     totalSteps,
     currentStep,
     voiceMode,
-    kokoroVoice,
+    selectedVoice,
     activeSpeakerName,
     activeSpeakerRole,
     activeVoiceLabel,
     cursor,
     setVoiceMode,
-    setKokoroVoice,
+    setSelectedVoice,
     pauseDemo,
     resumeDemo,
     nextStep,
@@ -49,9 +46,11 @@ export function DemoDirectorOverlay() {
       ? 'captions'
       : voiceMode === 'browser'
       ? 'browser'
-      : voiceMode === 'duo'
-      ? 'duo'
-      : kokoroVoice;
+      : voiceMode === 'duo-studio'
+      ? 'duo-studio'
+      : voiceMode === 'duo-india'
+      ? 'duo-india'
+      : selectedVoice;
 
   const handleVoiceChange = (val: string) => {
     if (val === 'captions') {
@@ -62,12 +61,16 @@ export function DemoDirectorOverlay() {
       setVoiceMode('browser');
       return;
     }
-    if (val === 'duo') {
-      setVoiceMode('duo');
+    if (val === 'duo-studio') {
+      setVoiceMode('duo-studio');
+      return;
+    }
+    if (val === 'duo-india') {
+      setVoiceMode('duo-india');
       return;
     }
     setVoiceMode('single');
-    setKokoroVoice(val as KokoroVoiceOption);
+    setSelectedVoice(val as EdgeVoiceId);
   };
 
   const speakerBadgeClass =
@@ -75,14 +78,15 @@ export function DemoDirectorOverlay() {
       ? 'bg-[#df6657] text-white'
       : 'bg-[#2a6f67] text-[#f2eee4]';
 
+  const sTierVoices = EDGE_VOICE_DIRECTORY.filter((v) => v.tier === 'S-Tier');
+  const aTierVoices = EDGE_VOICE_DIRECTORY.filter((v) => v.tier === 'A-Tier');
+  const bTierVoices = EDGE_VOICE_DIRECTORY.filter((v) => v.tier === 'B-Tier');
+
   return (
     <>
       {/* Glowing Virtual Pointer Cursor, Click Ripples & Attached Action Tag */}
       {cursor.visible && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 pointer-events-none z-[75]"
-        >
+        <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-[75]">
           {cursor.rippleId > 0 && (
             <span
               key={cursor.rippleId}
@@ -183,7 +187,7 @@ export function DemoDirectorOverlay() {
             />
           </div>
 
-          {/* Active Speaker Pill (Adam / Bella) */}
+          {/* Active Speaker Pill (Andrew / Ava / Prabhat / Neerja) */}
           <span
             data-demo-target="demo-speaker-pill"
             title={`Active host: ${activeSpeakerName} (${activeVoiceLabel})`}
@@ -215,29 +219,50 @@ export function DemoDirectorOverlay() {
             {currentStep.subtitleText}
           </p>
 
-          {/* Compact Low-Profile Controls */}
+          {/* Compact Low-Profile Ranked Edge Voice Controls */}
           <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-            <label className="sr-only" htmlFor="demo-kokoro-voice-select">
-              Kokoro voice selector
+            <label className="sr-only" htmlFor="demo-edge-voice-select">
+              Edge neural voice selector
             </label>
             <div className="inline-flex items-center gap-1 h-6 sm:h-7 pl-1.5 pr-1 rounded-full bg-white/10 border border-white/15 text-[#9ad0c6]">
               <Volume2 className="w-3 h-3 shrink-0" />
               <select
-                id="demo-kokoro-voice-select"
-                aria-label="Kokoro voice selector"
-                title={`Active voice: ${activeVoiceLabel}`}
+                id="demo-edge-voice-select"
+                aria-label="Edge neural voice selector"
+                title={`Active Edge Neural Voice: ${activeVoiceLabel}`}
                 value={selectValue}
                 onChange={(e) => handleVoiceChange(e.target.value)}
-                className="bg-transparent text-[10px] font-semibold text-[#f2eee4] max-w-[36px] sm:max-w-[80px] truncate cursor-pointer focus:outline-none [&>option]:bg-[#0f2926] [&>option]:text-[#f2eee4]"
+                className="bg-transparent text-[10px] font-semibold text-[#f2eee4] max-w-[36px] sm:max-w-[82px] truncate cursor-pointer focus:outline-none [&>option]:bg-[#0f2926] [&>option]:text-[#f2eee4] [&>optgroup]:bg-[#0f2926] [&>optgroup]:text-[#9ad0c6]"
               >
-                <option value="duo">Duo (Adam + Bella)</option>
-                {KOKORO_VOICE_CHOICES.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-                <option value="browser">Browser Male/Fem</option>
-                <option value="captions">Captions</option>
+                <optgroup label="Two-Host Dialogues">
+                  <option value="duo-studio">Duo · Andrew + Ava (S-Tier)</option>
+                  <option value="duo-india">Duo · Prabhat + Neerja (en-IN)</option>
+                </optgroup>
+                <optgroup label="Tier 1 · S-Tier Voices">
+                  {sTierVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tier 2 · A-Tier Voices">
+                  {aTierVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tier 3 · Regional English">
+                  {bTierVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Fallback">
+                  <option value="browser">Browser Speech</option>
+                  <option value="captions">Captions Only</option>
+                </optgroup>
               </select>
             </div>
 

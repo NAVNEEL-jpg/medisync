@@ -13,7 +13,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { DEMO_SCRIPT_STEPS, DemoRuntimeApi, DemoStep } from '@/lib/demoScript';
 import {
   demoVoiceEngine,
-  KokoroVoiceOption,
+  EDGE_VOICE_MAP,
+  EdgeVoiceId,
   VoiceEngineMode,
 } from '@/lib/demoVoiceEngine';
 import { useThreeController } from '@/components/three/CareLinkThreeProvider';
@@ -30,15 +31,6 @@ export interface CursorVisualState {
   badgeFlipLeft: boolean;
 }
 
-const SHORT_VOICE_LABEL: Record<KokoroVoiceOption, string> = {
-  am_adam: 'Adam',
-  af_bella: 'Bella',
-  am_michael: 'Michael',
-  bm_george: 'George',
-  am_onyx: 'Onyx',
-  af_heart: 'Heart',
-};
-
 interface AutonomousDemoContextValue {
   isRunning: boolean;
   isPaused: boolean;
@@ -46,14 +38,14 @@ interface AutonomousDemoContextValue {
   totalSteps: number;
   currentStep: DemoStep;
   voiceMode: VoiceEngineMode;
-  kokoroVoice: KokoroVoiceOption;
+  selectedVoice: EdgeVoiceId;
   activeSpeakerName: string;
   activeSpeakerRole: 'adam' | 'bella';
-  activeTier: 'kokoro' | 'browser' | 'captions';
+  activeTier: 'edge-static' | 'edge-live' | 'browser' | 'captions';
   activeVoiceLabel: string;
   cursor: CursorVisualState;
   setVoiceMode: (mode: VoiceEngineMode) => void;
-  setKokoroVoice: (voice: KokoroVoiceOption) => void;
+  setSelectedVoice: (voice: EdgeVoiceId) => void;
   prewarmVoice: () => void;
   startDemo: (fromIndex?: number) => void;
   stopDemo: () => void;
@@ -81,22 +73,22 @@ const AutonomousDemoContext = createContext<AutonomousDemoContextValue>({
   stepIndex: 0,
   totalSteps: DEMO_SCRIPT_STEPS.length,
   currentStep: DEMO_SCRIPT_STEPS[0],
-  voiceMode: 'duo',
-  kokoroVoice: 'am_adam',
-  activeSpeakerName: 'Bella',
+  voiceMode: 'duo-studio',
+  selectedVoice: 'en-US-AndrewMultilingualNeural',
+  activeSpeakerName: 'Ava',
   activeSpeakerRole: 'bella',
-  activeTier: 'browser',
-  activeVoiceLabel: 'Bella',
+  activeTier: 'edge-static',
+  activeVoiceLabel: 'Ava',
   cursor: DEFAULT_CURSOR,
-  setVoiceMode: () => { },
-  setKokoroVoice: () => { },
-  prewarmVoice: () => { },
-  startDemo: () => { },
-  stopDemo: () => { },
-  pauseDemo: () => { },
-  resumeDemo: () => { },
-  nextStep: () => { },
-  prevStep: () => { },
+  setVoiceMode: () => {},
+  setSelectedVoice: () => {},
+  prewarmVoice: () => {},
+  startDemo: () => {},
+  stopDemo: () => {},
+  pauseDemo: () => {},
+  resumeDemo: () => {},
+  nextStep: () => {},
+  prevStep: () => {},
 });
 
 export function useAutonomousDemo() {
@@ -122,6 +114,24 @@ function findDemoElement(targetId: string): HTMLElement | null {
   return visible || matches[0] || document.getElementById(targetId);
 }
 
+function resolveEdgeVoiceForStep(
+  step: DemoStep,
+  mode: VoiceEngineMode,
+  selectedVoice: EdgeVoiceId
+): EdgeVoiceId {
+  if (mode === 'duo-studio') {
+    return step.speaker === 'bella'
+      ? 'en-US-AvaMultilingualNeural'
+      : 'en-US-AndrewMultilingualNeural';
+  }
+  if (mode === 'duo-india') {
+    return step.speaker === 'bella'
+      ? 'en-IN-NeerjaExpressiveNeural'
+      : 'en-IN-PrabhatNeural';
+  }
+  return selectedVoice;
+}
+
 export function AutonomousDemoProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || '/';
@@ -131,10 +141,14 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
-  const [voiceMode, setVoiceMode] = useState<VoiceEngineMode>('duo');
-  const [kokoroVoice, setKokoroVoice] = useState<KokoroVoiceOption>('am_adam');
-  const [activeTier, setActiveTier] = useState<'kokoro' | 'browser' | 'captions'>('browser');
-  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('Bella');
+  const [voiceMode, setVoiceMode] = useState<VoiceEngineMode>('duo-studio');
+  const [selectedVoice, setSelectedVoice] = useState<EdgeVoiceId>(
+    'en-US-AndrewMultilingualNeural'
+  );
+  const [activeTier, setActiveTier] = useState<
+    'edge-static' | 'edge-live' | 'browser' | 'captions'
+  >('edge-static');
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('Ava');
   const [cursor, setCursor] = useState<CursorVisualState>(DEFAULT_CURSOR);
 
   const cursorPosRef = useRef({ x: 160, y: 120 });
@@ -151,8 +165,16 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
   }, []);
 
   const prewarmVoice = useCallback(() => {
-    void demoVoiceEngine.prewarmKokoro();
-  }, []);
+    const firstStep = DEMO_SCRIPT_STEPS[0];
+    if (!firstStep) return;
+    const hostVoice = resolveEdgeVoiceForStep(firstStep, voiceMode, selectedVoice);
+    demoVoiceEngine.prefetchStep(
+      firstStep.id,
+      firstStep.spokenText || firstStep.subtitleText,
+      voiceMode,
+      hostVoice
+    );
+  }, [voiceMode, selectedVoice]);
 
   const cancelInFlight = useCallback(() => {
     if (rafRef.current !== null) {
@@ -213,7 +235,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
 
       const waitForElement = async (
         targetId: string,
-        timeoutMs = 5500
+        timeoutMs = 2600
       ): Promise<HTMLElement | null> => {
         const deadline = performance.now() + timeoutMs;
         while (!signal.aborted && performance.now() < deadline) {
@@ -222,12 +244,12 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
             const rect = el.getBoundingClientRect();
             if (rect.width > 0 || rect.height > 0) return el;
           }
-          await waitMs(85);
+          await waitMs(70);
         }
         return findDemoElement(targetId);
       };
 
-      const animateCursorTo = (tx: number, ty: number, label?: string, durationMs = 420) =>
+      const animateCursorTo = (tx: number, ty: number, label?: string, durationMs = 380) =>
         new Promise<void>((resolve) => {
           if (signal.aborted) {
             resolve();
@@ -281,12 +303,12 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
           actionLabel: `Opening ${path}...`,
         }));
         router.push(path);
-        const deadline = performance.now() + 4500;
+        const deadline = performance.now() + 3500;
         while (!signal.aborted && performance.now() < deadline) {
           if (pathnameRef.current === path) break;
-          await waitMs(70);
+          await waitMs(65);
         }
-        await waitMs(220);
+        await waitMs(180);
       };
 
       const scrollToTarget = async (targetId: string, label?: string): Promise<boolean> => {
@@ -296,12 +318,12 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
           setCursor((prev) => ({ ...prev, visible: true, actionLabel: label }));
         }
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        await waitMs(460);
+        await waitMs(400);
         if (signal.aborted) return false;
         const rect = el.getBoundingClientRect();
         const tx = Math.min(window.innerWidth - 28, Math.max(24, rect.left + rect.width * 0.5));
-        const ty = Math.min(window.innerHeight - 90, Math.max(24, rect.top + rect.height * 0.35));
-        await animateCursorTo(tx, ty, label, 360);
+        const ty = Math.min(window.innerHeight - 28, Math.max(24, rect.top + rect.height * 0.35));
+        await animateCursorTo(tx, ty, label, 340);
         return true;
       };
 
@@ -309,12 +331,12 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
         const el = await waitForElement(targetId);
         if (!el || signal.aborted) return null;
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        await waitMs(260);
+        await waitMs(220);
         if (signal.aborted) return null;
         const rect = el.getBoundingClientRect();
         const tx = Math.min(window.innerWidth - 24, Math.max(20, rect.left + rect.width / 2));
-        const ty = Math.min(window.innerHeight - 90, Math.max(20, rect.top + rect.height / 2));
-        await animateCursorTo(tx, ty, label, 400);
+        const ty = Math.min(window.innerHeight - 24, Math.max(20, rect.top + rect.height / 2));
+        await animateCursorTo(tx, ty, label, 360);
         return el;
       };
 
@@ -324,7 +346,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
 
         const rect = el.getBoundingClientRect();
         const rx = Math.min(window.innerWidth - 24, Math.max(20, rect.left + rect.width / 2));
-        const ry = Math.min(window.innerHeight - 90, Math.max(20, rect.top + rect.height / 2));
+        const ry = Math.min(window.innerHeight - 24, Math.max(20, rect.top + rect.height / 2));
 
         setCursor((prev) => ({
           ...prev,
@@ -339,11 +361,11 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
           actionLabel: label ?? prev.actionLabel,
         }));
 
-        await waitMs(150);
+        await waitMs(130);
         if (signal.aborted) return false;
 
         el.click();
-        await waitMs(180);
+        await waitMs(150);
         if (!signal.aborted) {
           setCursor((prev) => ({ ...prev, clicking: false }));
         }
@@ -370,7 +392,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
         }
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
-        await waitMs(220);
+        await waitMs(180);
         return true;
       };
 
@@ -393,7 +415,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
             actionLabel: label || 'Scrolling...',
           }));
           window.scrollBy({ top: deltaY, behavior: 'smooth' });
-          await waitMs(480);
+          await waitMs(440);
         },
         scrollToTop: async (label?: string) => {
           if (signal.aborted) return;
@@ -401,7 +423,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
             setCursor((prev) => ({ ...prev, visible: true, actionLabel: label }));
           }
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          await waitMs(380);
+          await waitMs(340);
         },
         fillInput,
       };
@@ -409,7 +431,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
     [router, three]
   );
 
-  // Execute active step and prefetch the NEXT speaker turn's Kokoro audio in background
+  // Execute active step and prefetch the next turn smoothly without UI blocking
   useEffect(() => {
     if (!isRunning || isPaused) return;
 
@@ -424,23 +446,21 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
     abortControllerRef.current = controller;
     const api = createRuntimeApi(controller.signal);
 
-    const resolveVoiceForStep = (s: DemoStep): KokoroVoiceOption => {
-      if (voiceMode === 'duo') {
-        return s.speaker === 'bella' ? 'af_bella' : 'am_adam';
-      }
-      return kokoroVoice;
-    };
+    const activeVoice = resolveEdgeVoiceForStep(step, voiceMode, selectedVoice);
 
-    const currentHostVoice = resolveVoiceForStep(step);
-
-    if (voiceMode === 'duo' || voiceMode === 'single') {
-      void demoVoiceEngine.prewarmKokoro();
-      const nextStepCandidate = DEMO_SCRIPT_STEPS[stepIndex + 1];
-      if (nextStepCandidate) {
-        const nextText = nextStepCandidate.spokenText || nextStepCandidate.subtitleText;
-        void demoVoiceEngine.prefetchAudio(nextText, resolveVoiceForStep(nextStepCandidate));
+    // Non-blocking prefetch for step N+1 after UI animations begin
+    const nextStepCandidate = DEMO_SCRIPT_STEPS[stepIndex + 1];
+    const prefetchTimer = window.setTimeout(() => {
+      if (nextStepCandidate && !controller.signal.aborted) {
+        const nextVoice = resolveEdgeVoiceForStep(nextStepCandidate, voiceMode, selectedVoice);
+        demoVoiceEngine.prefetchStep(
+          nextStepCandidate.id,
+          nextStepCandidate.spokenText || nextStepCandidate.subtitleText,
+          voiceMode,
+          nextVoice
+        );
       }
-    }
+    }, 150);
 
     let cancelled = false;
     (async () => {
@@ -450,9 +470,10 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
 
         const spoken = step.spokenText || step.subtitleText;
         const speechPromise = demoVoiceEngine.speakStep({
+          stepId: step.id,
           text: spoken,
           mode: voiceMode,
-          kokoroVoice: currentHostVoice,
+          voiceName: activeVoice,
           fallbackDurationMs: step.estimatedMs,
           signal: controller.signal,
           onTierSelected: (tier, voiceLabel) => {
@@ -464,8 +485,6 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
         });
 
         const choreographyPromise = step.execute(api);
-
-        // Strictly synchronize audio `onended` + visual choreography before advancing
         await Promise.all([choreographyPromise, speechPromise]);
 
         if (cancelled || controller.signal.aborted || runEpochRef.current !== currentEpoch) return;
@@ -482,15 +501,15 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
 
     return () => {
       cancelled = true;
+      window.clearTimeout(prefetchTimer);
       controller.abort();
       demoVoiceEngine.stopAll();
     };
-  }, [isRunning, isPaused, stepIndex, voiceMode, kokoroVoice, createRuntimeApi, stopDemo]);
+  }, [isRunning, isPaused, stepIndex, voiceMode, selectedVoice, createRuntimeApi, stopDemo]);
 
   const startDemo = useCallback(
     (fromIndex = 0) => {
       cancelInFlight();
-      void demoVoiceEngine.prewarmKokoro();
       const clamped = Math.max(0, Math.min(DEMO_SCRIPT_STEPS.length - 1, fromIndex));
       const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
       cursorPosRef.current = { x: Math.round(winW * 0.5), y: 120 };
@@ -501,7 +520,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
         x: cursorPosRef.current.x,
         y: cursorPosRef.current.y,
         visible: true,
-        actionLabel: 'Starting Dialogue Tour...',
+        actionLabel: 'Starting Edge Neural Tour...',
       });
       setIsRunning(true);
     },
@@ -535,18 +554,18 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
   }, [isRunning, cancelInFlight]);
 
   const currentStep = DEMO_SCRIPT_STEPS[stepIndex] || DEMO_SCRIPT_STEPS[0];
+  const resolvedVoice = resolveEdgeVoiceForStep(currentStep, voiceMode, selectedVoice);
+  const voiceMeta = EDGE_VOICE_MAP.get(resolvedVoice);
   const activeSpeakerRole: 'adam' | 'bella' =
-    voiceMode === 'duo'
-      ? currentStep.speaker
-      : kokoroVoice === 'af_bella' || kokoroVoice === 'af_heart'
-      ? 'bella'
-      : 'adam';
+    voiceMeta?.gender === 'female' ? 'bella' : 'adam';
   const activeSpeakerName =
-    voiceMode === 'duo'
+    voiceMode === 'captions'
+      ? 'Captions'
+      : voiceMode === 'browser'
       ? currentStep.speaker === 'bella'
-        ? 'Bella'
-        : 'Adam'
-      : SHORT_VOICE_LABEL[kokoroVoice];
+        ? 'Host B'
+        : 'Host A'
+      : voiceMeta?.shortName || 'Andrew';
 
   const value = useMemo<AutonomousDemoContextValue>(
     () => ({
@@ -556,14 +575,14 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
       totalSteps: DEMO_SCRIPT_STEPS.length,
       currentStep,
       voiceMode,
-      kokoroVoice,
+      selectedVoice,
       activeSpeakerName,
       activeSpeakerRole,
       activeTier,
       activeVoiceLabel,
       cursor,
       setVoiceMode,
-      setKokoroVoice,
+      setSelectedVoice,
       prewarmVoice,
       startDemo,
       stopDemo,
@@ -578,7 +597,7 @@ export function AutonomousDemoProvider({ children }: { children: React.ReactNode
       stepIndex,
       currentStep,
       voiceMode,
-      kokoroVoice,
+      selectedVoice,
       activeSpeakerName,
       activeSpeakerRole,
       activeTier,
