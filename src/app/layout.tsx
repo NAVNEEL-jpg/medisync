@@ -67,9 +67,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSerif.variable} ${dmSans.variable} ${notoDevanagari.variable} ${notoBengali.variable} h-full antialiased overflow-x-hidden`}
+      className={`${instrumentSerif.variable} ${dmSans.variable} ${notoDevanagari.variable} ${notoBengali.variable} h-full antialiased overflow-x-clip`}
     >
-      <body className="min-h-full flex flex-col overflow-x-hidden w-full max-w-full bg-[var(--paper)] text-[var(--ink)] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
+      <body className="min-h-full flex flex-col overflow-x-clip w-full max-w-full bg-[var(--paper)] text-[var(--ink)] font-body selection:bg-[#c7dfd5] selection:text-[#102e31]">
         <AuthProvider>
           <AssistiveProvider>
             <TelemetryProvider>

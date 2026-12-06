@@ -1,24 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
   Pause,
   Play,
   SkipBack,
   SkipForward,
   Square,
   Volume2,
-  Captions,
 } from 'lucide-react';
 import { useAutonomousDemo } from '@/context/AutonomousDemoContext';
-import type { NeuralVoiceOption, VoiceEngineMode } from '@/lib/demoVoiceEngine';
-
-function formatClock(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+import {
+  KOKORO_VOICE_CHOICES,
+  KokoroVoiceOption,
+} from '@/lib/demoVoiceEngine';
 
 export function DemoDirectorOverlay() {
   const {
@@ -27,35 +24,65 @@ export function DemoDirectorOverlay() {
     stepIndex,
     totalSteps,
     currentStep,
-    elapsedMs,
-    targetTotalMs,
     voiceMode,
-    neuralVoice,
-    activeTier,
+    kokoroVoice,
+    activeSpeakerName,
+    activeSpeakerRole,
     activeVoiceLabel,
     cursor,
     setVoiceMode,
-    setNeuralVoice,
-    stopDemo,
+    setKokoroVoice,
     pauseDemo,
     resumeDemo,
     nextStep,
     prevStep,
+    stopDemo,
   } = useAutonomousDemo();
+
+  const [collapsed, setCollapsed] = useState(false);
 
   if (!isRunning) return null;
 
   const progressPct = Math.min(100, Math.round(((stepIndex + 1) / totalSteps) * 100));
+  const selectValue =
+    voiceMode === 'captions'
+      ? 'captions'
+      : voiceMode === 'browser'
+      ? 'browser'
+      : voiceMode === 'duo'
+      ? 'duo'
+      : kokoroVoice;
+
+  const handleVoiceChange = (val: string) => {
+    if (val === 'captions') {
+      setVoiceMode('captions');
+      return;
+    }
+    if (val === 'browser') {
+      setVoiceMode('browser');
+      return;
+    }
+    if (val === 'duo') {
+      setVoiceMode('duo');
+      return;
+    }
+    setVoiceMode('single');
+    setKokoroVoice(val as KokoroVoiceOption);
+  };
+
+  const speakerBadgeClass =
+    activeSpeakerRole === 'bella'
+      ? 'bg-[#df6657] text-white'
+      : 'bg-[#2a6f67] text-[#f2eee4]';
 
   return (
     <>
-      {/* ── Virtual High-Contrast Pointer Cursor & Ripple Ring ── */}
+      {/* Glowing Virtual Pointer Cursor, Click Ripples & Attached Action Tag */}
       {cursor.visible && (
         <div
           aria-hidden="true"
           className="fixed inset-0 pointer-events-none z-[75]"
         >
-          {/* Click Ripple Ring */}
           {cursor.rippleId > 0 && (
             <span
               key={cursor.rippleId}
@@ -64,7 +91,6 @@ export function DemoDirectorOverlay() {
             />
           )}
 
-          {/* Moving Virtual Mouse Cursor + Action Pill */}
           <div
             style={{
               transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
@@ -91,7 +117,7 @@ export function DemoDirectorOverlay() {
 
             {cursor.actionLabel && (
               <div
-                className={`absolute top-4 max-w-[160px] sm:max-w-[260px] truncate px-2.5 py-1 rounded-full bg-[#102e31]/95 text-[#f2eee4] border border-[#72aaa0]/60 shadow-lg text-[11px] font-semibold whitespace-nowrap backdrop-blur-sm ${
+                className={`absolute top-4 max-w-[165px] sm:max-w-[260px] truncate px-2.5 py-0.5 rounded-full bg-[#0f2926]/95 text-[#f2eee4] border border-[#72aaa0]/60 shadow-lg text-[11px] font-semibold whitespace-nowrap backdrop-blur-sm ${
                   cursor.badgeFlipLeft ? 'right-8' : 'left-7'
                 }`}
               >
@@ -102,117 +128,142 @@ export function DemoDirectorOverlay() {
         </div>
       )}
 
-      {/* ── Sleek Bottom Autonomous Demo Dock ── */}
-      <aside
-        aria-label="Automated 4-Minute Voice Tour Controls"
-        data-demo-target="demo-director-dock"
-        className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[min(95vw,780px)] z-[70] rounded-[22px] bg-[#102e31]/95 backdrop-blur-md text-[#f2eee4] border border-[#366f68]/70 shadow-[0_18px_45px_rgba(9,19,34,0.45)] p-3.5 sm:px-5 sm:py-4 space-y-2.5"
-      >
-        {/* Top Metadata + Progress Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#df6657] text-white font-bold uppercase tracking-wider shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              {currentStep.act}
-            </span>
-            <span className="font-semibold text-[#9ad0c6] truncate">
-              {currentStep.title}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5 font-mono text-[#c7dfd5] shrink-0 tnum">
-            <span>
-              Step {stepIndex + 1}/{totalSteps}
-            </span>
-            <span>·</span>
-            <span>
-              {formatClock(elapsedMs)} / ~{formatClock(targetTotalMs)}
-            </span>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#72aaa0] to-[#df6657] transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-
-        {/* Live Subtitles Caption Strip */}
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-[12px] sm:text-[13.5px] leading-snug text-[#f2eee4] bg-black/25 border border-white/10 rounded-xl px-3.5 py-2"
+      {/* Ultra-Minimal Bottom Floating Subtitle & Playback Pill (<= 56px height, zero total timer) */}
+      {collapsed ? (
+        <aside
+          aria-label="Automated Demo Controls Collapsed"
+          data-demo-target="demo-director-dock"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] h-[38px] px-3 py-1 rounded-full backdrop-blur-md bg-[#0f2926]/85 text-[#f2eee4] border border-[#366f68]/70 shadow-lg flex items-center gap-2"
         >
-          {currentStep.narration}
-        </p>
-
-        {/* Playback + Voice Selector Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          {/* Voice Mode & Speaker Selector */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span
-              data-demo-target="demo-voice-badge"
-              title={`Active TTS Engine (${activeTier}): ${activeVoiceLabel}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[#9ad0c6] font-semibold max-w-[205px] truncate"
-            >
-              {activeTier === 'captions' ? (
-                <Captions className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="truncate">{activeVoiceLabel || activeTier}</span>
-            </span>
-
-            <select
-              aria-label="Demo voice mode"
-              value={voiceMode}
-              onChange={(e) => setVoiceMode(e.target.value as VoiceEngineMode)}
-              className="h-7 px-2 rounded-full bg-[#163638] text-[#f2eee4] border border-white/20 text-[11px] font-semibold cursor-pointer focus:outline-none"
-            >
-              <option value="auto">Auto (en-IN Neural → Neerja)</option>
-              <option value="browser">en-IN Browser (Neerja / Google India)</option>
-              <option value="neural">Neural Studio Only</option>
-              <option value="captions">Subtitles Only</option>
-            </select>
-
-            {(voiceMode === 'auto' || voiceMode === 'neural') && (
-              <select
-                aria-label="Neural English voice"
-                value={neuralVoice}
-                onChange={(e) => setNeuralVoice(e.target.value as NeuralVoiceOption)}
-                className="h-7 px-2 rounded-full bg-[#163638] text-[#f2eee4] border border-white/20 text-[11px] font-semibold cursor-pointer focus:outline-none"
-              >
-                <option value="Kore">Voice: Kore (en-IN)</option>
-                <option value="Aoede">Voice: Aoede (en-IN)</option>
-                <option value="Puck">Voice: Puck</option>
-                <option value="Charon">Voice: Charon</option>
-              </select>
-            )}
+          <span
+            data-demo-target="demo-speaker-pill"
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${speakerBadgeClass}`}
+          >
+            {activeSpeakerName}
+          </span>
+          <span className="text-[10.5px] font-mono font-bold text-[#9ad0c6] whitespace-nowrap">
+            {stepIndex + 1} / {totalSteps}
+          </span>
+          <button
+            type="button"
+            onClick={isPaused ? resumeDemo : pauseDemo}
+            aria-label={isPaused ? 'Resume demo' : 'Pause demo'}
+            className="w-6 h-6 rounded-full bg-[#9ad0c6] text-[#0f2926] flex items-center justify-center cursor-pointer"
+          >
+            {isPaused ? <Play className="w-3 h-3 fill-current" /> : <Pause className="w-3 h-3" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand demo bar"
+            className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={stopDemo}
+            aria-label="Stop Automate demo (Escape)"
+            className="w-6 h-6 rounded-full bg-[#df6657] text-white flex items-center justify-center cursor-pointer"
+          >
+            <Square className="w-2.5 h-2.5 fill-current" />
+          </button>
+        </aside>
+      ) : (
+        <aside
+          aria-label="Automated Demo Subtitle Pill"
+          data-demo-target="demo-director-dock"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[min(96vw,672px)] max-w-2xl z-[70] max-h-[56px] px-3 py-1.5 rounded-full backdrop-blur-md bg-[#0f2926]/85 text-[#f2eee4] border border-[#366f68]/70 shadow-[0_14px_34px_rgba(9,19,34,0.45)] flex items-center gap-1.5 sm:gap-2 overflow-hidden"
+        >
+          {/* Thin edge progress indicator */}
+          <div className="pointer-events-none absolute bottom-0 left-5 right-5 h-[2px] bg-white/10 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#72aaa0] to-[#df6657] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
 
-          {/* Transport Buttons */}
-          <div className="flex items-center gap-1.5">
+          {/* Active Speaker Pill (Adam / Bella) */}
+          <span
+            data-demo-target="demo-speaker-pill"
+            title={`Active host: ${activeSpeakerName} (${activeVoiceLabel})`}
+            className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition-colors ${speakerBadgeClass}`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-white/90 animate-pulse" />
+            <span>{activeSpeakerName}</span>
+          </span>
+
+          {/* Compact Step Pill (no total duration timestamp) */}
+          <span
+            data-demo-target="demo-step-pill"
+            title={currentStep.act}
+            className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/10 text-[#9ad0c6] text-[10px] font-mono font-bold whitespace-nowrap"
+          >
+            <span className="hidden md:inline">Step</span>
+            <span>
+              {stepIndex + 1}/{totalSteps}
+            </span>
+          </span>
+
+          {/* Crisp 1-2 Line Subtitle Caption */}
+          <p
+            role="status"
+            aria-live="polite"
+            data-demo-target="demo-subtitle-text"
+            className="flex-1 min-w-0 text-xs sm:text-[13px] leading-[15px] sm:leading-[17px] text-[#f2eee4] line-clamp-2"
+          >
+            {currentStep.subtitleText}
+          </p>
+
+          {/* Compact Low-Profile Controls */}
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <label className="sr-only" htmlFor="demo-kokoro-voice-select">
+              Kokoro voice selector
+            </label>
+            <div className="inline-flex items-center gap-1 h-6 sm:h-7 pl-1.5 pr-1 rounded-full bg-white/10 border border-white/15 text-[#9ad0c6]">
+              <Volume2 className="w-3 h-3 shrink-0" />
+              <select
+                id="demo-kokoro-voice-select"
+                aria-label="Kokoro voice selector"
+                title={`Active voice: ${activeVoiceLabel}`}
+                value={selectValue}
+                onChange={(e) => handleVoiceChange(e.target.value)}
+                className="bg-transparent text-[10px] font-semibold text-[#f2eee4] max-w-[36px] sm:max-w-[80px] truncate cursor-pointer focus:outline-none [&>option]:bg-[#0f2926] [&>option]:text-[#f2eee4]"
+              >
+                <option value="duo">Duo (Adam + Bella)</option>
+                {KOKORO_VOICE_CHOICES.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+                <option value="browser">Browser Male/Fem</option>
+                <option value="captions">Captions</option>
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={prevStep}
               disabled={stepIndex === 0}
               aria-label="Previous demo step"
-              className="min-h-[32px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+              title="Previous step"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition"
             >
-              <SkipBack className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Prev</span>
+              <SkipBack className="w-3 h-3" />
             </button>
 
             <button
               type="button"
               onClick={isPaused ? resumeDemo : pauseDemo}
               aria-label={isPaused ? 'Resume demo' : 'Pause demo'}
-              className="min-h-[32px] px-3 py-1 rounded-full bg-[#9ad0c6] text-[#102e31] hover:bg-[#c7dfd5] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+              title={isPaused ? 'Resume' : 'Pause'}
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#9ad0c6] text-[#0f2926] hover:bg-[#c7dfd5] inline-flex items-center justify-center cursor-pointer transition"
             >
-              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              <span>{isPaused ? 'Resume' : 'Pause'}</span>
+              {isPaused ? (
+                <Play className="w-3 h-3 fill-current" />
+              ) : (
+                <Pause className="w-3 h-3" />
+              )}
             </button>
 
             <button
@@ -220,24 +271,34 @@ export function DemoDirectorOverlay() {
               onClick={nextStep}
               disabled={stepIndex >= totalSteps - 1}
               aria-label="Next demo step"
-              className="min-h-[32px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+              title="Next step"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition"
             >
-              <span className="hidden sm:inline">Next</span>
-              <SkipForward className="w-3.5 h-3.5" />
+              <SkipForward className="w-3 h-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse demo bar"
+              title="Minimize subtitle pill"
+              className="hidden sm:inline-flex w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center cursor-pointer transition"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={stopDemo}
               aria-label="Stop Automate demo (Escape)"
-              className="min-h-[32px] px-3 py-1 rounded-full bg-[#df6657] hover:bg-[#c54f40] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+              title="Stop (Esc)"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#df6657] hover:bg-[#c54f40] text-white inline-flex items-center justify-center cursor-pointer transition"
             >
-              <Square className="w-3 h-3 fill-current" />
-              <span>Stop (Esc)</span>
+              <Square className="w-2.5 h-2.5 fill-current" />
             </button>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
     </>
   );
 }

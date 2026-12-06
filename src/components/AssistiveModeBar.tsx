@@ -204,6 +204,7 @@ export function AssistiveModeBar({
                   <button
                     key={l.code}
                     type="button"
+                    data-demo-target={`assistive-lang-${l.code}`}
                     onClick={() => {
                       setLanguage(l.code);
                       setShowLanguageDropdown(false);

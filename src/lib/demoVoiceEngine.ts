@@ -1,45 +1,132 @@
 'use client';
 
-export type VoiceEngineMode = 'auto' | 'neural' | 'browser' | 'captions';
+export type VoiceEngineMode = 'duo' | 'single' | 'browser' | 'captions';
 
-export type NeuralVoiceOption = 'Aoede' | 'Kore' | 'Puck' | 'Charon';
+export type KokoroVoiceOption =
+  | 'am_adam'
+  | 'af_bella'
+  | 'am_michael'
+  | 'bm_george'
+  | 'am_onyx'
+  | 'af_heart';
+
+export const KOKORO_VOICE_CHOICES: ReadonlyArray<{
+  id: KokoroVoiceOption;
+  label: string;
+}> = [
+  { id: 'am_adam', label: 'Adam (Male)' },
+  { id: 'af_bella', label: 'Bella (Female)' },
+  { id: 'am_michael', label: 'Michael (Male)' },
+  { id: 'bm_george', label: 'George (UK Male)' },
+  { id: 'am_onyx', label: 'Onyx (Deep Male)' },
+  { id: 'af_heart', label: 'Heart (Female)' },
+];
 
 export interface SpeakStepResult {
-  tierUsed: 'neural' | 'browser' | 'captions';
-  voiceLabel?: string;
+  tierUsed: 'kokoro' | 'browser' | 'captions';
+  voiceLabel: string;
   aborted: boolean;
 }
 
-const VOICE_PRIORITY_PATTERNS: RegExp[] = [
+interface KokoroRawAudio {
+  toBlob?: () => Blob;
+  toWav?: () => ArrayBuffer;
+  audio?: Float32Array;
+  sampling_rate?: number;
+}
+
+interface KokoroInstance {
+  generate: (
+    text: string,
+    options?: { voice?: string; speed?: number }
+  ) => Promise<KokoroRawAudio>;
+}
+
+const KOKORO_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+
+const MALE_VOICE_PRIORITY_PATTERNS: RegExp[] = [
+  /Microsoft\s+Prabhat/i,
+  /Microsoft\s+Guy\s+Online.*Natural/i,
+  /Microsoft\s+Andrew/i,
+  /Microsoft\s+Brian/i,
+  /Microsoft\s+Ryan/i,
+  /Google\s+UK\s+English\s+Male/i,
+  /\b(Rishi|Daniel|Alex|Oliver|Arthur)\b/i,
+  /Microsoft\s+David/i,
+  /Microsoft\s+George/i,
+  /Microsoft\s+Mark/i,
+  /en-IN/i,
+  /en-GB/i,
+  /en-US/i,
+];
+
+const FEMALE_VOICE_PRIORITY_PATTERNS: RegExp[] = [
   /Microsoft\s+Neerja\s+Online.*Natural/i,
   /Microsoft\s+Neerja/i,
-  /Google\s+English\s+India/i,
-  /Google.*English.*India/i,
-  /Microsoft\s+Prabhat/i,
-  /\b(Veena|Rishi|Isha|Ananya|Lekha)\b/i,
-  /en-IN/i,
   /Microsoft\s+Aria\s+Online.*Natural/i,
   /Microsoft\s+Jenny/i,
-  /Google\s+US\s+English/i,
   /Google\s+UK\s+English\s+Female/i,
-  /Samantha/i,
+  /Google\s+US\s+English/i,
+  /\b(Veena|Samantha|Zira|Hazel|Susan)\b/i,
+  /en-IN/i,
   /en-US/i,
   /en-GB/i,
 ];
 
+function isFemaleKokoroVoice(voice: KokoroVoiceOption): boolean {
+  return voice.startsWith('af_') || voice.startsWith('bf_');
+}
+
+function float32PcmToWavBlob(samples: Float32Array, sampleRate = 24000): Blob {
+  const dataLen = samples.length * 2;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const view = new DataView(buf);
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataLen, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
 class DemoVoiceEngine {
+  private kokoroModel: KokoroInstance | null = null;
+  private kokoroInitPromise: Promise<KokoroInstance | null> | null = null;
+  private kokoroStatus: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   private audioBlobCache = new Map<string, string>();
-  private inflightPrefetch = new Map<string, Promise<string | null>>();
+  private inflightSynth = new Map<string, Promise<string | null>>();
   private activeAudio: HTMLAudioElement | null = null;
   private activeTimer: number | null = null;
   private activeResolve: ((res: SpeakStepResult) => void) | null = null;
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private listenersBound = false;
-  private neuralUnavailableSession = false;
 
-  /**
-   * Initializes browser voice list listener cleanly once in client context.
-   */
+  public getKokoroStatus(): 'idle' | 'loading' | 'ready' | 'failed' {
+    return this.kokoroStatus;
+  }
+
   public preloadVoices(): SpeechSynthesisVoice[] {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return [];
@@ -62,14 +149,12 @@ class DemoVoiceEngine {
     return this.cachedVoices;
   }
 
-  /**
-   * Selects the highest-clarity studio English voice available on the user's OS/browser.
-   */
-  public selectBestEnglishVoice(): SpeechSynthesisVoice | null {
+  public selectBestBrowserVoice(preferFemale = false): SpeechSynthesisVoice | null {
     const voices = this.cachedVoices.length > 0 ? this.cachedVoices : this.preloadVoices();
     if (voices.length === 0) return null;
 
-    for (const pattern of VOICE_PRIORITY_PATTERNS) {
+    const patterns = preferFemale ? FEMALE_VOICE_PRIORITY_PATTERNS : MALE_VOICE_PRIORITY_PATTERNS;
+    for (const pattern of patterns) {
       const match = voices.find((v) => pattern.test(v.name) || pattern.test(v.lang));
       if (match) return match;
     }
@@ -77,66 +162,86 @@ class DemoVoiceEngine {
     return voices.find((v) => v.lang.toLowerCase().startsWith('en')) || voices[0];
   }
 
-  /**
-   * Returns a compact human-readable label for the selected Indian-English / Natural browser voice.
-   */
-  public getSelectedBrowserVoiceLabel(): string {
-    const match = this.selectBestEnglishVoice();
-    if (!match) return 'System English';
-    return `${match.name} (${match.lang || 'en-IN'})`;
-  }
+  public prewarmKokoro(): Promise<KokoroInstance | null> {
+    if (typeof window === 'undefined') return Promise.resolve(null);
+    if (this.kokoroModel) return Promise.resolve(this.kokoroModel);
+    if (this.kokoroInitPromise) return this.kokoroInitPromise;
 
-  /**
-   * Prefetches neural TTS WAV audio for upcoming narration steps so transitions have 0 lag.
-   */
-  public async prefetchNeural(text: string, voiceName: NeuralVoiceOption = 'Aoede'): Promise<string | null> {
-    if (typeof window === 'undefined' || this.neuralUnavailableSession) return null;
-    const key = `${voiceName}:${text.trim()}`;
-    const existingUrl = this.audioBlobCache.get(key);
-    if (existingUrl) return existingUrl;
-
-    const existingPromise = this.inflightPrefetch.get(key);
-    if (existingPromise) return existingPromise;
-
-    const task = (async () => {
+    this.kokoroStatus = 'loading';
+    this.kokoroInitPromise = (async () => {
       try {
-        const res = await fetch('/api/tts/narrate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voiceName }),
-        });
-
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (!res.ok || !contentType.includes('audio/')) {
-          if (contentType.includes('application/json')) {
-            const meta = (await res.json().catch(() => null)) as { mode?: string } | null;
-            if (meta?.mode === 'browser-fallback') {
-              // Avoid repeated failed neural calls within the same offline/unconfigured session
-              this.neuralUnavailableSession = true;
-            }
-          }
+        const mod = await import('kokoro-js');
+        const KokoroTTS = mod?.KokoroTTS;
+        if (!KokoroTTS) {
+          this.kokoroStatus = 'failed';
           return null;
         }
 
-        const blob = await res.blob();
-        if (blob.size < 64) return null;
-        const objectUrl = URL.createObjectURL(blob);
-        this.audioBlobCache.set(key, objectUrl);
-        return objectUrl;
+        const instance = (await KokoroTTS.from_pretrained(KOKORO_MODEL_ID, {
+          dtype: 'q8',
+        })) as unknown as KokoroInstance;
+
+        this.kokoroModel = instance;
+        this.kokoroStatus = 'ready';
+        return instance;
       } catch {
+        this.kokoroStatus = 'failed';
         return null;
-      } finally {
-        this.inflightPrefetch.delete(key);
       }
     })();
 
-    this.inflightPrefetch.set(key, task);
+    return this.kokoroInitPromise;
+  }
+
+  public async prefetchAudio(
+    spokenText: string,
+    voice: KokoroVoiceOption = 'am_adam'
+  ): Promise<string | null> {
+    if (typeof window === 'undefined') return null;
+    const clean = spokenText.trim();
+    if (!clean) return null;
+
+    const cacheKey = `${voice}:${clean}`;
+    const cachedUrl = this.audioBlobCache.get(cacheKey);
+    if (cachedUrl) return cachedUrl;
+
+    const existing = this.inflightSynth.get(cacheKey);
+    if (existing) return existing;
+
+    if (!this.kokoroModel) {
+      void this.prewarmKokoro();
+      return null;
+    }
+
+    const task = (async () => {
+      try {
+        const model = this.kokoroModel;
+        if (!model) return null;
+        const rawAudio = await model.generate(clean, { voice, speed: 1.0 });
+        let blob: Blob | null = null;
+        if (typeof rawAudio.toBlob === 'function') {
+          blob = rawAudio.toBlob();
+        } else if (typeof rawAudio.toWav === 'function') {
+          blob = new Blob([rawAudio.toWav()], { type: 'audio/wav' });
+        } else if (rawAudio.audio) {
+          blob = float32PcmToWavBlob(rawAudio.audio, rawAudio.sampling_rate || 24000);
+        }
+
+        if (!blob || blob.size < 64) return null;
+        const url = URL.createObjectURL(blob);
+        this.audioBlobCache.set(cacheKey, url);
+        return url;
+      } catch {
+        return null;
+      } finally {
+        this.inflightSynth.delete(cacheKey);
+      }
+    })();
+
+    this.inflightSynth.set(cacheKey, task);
     return task;
   }
 
-  /**
-   * Stops any active neural HTMLAudio, Web Speech utterance, or caption timer immediately.
-   */
   public stopAll() {
     if (this.activeTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(this.activeTimer);
@@ -150,7 +255,7 @@ class DemoVoiceEngine {
         this.activeAudio.pause();
         this.activeAudio.currentTime = 0;
       } catch {
-        // ignore audio stop errors
+        // ignore stop errors
       }
       this.activeAudio = null;
     }
@@ -166,94 +271,98 @@ class DemoVoiceEngine {
     if (this.activeResolve) {
       const resolve = this.activeResolve;
       this.activeResolve = null;
-      resolve({ tierUsed: 'captions', aborted: true });
+      resolve({ tierUsed: 'captions', voiceLabel: 'Stopped', aborted: true });
     }
   }
 
-  /**
-   * Computes readable caption fallback timing so headless or muted browsers maintain natural demo pacing.
-   */
   public estimateReadableMs(text: string, hintMs?: number): number {
     if (hintMs && hintMs > 0) return hintMs;
     const words = text.trim().split(/\s+/).filter(Boolean).length;
-    return Math.max(2400, Math.round((words / 2.65) * 1000));
+    return Math.max(2600, Math.round((words / 2.4) * 1000));
   }
 
-  /**
-   * Plays narration through Tier 1 Neural TTS, Tier 2 natural SpeechSynthesis, or Tier 3 caption pacing,
-   * awaiting full playback completion (`onended`) or immediate abort signal.
-   */
   public async speakStep(options: {
     text: string;
     mode: VoiceEngineMode;
-    neuralVoice?: NeuralVoiceOption;
+    kokoroVoice?: KokoroVoiceOption;
     fallbackDurationMs?: number;
     signal?: AbortSignal;
-    onTierSelected?: (tier: 'neural' | 'browser' | 'captions', voiceLabel?: string) => void;
+    onTierSelected?: (tier: 'kokoro' | 'browser' | 'captions', voiceLabel: string) => void;
   }): Promise<SpeakStepResult> {
     this.stopAll();
 
     if (options.signal?.aborted) {
-      return { tierUsed: 'captions', voiceLabel: 'Subtitles Only', aborted: true };
+      return { tierUsed: 'captions', voiceLabel: 'Captions', aborted: true };
     }
 
+    const voice = options.kokoroVoice || 'am_adam';
+    const preferFemale = isFemaleKokoroVoice(voice);
     const durationMs = this.estimateReadableMs(options.text, options.fallbackDurationMs);
 
     if (options.mode === 'captions') {
-      options.onTierSelected?.('captions', 'Subtitles Only');
+      options.onTierSelected?.('captions', 'Captions');
       return this.waitTimedCaptions(durationMs, options.signal);
     }
 
-    const activeNeuralVoice = options.neuralVoice || 'Kore';
+    // Tier 1: Kokoro-82M (q8 quantized client ONNX)
+    if (options.mode === 'duo' || options.mode === 'single') {
+      void this.prewarmKokoro();
 
-    // Tier 1: Indian-English Neural Studio TTS WAV Audio
-    if (options.mode === 'auto' || options.mode === 'neural') {
-      const blobUrl = await this.prefetchNeural(options.text, activeNeuralVoice);
+      let blobUrl = this.audioBlobCache.get(`${voice}:${options.text.trim()}`) || null;
+      if (!blobUrl && this.kokoroModel) {
+        blobUrl = await Promise.race([
+          this.prefetchAudio(options.text, voice),
+          new Promise<null>((r) => window.setTimeout(() => r(null), 9000)),
+        ]);
+      }
+
       if (options.signal?.aborted) {
-        return { tierUsed: 'neural', voiceLabel: `${activeNeuralVoice} (en-IN)`, aborted: true };
+        return { tierUsed: 'kokoro', voiceLabel: `Kokoro · ${voice}`, aborted: true };
       }
 
       if (blobUrl) {
-        options.onTierSelected?.('neural', `${activeNeuralVoice} (en-IN Studio)`);
-        const played = await this.playAudioUrl(blobUrl, durationMs, options.signal);
+        const label = `Kokoro · ${voice}`;
+        options.onTierSelected?.('kokoro', label);
+        const played = await this.playAudioUrl(blobUrl, durationMs, label, options.signal);
         if (played !== null) return played;
       }
     }
 
     if (options.signal?.aborted) {
-      return { tierUsed: 'captions', voiceLabel: 'Subtitles Only', aborted: true };
+      return { tierUsed: 'captions', voiceLabel: 'Captions', aborted: true };
     }
 
-    // Tier 2: Browser Web Speech Synthesis (Microsoft Neerja / Google English India -> Natural English)
+    // Tier 2: Matching Male/Female Browser SpeechSynthesis Fallback
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const voices = this.preloadVoices();
-      const bestVoice = this.selectBestEnglishVoice();
-      if (voices.length > 0 && bestVoice) {
-        const label = `${bestVoice.name} (${bestVoice.lang || 'en-IN'})`;
-        options.onTierSelected?.('browser', label);
-        const speechResult = await this.playSpeechSynthesis(
+      const matchedVoice = this.selectBestBrowserVoice(preferFemale);
+      if (voices.length > 0 && matchedVoice) {
+        options.onTierSelected?.('browser', matchedVoice.name);
+        const speechRes = await this.playSpeechSynthesis(
           options.text,
-          bestVoice,
+          matchedVoice,
+          preferFemale,
           durationMs,
           options.signal
         );
-        if (speechResult !== null) return { ...speechResult, voiceLabel: label };
+        if (speechRes !== null) return speechRes;
       }
     }
 
-    // Tier 3: Synchronized Caption Timing Fallback (e.g. muted/headless browser with 0 OS voices)
-    options.onTierSelected?.('captions', 'Synchronized Subtitles');
+    // Tier 3: Timed Caption Cadence
+    options.onTierSelected?.('captions', 'Captions');
     return this.waitTimedCaptions(durationMs, options.signal);
   }
 
   private playAudioUrl(
     url: string,
     maxGuardMs: number,
+    voiceLabel: string,
     signal?: AbortSignal
   ): Promise<SpeakStepResult | null> {
     return new Promise((resolve) => {
       if (signal?.aborted) {
-        resolve({ tierUsed: 'neural', aborted: true });
+        resolve({ tierUsed: 'kokoro', voiceLabel, aborted: true });
         return;
       }
 
@@ -271,7 +380,7 @@ class DemoVoiceEngine {
         signal?.removeEventListener('abort', onAbort);
         this.activeAudio = null;
         this.activeResolve = null;
-        resolve(failed ? null : { tierUsed: 'neural', aborted });
+        resolve(failed ? null : { tierUsed: 'kokoro', voiceLabel, aborted });
       };
 
       const onAbort = () => finish(true, false);
@@ -281,25 +390,22 @@ class DemoVoiceEngine {
       audio.onended = () => finish(false, false);
       audio.onerror = () => finish(false, true);
 
-      // Guard timeout so hung audio elements never stall the walkthrough indefinitely
-      this.activeTimer = window.setTimeout(() => finish(false, false), maxGuardMs + 6000);
+      this.activeTimer = window.setTimeout(() => finish(false, false), maxGuardMs + 7000);
 
-      audio.play().catch(() => {
-        // Autoplay restriction or decode issue -> fall through cleanly to Tier 2/3
-        finish(false, true);
-      });
+      audio.play().catch(() => finish(false, true));
     });
   }
 
   private playSpeechSynthesis(
     text: string,
     voice: SpeechSynthesisVoice,
+    preferFemale: boolean,
     fallbackDurationMs: number,
     signal?: AbortSignal
   ): Promise<SpeakStepResult | null> {
     return new Promise((resolve) => {
       if (signal?.aborted) {
-        resolve({ tierUsed: 'browser', aborted: true });
+        resolve({ tierUsed: 'browser', voiceLabel: voice.name, aborted: true });
         return;
       }
 
@@ -307,9 +413,9 @@ class DemoVoiceEngine {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.voice = voice;
-        utterance.lang = voice.lang || 'en-IN';
-        utterance.rate = 0.98;
-        utterance.pitch = 1.0;
+        utterance.lang = voice.lang || 'en-US';
+        utterance.rate = 0.99;
+        utterance.pitch = preferFemale ? 1.06 : 0.94;
 
         let settled = false;
         let started = false;
@@ -327,7 +433,11 @@ class DemoVoiceEngine {
           }
           signal?.removeEventListener('abort', onAbort);
           this.activeResolve = null;
-          resolve(fallbackToCaption ? null : { tierUsed: 'browser', aborted });
+          resolve(
+            fallbackToCaption
+              ? null
+              : { tierUsed: 'browser', voiceLabel: voice.name, aborted }
+          );
         };
 
         const onAbort = () => {
@@ -345,24 +455,21 @@ class DemoVoiceEngine {
           }
           resumeGuard = window.setInterval(() => {
             try {
-              if (window.speechSynthesis.paused) {
-                window.speechSynthesis.resume();
-              }
+              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
             } catch {
-              // ignore resume guard errors
+              // ignore
             }
           }, 9000);
         };
         utterance.onend = () => finish(false, false);
         utterance.onerror = () => finish(false, true);
 
-        // If browser audio subsystem is silent/blocked and onstart never fires within 900ms, use timed captions
         startWatchdog = window.setTimeout(() => {
           if (!started && !settled) {
             window.speechSynthesis.cancel();
             finish(false, true);
           }
-        }, 900);
+        }, 850);
 
         this.activeTimer = window.setTimeout(() => finish(false, false), fallbackDurationMs + 5000);
         window.speechSynthesis.speak(utterance);
@@ -375,7 +482,7 @@ class DemoVoiceEngine {
   private waitTimedCaptions(durationMs: number, signal?: AbortSignal): Promise<SpeakStepResult> {
     return new Promise((resolve) => {
       if (signal?.aborted) {
-        resolve({ tierUsed: 'captions', aborted: true });
+        resolve({ tierUsed: 'captions', voiceLabel: 'Captions', aborted: true });
         return;
       }
 
@@ -389,7 +496,7 @@ class DemoVoiceEngine {
         }
         signal?.removeEventListener('abort', onAbort);
         this.activeResolve = null;
-        resolve({ tierUsed: 'captions', aborted });
+        resolve({ tierUsed: 'captions', voiceLabel: 'Captions', aborted });
       };
 
       const onAbort = () => finish(true);

@@ -1,0 +1,199 @@
+================================================================================
+MEDISYNC CARELINK - TWO-HOST KOKORO-82M SCRIPT (ADAM + BELLA · 07:30.0)
+================================================================================
+TTS Engine         : kokoro-js (onnx-community/Kokoro-82M-v1.0-ONNX, dtype: q8)
+Dialogue Hosts     : Host A Adam (am_adam) + Host B Bella (af_bella)
+Source of Truth    : src/lib/demoScript.ts (38 steps, 450000ms = 07:30.0)
+Phonetic Mapping   : Navneel Dutta -> Naw-bho-neel Dawt-to
+                     Saptarshi Adhikari -> Shawp-tor-shee O-dhee-ka-ree
+================================================================================
+
+[01/38] [00:00.0 -> 00:14.0] [BELLA (af_bella)] Act 1 · Overview | Welcome & CareLink Vision
+  Route      : /
+  Spoken TTS : Welcome everyone! Today we are exploring MediSync CareLink — Care Within Reach. Built by Naw-bho-neel Dawt-to and Shawp-tor-shee O-dhee-ka-ree for Design for Bharat twenty twenty-seven, it brings emergency health continuity together with a wearable pendant.
+  HUD Caption: Welcome to MediSync CareLink — built by Navneel Dutta & Saptarshi Adhikari for Design for Bharat 2027.
+
+[02/38] [00:14.0 -> 00:29.0] [ADAM  (am_adam) ] Act 1 · Overview | Golden-Hour Problem & Rural Context
+  Route      : /
+  Spoken TTS : Exactly, Bella. And scrolling right past our Live Medical Wire shows why it matters on the ground: India is approaching one hundred and fifty-three million seniors, one in three experiences a fall each year, sixty-eight percent reach trauma rooms missing medication records, and rural clinics face a four-point-two times specialist shortage.
+  HUD Caption: India faces 153M seniors, 1 in 3 annual falls, 68% missing ER medication history, and a 4.2x specialist gap.
+
+[03/38] [00:29.0 -> 00:42.0] [BELLA (af_bella)] Act 1 · Overview | Biosurveillance Radar & Direct Connectivity
+  Route      : /
+  Spoken TTS : Notice the Biosurveillance Radar right below—pulling live public health advisories for clinicians and ASHA camps. Now Adam, what stops an emergency alert if an older adult drops or forgets their smartphone?
+  HUD Caption: Biosurveillance Radar streams clinical alerts, while CareLink connects over Wi-Fi without needing a smartphone.
+
+[04/38] [00:42.0 -> 00:56.0] [ADAM  (am_adam) ] Act 1 · Overview | Hero 3D Alert States & Hardware Launch
+  Route      : /
+  Spoken TTS : Great question — the phone is completely optional because CareLink talks over Wi-Fi on its own. Look at Standby, SOS, and Fall halos right on our hero twin, and now let us take a closer look inside the hardware engineering.
+  HUD Caption: Direct Wi-Fi keeps the pendant autonomous across Standby, SOS, and Fall states before entering 3D CAD.
+
+[05/38] [00:56.0 -> 01:08.0] [BELLA (af_bella)] Act 2 · Hardware BOM | Wearable Lanyard & Exterior CAD
+  Route      : /hardware
+  Spoken TTS : Here in the CAD workbench, Shawp-tor-shee O-dhee-ka-ree modelled a light chamfered shell worn comfortably on a lanyard. Adam, walk us through what actually sits inside this pendant.
+  HUD Caption: Saptarshi Adhikari modeled the chest lanyard chassis cleanly before we unpack the internal electronics.
+
+[06/38] [01:08.0 -> 01:19.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | Launching 10-Part Exploded CAD
+  Route      : /hardware
+  Spoken TTS : Gladly — let us open up the lazy-loaded ten-part exploded CAD assembly. Watch how the matte front shell and optical shield lift cleanly apart so we can inspect each module one by one.
+  HUD Caption: Switching to lazy-loaded 10-Part Exploded CAD separates the protective shells from every internal sensor.
+
+[07/38] [01:19.0 -> 01:35.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | ESP32-WROOM-32D Dual-Core MCU
+  Route      : /hardware
+  Spoken TTS : First at the core sits the E-S-P thirty-two WROOM thirty-two-D dual-core microcontroller. It drives our direct Wi-Fi H-T-T-P-S client, keeps Bluetooth Low Energy optional rather than mandatory, and buffers offline emergency packets safely inside local non-volatile flash memory.
+  HUD Caption: ESP32-WROOM-32D handles dual-core sensor fusion, direct Wi-Fi HTTPS, optional BLE, and NVS/SPIFFS ring buffering.
+
+[08/38] [01:35.0 -> 01:51.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | MAX30102 Optical PPG Sensor
+  Route      : /hardware
+  Spoken TTS : Next is the MAX30102 optical heart-rate and pulse oximeter. Using red and infrared light with signal-quality filtering, it estimates pulse and oxygen saturation — and we explicitly frame this as wellness telemetry so emergency doctors verify clinically.
+  HUD Caption: MAX30102 estimates BPM and SpO₂ via red/IR light with perfusion filtering (wellness telemetry, not diagnostic).
+
+[09/38] [01:51.0 -> 02:06.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | MPU6050 6-Axis IMU Fall Detector
+  Route      : /hardware
+  Spoken TTS : Beside it sits the M-P-U sixty-fifty six-axis accelerometer and gyroscope. When it detects sudden free-fall and impact spikes, firmware kicks off a calm ten-second local cancellation countdown right on the wearable before troubling anyone.
+  HUD Caption: MPU6050 6-axis IMU detects sudden impact spikes and starts a local 10-second false-alarm cancel countdown.
+
+[10/38] [02:06.0 -> 02:19.0] [BELLA (af_bella)] Act 2 · Hardware BOM | 0.96" I2C OLED Status Display
+  Route      : /hardware
+  Spoken TTS : I love that thoughtfulness on the user experience too — up front, this crisp zero-point-nine-six inch I-two-C OLED lets an older parent check their pulse, Wi-Fi state, and immediate SOS confirmation without squinting at a phone.
+  HUD Caption: 0.96" I2C OLED gives elderly wearers clear visual BPM, SpO₂, Wi-Fi state, and instant SOS confirmation.
+
+[11/38] [02:19.0 -> 02:31.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | 85dB Local Piezo Buzzer
+  Route      : /hardware
+  Spoken TTS : And paired right beside that screen is an eighty-five decibel piezo buzzer. It chimes for fall-countdown alerts, SOS confirmation, and connectivity warnings so nearby neighbours hear right away even during an outage.
+  HUD Caption: 85dB Piezo Buzzer delivers immediate local SOS audio, fall-countdown ticks, and network alerts.
+
+[12/38] [02:31.0 -> 02:44.0] [BELLA (af_bella)] Act 2 · Hardware BOM | Dedicated Physical SOS Interrupt Button
+  Route      : /hardware
+  Spoken TTS : What really helps in practice is separating triggers: this tactile SOS switch fires on a dedicated hardware interrupt, letting conscious users facing chest pain or dizziness trigger instant help cleanly apart from fall detection.
+  HUD Caption: Recessed tactile SOS button runs on a dedicated hardware interrupt, strictly separate from automatic fall detection.
+
+[13/38] [02:44.0 -> 02:57.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | 3.7V 320mAh Li-Po & USB-C Charging Board
+  Route      : /hardware
+  Spoken TTS : Driving everything is a rechargeable three-point-seven volt, three hundred and twenty milliamp-hour Li-Po cell paired with a USB-C regulation board, tucked neatly into Shawp-tor-shee O-dhee-ka-ree’s rear casing cavity.
+  HUD Caption: Rechargeable 3.7V 320mAh Li-Po battery and regulated USB-C board fit inside the sealed cavity.
+
+[14/38] [02:57.0 -> 03:09.0] [ADAM  (am_adam) ] Act 2 · Hardware BOM | Simulated SOS & Fall Alert States
+  Route      : /hardware
+  Spoken TTS : Now let us test the live state toggles. Tapping Simulated SOS and Simulated Fall drives immediate visual alerts on the three-D pendant so teams can inspect behavior safely.
+  HUD Caption: Triggering Test SOS and Test Fall previews the live 3D alert states cleanly on the hardware twin.
+
+[15/38] [03:09.0 -> 03:21.0] [BELLA (af_bella)] Act 2 · Hardware BOM | Zooming Out to Cloud Architecture
+  Route      : /hardware
+  Spoken TTS : Once that button gets pressed in a real home emergency, how does the ESP32 reach our cloud safely? Let us zoom back out and check the architecture.
+  HUD Caption: Zooming back out before tracing the direct ESP32-to-Firebase REST protocol.
+
+[16/38] [03:21.0 -> 03:35.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | 4-Layer Architecture · Phone Optional
+  Route      : /architecture
+  Spoken TTS : Here is why we avoided fragile Bluetooth-only links: in our four-layer architecture, the ESP32 posts straight over Wi-Fi H-T-T-P-S into Next.js APIs and Firebase Firestore, keeping the smartphone strictly optional.
+  HUD Caption: Direct Wi-Fi HTTPS (ESP32 → Next.js REST API → Firebase Firestore) makes any smartphone optional.
+
+[17/38] [03:35.0 -> 03:50.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | Dedicated Device REST Endpoints
+  Route      : /architecture
+  Spoken TTS : That contract splits cleanly across dedicated REST endpoints: telemetry packets, critical SOS and fall events, device heartbeats, remote config thresholds, command queues, and completion acknowledgements.
+  HUD Caption: Purpose-built endpoints cover /telemetry, /events, /heartbeat, /config, /commands, and /acknowledge.
+
+[18/38] [03:50.0 -> 04:03.0] [BELLA (af_bella)] Act 3 · Direct ESP32 API | Config Polling & Idempotent Offline Sync
+  Route      : /architecture
+  Spoken TTS : And notice how smart that resilience is for families: two-way config polling updates thresholds remotely, while deterministic clientEventId keys prevent duplicate emergency dispatches whenever patchy Wi-Fi reconnects.
+  HUD Caption: Two-way config polling and deterministic clientEventId keys keep offline queue retries duplicate-free.
+
+[19/38] [04:03.0 -> 04:15.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | Server-Side Medical Context Retrieval
+  Route      : /architecture
+  Spoken TTS : For privacy, we never leave sensitive patient history sitting on wearable flash. When CARELINK-ESP32-001 sends an alert, the backend resolves it to patient M-S-1-0-2-4 server-side and pulls allergies and implants straight into emergency responders’ view.
+  HUD Caption: Server resolves CARELINK-ESP32-001 to Patient MS1024 without storing sensitive PHI on the device.
+
+[20/38] [04:15.0 -> 04:25.0] [BELLA (af_bella)] Act 3 · Direct ESP32 API | Field Reality Check & Registry Entry
+  Route      : /architecture
+  Spoken TTS : Our field reality checklist keeps hardware claims honest for real clinics. Now Adam, show us how the server actually authenticates each ESP32 token in Admin Device Management.
+  HUD Caption: Design safeguards bound prototype claims honestly before we step into Section 30 device authentication.
+
+[21/38] [04:25.0 -> 04:39.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | Provisioning CARELINK-ESP32-001 to MS1024
+  Route      : /admin/devices
+  Spoken TTS : Gladly — let us enter CARELINK-ESP32-001, bind it to patient M-S-1-0-2-4, and generate a fresh CSPRNG Bearer token. Every single unit receives an isolated credential rather than sharing one master key.
+  HUD Caption: Binding CARELINK-ESP32-001 to patient MS1024 mints a fresh CSPRNG per-device Bearer credential.
+
+[22/38] [04:39.0 -> 04:52.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | One-Time Secret & SHA-256 Storage
+  Route      : /admin/devices
+  Spoken TTS : Look at the secret panel: the token renders exactly once for flashing into ESP32 NVS storage, while Firestore only ever keeps the SHA-256 hash.
+  HUD Caption: Plaintext secret displays once for ESP32 NVS flashing while Firestore retains only its SHA-256 hash.
+
+[23/38] [04:52.0 -> 05:04.0] [BELLA (af_bella)] Act 3 · Direct ESP32 API | Per-Device Rotation, Revocation & Buzzer Ping
+  Route      : /admin/devices
+  Spoken TTS : And practically speaking, if a pendant ever gets misplaced at a railway station, administrators can rotate credentials, test the buzzer, or revoke that single device immediately without disrupting anyone else.
+  HUD Caption: Admins rotate compromised tokens, revoke lost hardware cleanly, or ping the pendant buzzer remotely.
+
+[24/38] [05:04.0 -> 05:15.0] [ADAM  (am_adam) ] Act 3 · Direct ESP32 API | Device Auth & Communication Logs
+  Route      : /admin/devices
+  Spoken TTS : All token verifications and rejections land cleanly in the audit ledger right below. Now Bella, take us through the eight stages of Care in Practice.
+  HUD Caption: Every device API verification and failure lands in the immutable Section 30 audit trail.
+
+[25/38] [05:15.0 -> 05:23.0] [BELLA (af_bella)] Act 4 · 8-Stage Tour | Stage 01 · Comfortable Chest Standby
+  Route      : /care-in-practice/01-standby
+  Spoken TTS : With pleasure! Stage one is everyday comfort — worn lightly on the chest, CareLink tracks calm resting baselines quietly without nagging notifications.
+  HUD Caption: Stage 01: Quiet low-power chest wear monitors resting baselines without intrusive alarms.
+
+[26/38] [05:23.0 -> 05:31.0] [ADAM  (am_adam) ] Act 4 · 8-Stage Tour | Stage 02 · One-Press Physical SOS
+  Route      : /care-in-practice/02-one-press-sos
+  Spoken TTS : In Stage two, one firm press on that tactile switch fires an immediate Wi-Fi alert cleanly around any locked smartphone.
+  HUD Caption: Stage 02: One firm button press sends direct Wi-Fi SOS without touching a phone screen.
+
+[27/38] [05:31.0 -> 05:39.5] [BELLA (af_bella)] Act 4 · 8-Stage Tour | Stage 03 · 10-Second Fall Verification
+  Route      : /care-in-practice/03-fall-check
+  Spoken TTS : Stage three handles sudden falls gently: the ten-second local countdown protects families from false alarms while catching genuine emergencies.
+  HUD Caption: Stage 03: MPU6050 impact detection gives elders a calm 10-second window to cancel accidental bumps.
+
+[28/38] [05:39.5 -> 05:47.5] [ADAM  (am_adam) ] Act 4 · 8-Stage Tour | Stage 04 · Synchronized Family Alert
+  Route      : /care-in-practice/04-family-notify
+  Spoken TTS : Stage four updates the family caregiver dashboard synchronously, letting relatives confirm response in one tap.
+  HUD Caption: Stage 04: Caregivers receive live alert cards and acknowledge dispatch straight back to the wearable.
+
+[29/38] [05:47.5 -> 05:56.0] [BELLA (af_bella)] Act 4 · 8-Stage Tour | Stage 05 · Trilingual En / Hi / Bn Guidance
+  Route      : /care-in-practice/05-voice-assist
+  Spoken TTS : Stage five centers elder dignity — speaking gentle medication reminders across English, Hindi, and Bengali for low-vision independence.
+  HUD Caption: Stage 05: Calm spoken medication guidance preserves elder independence across English, Hindi, and Bengali.
+
+[30/38] [05:56.0 -> 06:04.0] [ADAM  (am_adam) ] Act 4 · 8-Stage Tour | Stage 06 · Rural ASHA Offline Queue
+  Route      : /care-in-practice/06-offline-queue
+  Spoken TTS : Stage six guarantees rural reliability: ASHA kiosks buffer camp intakes inside IndexedDB during signal dropouts until syncing completes.
+  HUD Caption: Stage 06: Offline IndexedDB queueing protects rural ASHA camp workflows during signal drops.
+
+[31/38] [06:04.0 -> 06:12.0] [BELLA (af_bella)] Act 4 · 8-Stage Tour | Stage 07 · Battery-Free Revocable QR
+  Route      : /care-in-practice/07-battery-free-qr
+  Spoken TTS : Stage seven solves dead batteries during trauma: an indelible emergency QR card works anytime and revokes cleanly if misplaced.
+  HUD Caption: Stage 07: Laser-etched revocable QR stays readable anytime with zero battery power.
+
+[32/38] [06:12.0 -> 06:20.0] [BELLA (af_bella)] Act 4 · 8-Stage Tour | Stage 08 · Hospital ER Break-Glass Triage
+  Route      : /care-in-practice/08-er-break-glass
+  Spoken TTS : And Stage eight brings everything into emergency triage — surfacing life-saving allergy flags under eight-point-four seconds. Let us watch all workspaces synchronize live.
+  HUD Caption: Stage 08: Audited Break-Glass reveals Penicillin allergies and implants under 8.4 seconds.
+
+[33/38] [06:20.0 -> 06:32.5] [ADAM  (am_adam) ] Act 5 · Workspaces | Synchronized 3-Pane Care Circle Simulation
+  Route      : /simulation
+  Spoken TTS : Look how cleanly all three portals line up here. Watch as we trigger Suspected Fall and Manual SOS — the pendant, one-point-one second caregiver feed, and ER triage terminal react in lockstep.
+  HUD Caption: Simulating Fall and SOS aligns the Pendant, Caregiver Feed (1.1s), and ER Intake side by side.
+
+[34/38] [06:32.5 -> 06:46.0] [BELLA (af_bella)] Act 5 · Workspaces | Citizen Vault · AAA Contrast, En/Hi/Bn & QR Flip
+  Route      : /vault
+  Spoken TTS : Inside the Citizen Health Vault, elders toggle WCAG AAA high contrast, switch smoothly between English, Hindi, and Bengali, and flip their zero-battery emergency QR badge ready for first responders.
+  HUD Caption: Senior Vault toggles AAA High Contrast, English/Hindi/Bengali speech, and flips the Zero-Battery QR card.
+
+[35/38] [06:46.0 -> 06:56.0] [BELLA (af_bella)] Act 5 · Workspaces | Caregiver Desk & Alert Lifecycle Ack
+  Route      : /caregiver
+  Spoken TTS : Next on the Caregiver Desk, family members send a reassuring chime straight back to the wearable and mark active emergency alerts acknowledged cleanly.
+  HUD Caption: Caregivers send calm reassurance back to the pendant and acknowledge incoming alerts in one click.
+
+[36/38] [06:56.0 -> 07:07.0] [ADAM  (am_adam) ] Act 5 · Workspaces | Hospital ER Triage & Break-Glass Ledger
+  Route      : /er-triage
+  Spoken TTS : Switching hats to emergency medicine: pulling patient MS-IND-89421 resolves critical Penicillin allergy, coronary stent history, and an audited Break-Glass log under eight-point-four seconds.
+  HUD Caption: ER Terminal resolves Penicillin anaphylaxis, LAD cardiac stents, and Break-Glass audit trails under 8.4s.
+
+[37/38] [07:07.0 -> 07:18.0] [BELLA (af_bella)] Act 5 · Workspaces | ASHA Rural Camp Offline Queue
+  Route      : /asha
+  Spoken TTS : Finally for India’s rural outreach, the ASHA Kiosk records citizen enrollments offline in IndexedDB so camps never stall when signal drops.
+  HUD Caption: ASHA Kiosk queues rural enrollments inside IndexedDB and syncs cleanly whenever signal returns.
+
+[38/38] [07:18.0 -> 07:30.0] [ADAM  (am_adam) ] Act 5 · Closing | Care Within Reach · Closing Summary
+  Route      : /
+  Spoken TTS : From a chest-worn ESP32 pendant to trauma rooms in seconds, MediSync CareLink puts life-saving continuity back in patients’ hands. Thank you for exploring it with Bella and me — on behalf of Naw-bho-neel Dawt-to and Shawp-tor-shee O-dhee-ka-ree.
+  HUD Caption: MediSync CareLink — Navneel Dutta & Saptarshi Adhikari · Design for Bharat 2027.

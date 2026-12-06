@@ -49,7 +49,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const { user, logOut } = useAuth();
   const { prefs, setLanguage, setHighContrast } = useAssistive();
-  const { isRunning: demoRunning, startDemo, stopDemo } = useAutonomousDemo();
+  const { isRunning: demoRunning, startDemo, stopDemo, prewarmVoice } = useAutonomousDemo();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDossierModal, setShowDossierModal] = useState(false);
   const [showVoiceCommandModal, setShowVoiceCommandModal] = useState(false);
@@ -81,7 +81,7 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f7f4] text-[#17383a] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#f5f7f4] text-[#17383a] overflow-x-clip">
       {/* Persistent Top Navbar */}
       <header className="sticky top-0 z-40 glass border-b border-[#dbe3dd]">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between gap-3">
@@ -116,8 +116,10 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               data-demo-target="automate-btn"
+              onMouseEnter={prewarmVoice}
+              onFocus={prewarmVoice}
               onClick={() => (demoRunning ? stopDemo() : startDemo(0))}
-              title={demoRunning ? 'Stop Automated 4-Min Demo' : 'Start 4-Min Automate Voice & Cursor Tour'}
+              title={demoRunning ? 'Stop Automated Demo' : 'Start Automate Voice & Cursor Tour'}
               className={`min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 ${
                 demoRunning
                   ? 'bg-[#102e31] text-[#f2eee4] border border-[#72aaa0]'
@@ -213,6 +215,8 @@ export function PersistentShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               data-demo-target="automate-btn-mobile"
+              onMouseEnter={prewarmVoice}
+              onFocus={prewarmVoice}
               onClick={() => (demoRunning ? stopDemo() : startDemo(0))}
               className={`sm:hidden min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer ${
                 demoRunning
