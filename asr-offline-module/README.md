@@ -1,7 +1,7 @@
 # MediSync External ASR Module: AI4Bharat/Svarah + OpenAI Whisper Fine-Tuning
 
 > **Architectural Separation (TTS vs. ASR)**
-> - **Automate Demo Narrator (Text-to-Speech):** Runs cleanly inside the Next.js frontend & Vercel serverless backend via [`src/lib/demoVoiceEngine.ts`](../src/lib/demoVoiceEngine.ts) and [`src/app/api/tts/narrate/route.ts`](../src/app/api/tts/narrate/route.ts), prioritizing **Indian-English (`en-IN`) voices** (`Microsoft Neerja`, `Google English India`, Gemini Neural TTS) with synchronized subtitle pacing.
+> - **Automate Demo Narrator (Text-to-Speech):** Runs with zero browser WASM/ONNX hang via [`src/lib/demoVoiceEngine.ts`](../src/lib/demoVoiceEngine.ts) and [`src/app/api/tts/narrate/route.ts`](../src/app/api/tts/narrate/route.ts), streaming pre-generated static `duo-studio` MP3s (`Andrew` + `Ava`) and 20 ranked Microsoft Edge Neural TTS S/A/B-tier voices (`msedge-tts`) including **Indian-English (`en-IN`)** hosts (`Prabhat` & `Neerja Expressive`).
 > - **Patient Voice Input (Speech-to-Text / ASR):** [`openai/whisper`](https://github.com/openai/whisper) fine-tuned on [`AI4Bharat/Svarah`](https://github.com/AI4Bharat/Svarah) is **Speech-to-Text only**. Because PyTorch + CUDA Whisper weights exceed Vercel's serverless bundle budget, training and custom checkpoint hosting live in this decoupled external module and plug into [`POST /api/asr/transcribe`](../src/app/api/asr/transcribe/route.ts) via `WHISPER_ASR_ENDPOINT`.
 
 ---

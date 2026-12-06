@@ -1,22 +1,23 @@
 ---
 name: Feature Request
-about: Suggest an idea or clinical enhancement for MediSync
+about: Propose an improvement for CareLink IoT hardware, clinical workspaces, 3D CAD, or speech pipeline
 title: '[FEAT] '
 labels: enhancement
 assignees: ''
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+**Target Area**
+- [ ] CareLink Hardware / ESP32 Firmware
+- [ ] Clinical Portals & FHIR / ABDM Schema
+- [ ] Interactive 3D CAD Explorer (`@react-three/fiber`)
+- [ ] Voice Narration (Edge Neural TTS) / Patient ASR (`Svarah` + `Whisper`)
+- [ ] Security / Section 30 Device Auth / Accessibility (WCAG AAA)
 
-**Describe the Solution You'd Like**
-A clear and concise description of what you want to happen.
+**Problem / Motivation**
+What workflow, patient safety check, or clinical pain point does this address?
 
-**Clinical / Patient Impact**
-Describe how this enhancement improves emergency triage, physician charting, or patient safety.
+**Proposed Solution**
+Concise specification of UI routes, REST endpoints, firmware changes, or voice/ASR flow.
 
-**Describe Alternatives You've Considered**
-A clear and concise description of any alternative solutions or features you've considered.
-
-**Additional Context**
-Add any other context, wireframes, or FHIR resource references here.
+**Safety & Truthfulness Check**
+Does this introduce any clinical claims, sensor assumptions, or new storage fields requiring audit logging?

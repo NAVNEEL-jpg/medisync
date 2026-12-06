@@ -34,6 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Firebase service account JSONs & logs (never commit secrets)
+*firebase-adminsdk*.json
+serviceAccountKey*.json
+service-account*.json
+*.log
+
 
 # vercel
 .vercel

@@ -30,8 +30,8 @@ Thank you for your interest in contributing to MediSync! Together, we can build 
 * **Icons**: Use [Lucide React](https://lucide.dev/) for clinical and navigational icons.
 * **Component Design**:
   - Keep components modular and single-responsibility.
-  - Follow accessible design standards (WCAG 2.1 AA) with high-contrast text for medical triage displays.
-  - Never introduce unverified dependencies or ad-hoc design utilities that conflict with the established palette (`--clr-navy`, `--clr-coral`, `--clr-mint`, `--clr-rose`).
+  - Follow accessible design standards (WCAG AAA Assistive Mode compatible) with high-contrast text for medical triage displays.
+  - Never introduce unverified dependencies or ad-hoc design utilities that conflict with the CareLink Botanical tokens (`--paper`, `--ink`, `--teal`, `--coral`, `--cream`).
 
 ---
 
@@ -44,9 +44,11 @@ Before submitting your Pull Request, ensure that:
    ```
 2. **Production Build Compiles**:
    ```bash
-   npm run build
+   npm run build   # executes: next build --webpack
    ```
    *Your build must complete with 0 TypeScript or Next.js route errors.*
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/readmegpt.md](docs/readmegpt.md) for the complete system specification.
 
 ---
 
