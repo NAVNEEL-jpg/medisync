@@ -8,6 +8,7 @@ import React, {
   useCallback,
 } from 'react';
 import { AccessibilityPreferences } from '@/lib/types';
+import { demoVoiceEngine } from '@/lib/demoVoiceEngine';
 
 export interface AssistiveContextType {
   prefs: AccessibilityPreferences;
@@ -214,26 +215,13 @@ export function AssistiveProvider({ children }: { children: React.ReactNode }) {
 
   const speak = useCallback(
     (text: string) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window))
-        return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang =
-        prefs.language === 'hi'
-          ? 'hi-IN'
-          : prefs.language === 'bn'
-          ? 'bn-IN'
-          : 'en-IN';
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
+      void demoVoiceEngine.speakQuick(text, prefs.language);
     },
     [prefs.language]
   );
 
   const stopSpeaking = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    demoVoiceEngine.stopAll();
   }, []);
 
   const t = useCallback(

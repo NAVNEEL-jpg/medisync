@@ -331,6 +331,7 @@
 .animate-marquee {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marquee 38s linear infinite;
 }
 
@@ -354,16 +355,16 @@
    ========================================================================== */
 
 .glass {
-  background: rgba(245, 247, 244, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(245, 247, 244, 0.95);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--line);
 }
 
 .glass-light {
-  background: rgba(250, 251, 248, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(250, 251, 248, 0.95);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--line);
 }
 

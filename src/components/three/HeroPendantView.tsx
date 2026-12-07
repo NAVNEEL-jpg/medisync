@@ -66,6 +66,11 @@ function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps
   const gltf = useGLTF('/models/carelink-emergency-pendant.glb');
   const rootRef = useRef<THREE.Group>(null);
   const pulseLightRef = useRef<THREE.PointLight>(null);
+  const onLoadedRef = useRef(onLoaded);
+
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
 
   const normalized = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -77,28 +82,13 @@ function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps
 
     const scale = 2.15 / (size.y || 1);
     clone.position.copy(center).multiplyScalar(-1);
-    clone.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) {
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-      }
-    });
 
     return { object: clone, scale };
   }, [gltf.scene]);
 
   useEffect(() => {
-    onLoaded();
-    return () => {
-      normalized.object.traverse((child) => {
-        const mesh = child as THREE.Mesh;
-        if (mesh.isMesh) {
-          mesh.geometry?.dispose?.();
-        }
-      });
-    };
-  }, [normalized, onLoaded]);
+    onLoadedRef.current();
+  }, [normalized]);
 
   useFrame((state, delta) => {
     if (!rootRef.current) return;
@@ -147,12 +137,25 @@ export function HeroPendantView({
   className = '',
 }: HeroPendantViewProps) {
   const { webglReady, reducedMotion, registerHeroHandlers } = useThreeBridge();
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(true);
   const [glbReady, setGlbReady] = useState(false);
   const [cameraPose, setCameraPose] = useState<HeroCameraPose>({
     distance: 4.1,
     azimuth: 0,
     revision: 0,
   });
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '220px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     registerHeroHandlers({
@@ -180,7 +183,7 @@ export function HeroPendantView({
   }, [registerHeroHandlers]);
 
   return (
-    <div className={`relative w-full h-full overflow-hidden rounded-[26px] ${className}`}>
+    <div ref={hostRef} className={`relative w-full h-full overflow-hidden rounded-[26px] ${className}`}>
       {/* Instant lightweight SVG placeholder (stays visible in High Contrast or before GLB stream finishes) */}
       <div
         className={`absolute inset-0 transition-opacity duration-500 flex items-center justify-center pointer-events-none ${
@@ -195,15 +198,19 @@ export function HeroPendantView({
         />
       </div>
 
-      {/* Shared Single-Context 3D Portal Viewport */}
+      {/* Shared Single-Context 3D Portal Viewport (pauses WebGL work when scrolled off-screen) */}
       {webglReady && (
-        <View className="w-full h-full relative cursor-grab active:cursor-grabbing">
+        <View
+          visible={inView}
+          frames={inView ? Infinity : 1}
+          className="w-full h-full relative cursor-grab active:cursor-grabbing"
+        >
           <PerspectiveCamera makeDefault position={[0, 0, 4.1]} fov={34} />
           <HeroCameraController pose={cameraPose} />
-          <ambientLight intensity={0.85} color="#f5f7f4" />
-          <directionalLight position={[3, 4.5, 4]} intensity={1.7} color="#ffffff" castShadow />
+          <ambientLight intensity={0.9} color="#f5f7f4" />
+          <directionalLight position={[3, 4.5, 4]} intensity={1.7} color="#ffffff" />
           <directionalLight position={[-3, 1.5, -3]} intensity={0.8} color="#9ad0c6" />
-          <Environment resolution={64} frames={1}>
+          <Environment resolution={32} frames={1}>
             <Lightformer intensity={2.2} position={[0, 4, 3]} scale={[6, 2, 1]} color="#ffffff" />
             <Lightformer intensity={1.5} position={[-4, 1, 2]} scale={[3, 4, 1]} color="#c7dfd5" />
             <Lightformer intensity={1.2} position={[4, -2, -2]} scale={[3, 4, 1]} color="#f5e4dc" />

@@ -64,8 +64,7 @@ export function CareLinkCanvasInner({
   return (
     <CanvasErrorBoundary onError={onContextLost}>
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         eventSource={eventSource}
         eventPrefix="client"
         camera={{ fov: 35, position: [0, 0, 4.1] }}

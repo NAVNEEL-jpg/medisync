@@ -233,6 +233,68 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
 const SCAN_VERT_COUNT = 206179;
 const SCAN_INDEX_COUNT = 1030314;
 
+interface ScanAssetData {
+  geometry: THREE.BufferGeometry;
+  texture: THREE.Texture | null;
+}
+
+let cachedScanPromise: Promise<ScanAssetData | null> | null = null;
+
+function getOrLoadCareLinkScan(): Promise<ScanAssetData | null> {
+  if (cachedScanPromise) return cachedScanPromise;
+
+  cachedScanPromise = (async () => {
+    try {
+      const res = await fetch('/models/carelink-shell.bin');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+
+      const indices = new Uint32Array(buf, 0, SCAN_INDEX_COUNT);
+      const posRaw = new Int16Array(buf, 4121256, SCAN_VERT_COUNT * 3);
+      const uvRaw = new Uint16Array(buf, 5358330, SCAN_VERT_COUNT * 2);
+      const normRaw = new Int8Array(buf, 6183046, SCAN_VERT_COUNT * 3);
+
+      const pos = new Float32Array(SCAN_VERT_COUNT * 3);
+      const uv = new Float32Array(SCAN_VERT_COUNT * 2);
+      const norm = new Float32Array(SCAN_VERT_COUNT * 3);
+
+      for (let i = 0; i < posRaw.length; i++) pos[i] = (posRaw[i] / 32767) * 0.96;
+      for (let i = 0; i < uvRaw.length; i++) uv[i] = uvRaw[i] / 65535;
+      for (let i = 0; i < normRaw.length; i++) norm[i] = normRaw[i] / 127;
+
+      const geo = new THREE.BufferGeometry();
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+      geo.computeBoundingSphere();
+
+      const texture = await new Promise<THREE.Texture | null>((resolve) => {
+        const texLoader = new THREE.TextureLoader();
+        texLoader.load(
+          '/models/carelink-texture.jpg',
+          (tex) => {
+            tex.flipY = false;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            resolve(tex);
+          },
+          undefined,
+          () => resolve(null)
+        );
+      });
+
+      return { geometry: geo, texture };
+    } catch (err) {
+      console.warn('[CareLink 3D] Binary scan load fallback:', err);
+      cachedScanPromise = null;
+      return null;
+    }
+  })();
+
+  return cachedScanPromise;
+}
+
 function ScannedWearablePendant({
   stage,
   wireframe,
@@ -247,10 +309,12 @@ function ScannedWearablePendant({
   onReady: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const [scanData, setScanData] = useState<{
-    geometry: THREE.BufferGeometry;
-    texture: THREE.Texture;
-  } | null>(null);
+  const [scanData, setScanData] = useState<ScanAssetData | null>(null);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   // 36-particle lanyard Verlet chain (Saptarshi's CareLink Wearable stage)
   const cordPoints = useMemo(() => {
@@ -264,74 +328,16 @@ function ScannedWearablePendant({
 
   useEffect(() => {
     let cancelled = false;
-    let builtGeo: THREE.BufferGeometry | null = null;
-    let builtTex: THREE.Texture | null = null;
-
-    async function loadBinaryScan() {
-      try {
-        const res = await fetch('/models/carelink-shell.bin');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
-        if (cancelled) return;
-
-        const indices = new Uint32Array(buf, 0, SCAN_INDEX_COUNT);
-        const posRaw = new Int16Array(buf, 4121256, SCAN_VERT_COUNT * 3);
-        const uvRaw = new Uint16Array(buf, 5358330, SCAN_VERT_COUNT * 2);
-        const normRaw = new Int8Array(buf, 6183046, SCAN_VERT_COUNT * 3);
-
-        const pos = new Float32Array(SCAN_VERT_COUNT * 3);
-        const uv = new Float32Array(SCAN_VERT_COUNT * 2);
-        const norm = new Float32Array(SCAN_VERT_COUNT * 3);
-
-        for (let i = 0; i < posRaw.length; i++) pos[i] = (posRaw[i] / 32767) * 0.96;
-        for (let i = 0; i < uvRaw.length; i++) uv[i] = uvRaw[i] / 65535;
-        for (let i = 0; i < normRaw.length; i++) norm[i] = normRaw[i] / 127;
-
-        const geo = new THREE.BufferGeometry();
-        geo.setIndex(new THREE.BufferAttribute(indices, 1));
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-        geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
-        geo.computeBoundingSphere();
-
-        const texLoader = new THREE.TextureLoader();
-        texLoader.load(
-          '/models/carelink-texture.jpg',
-          (tex) => {
-            if (cancelled) {
-              tex.dispose();
-              geo.dispose();
-              return;
-            }
-            tex.flipY = false;
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.needsUpdate = true;
-            builtGeo = geo;
-            builtTex = tex;
-            setScanData({ geometry: geo, texture: tex });
-            onReady();
-          },
-          undefined,
-          () => {
-            if (!cancelled) {
-              builtGeo = geo;
-              onReady();
-            }
-          }
-        );
-      } catch (err) {
-        console.warn('[CareLink 3D] Binary scan load fallback:', err);
+    void getOrLoadCareLinkScan().then((asset) => {
+      if (!cancelled && asset) {
+        setScanData(asset);
+        onReadyRef.current();
       }
-    }
-
-    loadBinaryScan();
-
+    });
     return () => {
       cancelled = true;
-      builtGeo?.dispose();
-      builtTex?.dispose();
     };
-  }, [onReady]);
+  }, []);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
@@ -357,7 +363,7 @@ function ScannedWearablePendant({
           <meshStandardMaterial color="#234849" roughness={0.68} metalness={0.05} />
         </mesh>
       )}
-      <mesh geometry={scanData.geometry} castShadow receiveShadow>
+      <mesh geometry={scanData.geometry}>
         <meshStandardMaterial
           map={wireframe ? null : scanData.texture}
           color={wireframe ? '#366f68' : '#ffffff'}
@@ -431,10 +437,9 @@ function ExplodedPartMesh({
     return () => {
       preparedScene.traverse((child) => {
         const m = child as THREE.Mesh;
-        if (m.isMesh) {
-          m.geometry?.dispose?.();
+        if (m.isMesh && m.material) {
           if (Array.isArray(m.material)) m.material.forEach((mt) => mt.dispose());
-          else m.material?.dispose?.();
+          else m.material.dispose?.();
         }
       });
     };
@@ -488,10 +493,22 @@ function PartsExplodedGroup({
   onLoaded: () => void;
 }) {
   const containerRef = useRef<THREE.Group>(null);
+  const onLoadedRef = useRef(onLoaded);
+  const [mountedCount, setMountedCount] = useState(1);
 
   useEffect(() => {
-    onLoaded();
+    onLoadedRef.current = onLoaded;
   }, [onLoaded]);
+
+  useEffect(() => {
+    onLoadedRef.current();
+    // Stagger CAD GLBs 1-by-1 across idle ticks so heavy GLTF parsing never freezes audio/UI
+    if (mountedCount >= EXPLODED_PARTS.length) return;
+    const t = window.setTimeout(() => {
+      setMountedCount((prev) => Math.min(EXPLODED_PARTS.length, prev + 1));
+    }, 75);
+    return () => window.clearTimeout(t);
+  }, [mountedCount]);
 
   useFrame((_, delta) => {
     if (containerRef.current && autoRotate && !reducedMotion) {
@@ -501,15 +518,16 @@ function PartsExplodedGroup({
 
   return (
     <group ref={containerRef}>
-      {EXPLODED_PARTS.map((part) => (
-        <ExplodedPartMesh
-          key={part.key}
-          spec={part}
-          explodeFactor={explodeFactor}
-          selectedId={selectedId}
-          wireframe={wireframe}
-          onSelect={onSelect}
-        />
+      {EXPLODED_PARTS.slice(0, mountedCount).map((part) => (
+        <Suspense key={part.key} fallback={null}>
+          <ExplodedPartMesh
+            spec={part}
+            explodeFactor={explodeFactor}
+            selectedId={selectedId}
+            wireframe={wireframe}
+            onSelect={onSelect}
+          />
+        </Suspense>
       ))}
     </group>
   );
@@ -596,6 +614,8 @@ function CameraPresetController({
 
 export function PendantExplorer3D() {
   const { webglReady, reducedMotion, registerExplorerHandlers } = useThreeBridge();
+  const stageHostRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(true);
   const [stage, setStage] = useState<ExplorerStage>('wearable');
   const [anglePreset, setAnglePreset] = useState<CameraAnglePreset>('front');
   const [wireframe, setWireframe] = useState(false);
@@ -610,6 +630,17 @@ export function PendantExplorer3D() {
     focusedPartId: null,
     revision: 0,
   });
+
+  useEffect(() => {
+    const el = stageHostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '240px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     registerExplorerHandlers({
@@ -759,7 +790,10 @@ export function PendantExplorer3D() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Left: 3D Interactive Stage */}
-        <div className="lg:col-span-7 relative min-h-[380px] sm:min-h-[460px] bg-gradient-to-br from-[#f5f7f4] via-[#edf2ed] to-[#e4ede7] border-b lg:border-b-0 lg:border-r border-[#dbe3dd]">
+        <div
+          ref={stageHostRef}
+          className="lg:col-span-7 relative min-h-[380px] sm:min-h-[460px] bg-gradient-to-br from-[#f5f7f4] via-[#edf2ed] to-[#e4ede7] border-b lg:border-b-0 lg:border-r border-[#dbe3dd]"
+        >
           {/* SVG Fallback before mesh streams or in High Contrast */}
           <div
             className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-500 ${
@@ -804,7 +838,7 @@ export function PendantExplorer3D() {
 
           {/* Top Left Camera & Material Controls */}
           <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            <div className="pointer-events-auto inline-flex items-center gap-1 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full border border-[#dbe3dd] shadow-xs">
+            <div className="pointer-events-auto inline-flex items-center gap-1 bg-white/95 px-2 py-1 rounded-full border border-[#dbe3dd] shadow-xs">
               {(['front', 'side', 'back', 'top'] as const).map((preset) => (
                 <button
                   key={preset}
@@ -824,7 +858,7 @@ export function PendantExplorer3D() {
               ))}
             </div>
 
-            <div className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full border border-[#dbe3dd] shadow-xs">
+            <div className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/95 px-2 py-1 rounded-full border border-[#dbe3dd] shadow-xs">
               <button
                 type="button"
                 data-demo-target="cad-wireframe-btn"
@@ -852,7 +886,7 @@ export function PendantExplorer3D() {
 
           {/* Bottom Explode Slider when in Parts Mode */}
           {stage === 'parts' && (
-            <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center gap-3 bg-white/95 backdrop-blur-sm px-4 py-2.5 rounded-2xl border border-[#dbe3dd] shadow-sm">
+            <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center gap-3 bg-white/95 px-4 py-2.5 rounded-2xl border border-[#dbe3dd] shadow-sm">
               <span className="text-xs font-bold text-[#17383a] whitespace-nowrap">
                 Explode View
               </span>
@@ -871,9 +905,13 @@ export function PendantExplorer3D() {
             </div>
           )}
 
-          {/* Shared Canvas Portal View */}
+          {/* Shared Canvas Portal View (pauses off-screen when user is in upper sections) */}
           {webglReady && (
-            <View className="w-full h-[380px] sm:h-[460px] relative cursor-grab active:cursor-grabbing">
+            <View
+              visible={inView}
+              frames={inView ? Infinity : 1}
+              className="w-full h-[380px] sm:h-[460px] relative cursor-grab active:cursor-grabbing"
+            >
               <PerspectiveCamera makeDefault position={[0, 0, 4.1]} fov={35} />
               <CameraPresetController
                 preset={anglePreset}
@@ -881,10 +919,10 @@ export function PendantExplorer3D() {
                 command={cameraCommand}
               />
 
-              <ambientLight intensity={0.85} color="#f5f7f4" />
-              <directionalLight position={[3.2, 4.5, 4]} intensity={1.75} castShadow />
+              <ambientLight intensity={0.9} color="#f5f7f4" />
+              <directionalLight position={[3.2, 4.5, 4]} intensity={1.75} />
               <directionalLight position={[-3.5, 1.5, -3]} intensity={0.85} color="#c7dfd5" />
-              <Environment resolution={64} frames={1}>
+              <Environment resolution={32} frames={1}>
                 <Lightformer intensity={2} position={[0, 5, 2]} scale={[6, 2, 1]} color="#ffffff" />
                 <Lightformer intensity={1.4} position={[-4, 1, 2]} scale={[3, 4, 1]} color="#c7dfd5" />
               </Environment>

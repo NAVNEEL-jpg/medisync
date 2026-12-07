@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -27,6 +27,7 @@ export function DemoDirectorOverlay() {
     activeSpeakerRole,
     activeVoiceLabel,
     cursor,
+    registerCursorDom,
     setVoiceMode,
     setSelectedVoice,
     pauseDemo,
@@ -37,6 +38,17 @@ export function DemoDirectorOverlay() {
   } = useAutonomousDemo();
 
   const [collapsed, setCollapsed] = useState(false);
+  const cursorHostRef = useRef<HTMLDivElement | null>(null);
+  const pointerSvgRef = useRef<SVGSVGElement | null>(null);
+  const badgeRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isRunning && cursor.visible) {
+      registerCursorDom(cursorHostRef.current, pointerSvgRef.current, badgeRef.current);
+    } else {
+      registerCursorDom(null, null, null);
+    }
+  }, [isRunning, cursor.visible, registerCursorDom]);
 
   if (!isRunning) return null;
 
@@ -84,31 +96,31 @@ export function DemoDirectorOverlay() {
 
   return (
     <>
-      {/* Glowing Virtual Pointer Cursor, Click Ripples & Attached Action Tag */}
+      {/* GPU-Composited Imperative Virtual Pointer Cursor & Click Ring */}
       {cursor.visible && (
         <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-[75]">
           {cursor.rippleId > 0 && (
             <span
               key={cursor.rippleId}
               style={{ left: cursor.rippleX, top: cursor.rippleY }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-[#df6657] bg-[#df6657]/20 animate-ping"
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full border-2 border-[#df6657] bg-[#df6657]/15 opacity-75"
             />
           )}
 
           <div
+            ref={cursorHostRef}
             style={{
               transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
             }}
             className="absolute top-0 left-0 w-7 h-7 will-change-transform"
           >
             <svg
+              ref={pointerSvgRef}
               width="28"
               height="28"
               viewBox="0 0 28 28"
               fill="none"
-              className={`drop-shadow-[0_4px_10px_rgba(16,46,49,0.55)] transition-transform duration-150 ${
-                cursor.clicking ? 'scale-90' : 'scale-100'
-              }`}
+              className="transition-transform duration-150"
             >
               <path
                 d="M4 3L23 11.8L14.3 15.1L11.2 24L4 3Z"
@@ -119,15 +131,17 @@ export function DemoDirectorOverlay() {
               />
             </svg>
 
-            {cursor.actionLabel && (
-              <div
-                className={`absolute top-4 max-w-[165px] sm:max-w-[260px] truncate px-2.5 py-0.5 rounded-full bg-[#0f2926]/95 text-[#f2eee4] border border-[#72aaa0]/60 shadow-lg text-[11px] font-semibold whitespace-nowrap backdrop-blur-sm ${
-                  cursor.badgeFlipLeft ? 'right-8' : 'left-7'
-                }`}
-              >
-                {cursor.actionLabel}
-              </div>
-            )}
+            <div
+              ref={badgeRef}
+              style={{
+                display: cursor.actionLabel ? 'block' : 'none',
+                left: cursor.badgeFlipLeft ? 'auto' : '1.75rem',
+                right: cursor.badgeFlipLeft ? '2rem' : 'auto',
+              }}
+              className="absolute top-4 max-w-[165px] sm:max-w-[260px] truncate px-2.5 py-0.5 rounded-full bg-[#0f2926]/95 text-[#f2eee4] border border-[#72aaa0]/70 shadow-md text-[11px] font-semibold whitespace-nowrap"
+            >
+              {cursor.actionLabel}
+            </div>
           </div>
         </div>
       )}
@@ -137,7 +151,7 @@ export function DemoDirectorOverlay() {
         <aside
           aria-label="Automated Demo Controls Collapsed"
           data-demo-target="demo-director-dock"
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] h-[38px] px-3 py-1 rounded-full backdrop-blur-md bg-[#0f2926]/85 text-[#f2eee4] border border-[#366f68]/70 shadow-lg flex items-center gap-2"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] h-[38px] px-3 py-1 rounded-full bg-[#0f2926]/95 text-[#f2eee4] border border-[#366f68]/80 shadow-lg flex items-center gap-2"
         >
           <span
             data-demo-target="demo-speaker-pill"
@@ -177,7 +191,7 @@ export function DemoDirectorOverlay() {
         <aside
           aria-label="Automated Demo Subtitle Pill"
           data-demo-target="demo-director-dock"
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[min(96vw,672px)] max-w-2xl z-[70] max-h-[56px] px-3 py-1.5 rounded-full backdrop-blur-md bg-[#0f2926]/85 text-[#f2eee4] border border-[#366f68]/70 shadow-[0_14px_34px_rgba(9,19,34,0.45)] flex items-center gap-1.5 sm:gap-2 overflow-hidden"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[min(96vw,672px)] max-w-2xl z-[70] max-h-[56px] px-3 py-1.5 rounded-full bg-[#0f2926]/95 text-[#f2eee4] border border-[#366f68]/80 shadow-[0_14px_34px_rgba(9,19,34,0.45)] flex items-center gap-1.5 sm:gap-2 overflow-hidden"
         >
           {/* Thin edge progress indicator */}
           <div className="pointer-events-none absolute bottom-0 left-5 right-5 h-[2px] bg-white/10 rounded-full overflow-hidden">
@@ -193,7 +207,7 @@ export function DemoDirectorOverlay() {
             title={`Active host: ${activeSpeakerName} (${activeVoiceLabel})`}
             className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap transition-colors ${speakerBadgeClass}`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-white/90 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
             <span>{activeSpeakerName}</span>
           </span>
 

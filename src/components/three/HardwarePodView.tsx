@@ -38,6 +38,11 @@ function PodMesh({
   const gltf = useGLTF('/models/carelink-emergency-pendant.glb');
   const groupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   const normalized = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -52,14 +57,8 @@ function PodMesh({
   }, [gltf.scene]);
 
   useEffect(() => {
-    onReady();
-    return () => {
-      normalized.object.traverse((c) => {
-        const m = c as THREE.Mesh;
-        if (m.isMesh) m.geometry?.dispose?.();
-      });
-    };
-  }, [normalized, onReady]);
+    onReadyRef.current();
+  }, [normalized]);
 
   const accentHex =
     status === 'SOS_TRIGGERED' || status === 'REVOKED'
@@ -190,7 +189,7 @@ export function HardwarePodView({
           <PerspectiveCamera makeDefault position={[0, 0, 4.0]} fov={34} />
           <ambientLight intensity={0.9} color="#f5f7f4" />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
-          <Environment resolution={64} frames={1}>
+          <Environment resolution={32} frames={1}>
             <Lightformer intensity={2} position={[0, 4, 2]} scale={[5, 2, 1]} color="#ffffff" />
           </Environment>
           <Suspense fallback={null}>

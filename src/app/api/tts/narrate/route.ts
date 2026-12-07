@@ -40,11 +40,15 @@ const ALLOWED_EDGE_VOICES = new Set([
   'en-IE-EmilyNeural',
   'en-SG-WayneNeural',
   'en-PH-JamesNeural',
+  // Indian Regional Neural Voices (Assistive Mode Hi / Bn)
+  'hi-IN-SwaraNeural',
+  'bn-IN-TanishaaNeural',
 ]);
 
 const VOICE_RESILIENCE_FALLBACKS: Partial<Record<string, string>> = {
   'en-US-AndrewMultilingualNeural': 'en-US-AndrewNeural',
   'en-IN-PrabhatNeural': 'en-US-AndrewNeural',
+  'en-US-BrianMultilingualNeural': 'en-US-ChristopherNeural',
 };
 
 function escapeSsmlText(text: string): string {

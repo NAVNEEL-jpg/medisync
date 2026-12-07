@@ -207,15 +207,50 @@ const FEMALE_BROWSER_PATTERNS: RegExp[] = [
   /en-IN|en-US|en-GB/i,
 ];
 
+interface CachedAudioAsset {
+  blobUrl: string;
+  audioBuffer?: AudioBuffer;
+}
+
 class DemoVoiceEngine {
-  private audioBlobCache = new Map<string, string>();
-  private inflightFetch = new Map<string, Promise<string | null>>();
+  private assetCache = new Map<string, CachedAudioAsset>();
+  private inflightAssets = new Map<string, Promise<CachedAudioAsset | null>>();
+  private audioCtx: AudioContext | null = null;
+  private activeSource: AudioBufferSourceNode | null = null;
   private activeAudio: HTMLAudioElement | null = null;
   private activeTimer: number | null = null;
   private activeResolve: ((res: SpeakStepResult) => void) | null = null;
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private listenersBound = false;
   private liveEndpointDegradedUntil = 0;
+
+  private getAudioContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.audioCtx) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        try {
+          this.audioCtx = new Ctx({ latencyHint: 'playback' });
+        } catch {
+          this.audioCtx = null;
+        }
+      }
+    }
+    return this.audioCtx;
+  }
+
+  /**
+   * Unlocks Web Audio hardware thread synchronously inside user gesture handlers
+   * (Automate / Next / Prev / Resume / Assistive Read Aloud).
+   */
+  public unlockAudio() {
+    const ctx = this.getAudioContext();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+  }
 
   public preloadVoices(): SpeechSynthesisVoice[] {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -252,55 +287,76 @@ class DemoVoiceEngine {
     return voices.find((v) => v.lang.toLowerCase().startsWith('en')) || voices[0];
   }
 
-  private rememberBlobUrl(cacheKey: string, url: string) {
-    if (this.audioBlobCache.size >= 48) {
-      const oldestKey = this.audioBlobCache.keys().next().value;
+  private rememberAsset(cacheKey: string, asset: CachedAudioAsset) {
+    if (this.assetCache.size >= 48) {
+      const oldestKey = this.assetCache.keys().next().value;
       if (oldestKey) {
-        const oldUrl = this.audioBlobCache.get(oldestKey);
-        this.audioBlobCache.delete(oldestKey);
-        if (oldUrl && oldUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(oldUrl);
+        const old = this.assetCache.get(oldestKey);
+        this.assetCache.delete(oldestKey);
+        if (old?.blobUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(old.blobUrl);
         }
       }
     }
-    this.audioBlobCache.set(cacheKey, url);
+    this.assetCache.set(cacheKey, asset);
   }
 
-  private async fetchStaticPackMp3(stepId: string): Promise<string | null> {
-    if (typeof window === 'undefined') return null;
-    const key = `static:${stepId}`;
-    const existing = this.audioBlobCache.get(key);
-    if (existing) return existing;
+  private async decodeIntoAsset(rawBytes: ArrayBuffer, mimeType = 'audio/mpeg'): Promise<CachedAudioAsset> {
+    const blobUrl = URL.createObjectURL(new Blob([rawBytes], { type: mimeType }));
+    const asset: CachedAudioAsset = { blobUrl };
 
-    const inflight = this.inflightFetch.get(key);
+    const ctx = this.getAudioContext();
+    if (ctx) {
+      try {
+        // decodeAudioData detaches the passed buffer, so slice a fresh copy
+        asset.audioBuffer = await ctx.decodeAudioData(rawBytes.slice(0));
+      } catch {
+        // fallback seamlessly to HTMLAudioElement via blobUrl
+      }
+    }
+    return asset;
+  }
+
+  private async fetchStaticPackAsset(
+    pack: 'studio-duo' | 'india-duo',
+    stepId: string
+  ): Promise<CachedAudioAsset | null> {
+    if (typeof window === 'undefined') return null;
+    const key = `static:${pack}:${stepId}`;
+    const existing = this.assetCache.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const inflight = this.inflightAssets.get(key);
     if (inflight) return inflight;
 
     const task = (async () => {
       try {
-        const res = await fetch(`/audio/demo/studio-duo/${stepId}.mp3`, {
-          signal: AbortSignal.timeout(3500),
+        const res = await fetch(`/audio/demo/${pack}/${stepId}.mp3`, {
+          signal: AbortSignal.timeout(5000),
         });
         if (!res.ok) return null;
-        const blob = await res.blob();
-        if (blob.size < 256) return null;
-        const url = URL.createObjectURL(blob);
-        this.rememberBlobUrl(key, url);
-        return url;
+        const rawBytes = await res.arrayBuffer();
+        if (rawBytes.byteLength < 256) return null;
+        const asset = await this.decodeIntoAsset(rawBytes, 'audio/mpeg');
+        this.rememberAsset(key, asset);
+        return asset;
       } catch {
         return null;
       } finally {
-        this.inflightFetch.delete(key);
+        this.inflightAssets.delete(key);
       }
     })();
 
-    this.inflightFetch.set(key, task);
+    this.inflightAssets.set(key, task);
     return task;
   }
 
-  private async fetchLiveEdgeMp3(
+  private async fetchLiveEdgeAsset(
     text: string,
-    voiceName: EdgeVoiceId
-  ): Promise<string | null> {
+    voiceName: string
+  ): Promise<CachedAudioAsset | null> {
     if (typeof window === 'undefined') return null;
     if (Date.now() < this.liveEndpointDegradedUntil) return null;
 
@@ -308,10 +364,10 @@ class DemoVoiceEngine {
     if (!clean) return null;
 
     const key = `edge:${voiceName}:${clean}`;
-    const existing = this.audioBlobCache.get(key);
+    const existing = this.assetCache.get(key);
     if (existing) return existing;
 
-    const inflight = this.inflightFetch.get(key);
+    const inflight = this.inflightAssets.get(key);
     if (inflight) return inflight;
 
     const task = (async () => {
@@ -325,25 +381,25 @@ class DemoVoiceEngine {
         const ctype = (res.headers.get('content-type') || '').toLowerCase();
         if (!res.ok || !ctype.includes('audio/')) {
           if (ctype.includes('application/json')) {
-            this.liveEndpointDegradedUntil = Date.now() + 20000;
+            this.liveEndpointDegradedUntil = Date.now() + 12000;
           }
           return null;
         }
 
-        const blob = await res.blob();
-        if (blob.size < 256) return null;
-        const url = URL.createObjectURL(blob);
-        this.rememberBlobUrl(key, url);
-        return url;
+        const rawBytes = await res.arrayBuffer();
+        if (rawBytes.byteLength < 256) return null;
+        const asset = await this.decodeIntoAsset(rawBytes, 'audio/mpeg');
+        this.rememberAsset(key, asset);
+        return asset;
       } catch {
-        this.liveEndpointDegradedUntil = Date.now() + 15000;
+        this.liveEndpointDegradedUntil = Date.now() + 10000;
         return null;
       } finally {
-        this.inflightFetch.delete(key);
+        this.inflightAssets.delete(key);
       }
     })();
 
-    this.inflightFetch.set(key, task);
+    this.inflightAssets.set(key, task);
     return task;
   }
 
@@ -355,11 +411,15 @@ class DemoVoiceEngine {
   ) {
     if (typeof window === 'undefined') return;
     if (mode === 'duo-studio') {
-      void this.fetchStaticPackMp3(stepId);
+      void this.fetchStaticPackAsset('studio-duo', stepId);
       return;
     }
-    if (mode === 'duo-india' || mode === 'single') {
-      void this.fetchLiveEdgeMp3(text, voiceName);
+    if (mode === 'duo-india') {
+      void this.fetchStaticPackAsset('india-duo', stepId);
+      return;
+    }
+    if (mode === 'single') {
+      void this.fetchLiveEdgeAsset(text, voiceName);
     }
   }
 
@@ -369,11 +429,23 @@ class DemoVoiceEngine {
       this.activeTimer = null;
     }
 
+    if (this.activeSource) {
+      try {
+        this.activeSource.onended = null;
+        this.activeSource.stop(0);
+        this.activeSource.disconnect();
+      } catch {
+        // ignore stop errors
+      }
+      this.activeSource = null;
+    }
+
     if (this.activeAudio) {
       try {
         this.activeAudio.onended = null;
         this.activeAudio.onerror = null;
         this.activeAudio.onplaying = null;
+        this.activeAudio.onloadedmetadata = null;
         this.activeAudio.pause();
         this.activeAudio.currentTime = 0;
       } catch {
@@ -384,7 +456,9 @@ class DemoVoiceEngine {
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
       } catch {
         // ignore
       }
@@ -403,6 +477,40 @@ class DemoVoiceEngine {
     return Math.max(2600, Math.round((words / 2.5) * 1000));
   }
 
+  /**
+   * Concise neural speech helper used by AssistiveModeBar ("Read Aloud")
+   * and 8-Stage CareInPracticeTour without blocking the UI thread.
+   */
+  public async speakQuick(text: string, lang: 'en' | 'hi' | 'bn' = 'en') {
+    this.stopAll();
+    this.unlockAudio();
+
+    const voiceName =
+      lang === 'hi'
+        ? 'hi-IN-SwaraNeural'
+        : lang === 'bn'
+        ? 'bn-IN-TanishaaNeural'
+        : 'en-IN-NeerjaExpressiveNeural';
+
+    const asset = await this.fetchLiveEdgeAsset(text, voiceName);
+    if (asset) {
+      const played = await this.playDecodedOrElement(asset, 25000, 'edge-live', voiceName);
+      if (played) return;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === 'hi' ? 'hi-IN' : lang === 'bn' ? 'bn-IN' : 'en-IN';
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      } catch {
+        // ignore speechSynthesis failure
+      }
+    }
+  }
+
   public async speakStep(options: {
     stepId: string;
     text: string;
@@ -416,6 +524,7 @@ class DemoVoiceEngine {
     ) => void;
   }): Promise<SpeakStepResult> {
     this.stopAll();
+    this.unlockAudio();
 
     if (options.signal?.aborted) {
       return { tierUsed: 'captions', voiceLabel: 'Captions', aborted: true };
@@ -431,16 +540,17 @@ class DemoVoiceEngine {
       return this.waitTimedCaptions(durationMs, options.signal);
     }
 
-    // Tier 1A: Zero-latency static CDN MP3 for default Studio Duo (Andrew + Ava)
-    if (options.mode === 'duo-studio') {
-      const staticUrl = await this.fetchStaticPackMp3(options.stepId);
+    // Tier 1A: Zero-latency static local/CDN MP3 packs (Studio Duo & India Duo)
+    if (options.mode === 'duo-studio' || options.mode === 'duo-india') {
+      const pack = options.mode === 'duo-india' ? 'india-duo' : 'studio-duo';
+      const staticAsset = await this.fetchStaticPackAsset(pack, options.stepId);
       if (options.signal?.aborted) {
         return { tierUsed: 'edge-static', voiceLabel: shortName, aborted: true };
       }
-      if (staticUrl) {
+      if (staticAsset) {
         options.onTierSelected?.('edge-static', shortName);
-        const res = await this.playAudioUrl(
-          staticUrl,
+        const res = await this.playDecodedOrElement(
+          staticAsset,
           durationMs,
           'edge-static',
           shortName,
@@ -450,20 +560,20 @@ class DemoVoiceEngine {
       }
     }
 
-    // Tier 1B: Fast Server Edge Neural TTS MP3 (any S-Tier / A-Tier / B-Tier / India Duo)
+    // Tier 1B: Fast Server Edge Neural TTS MP3 for individual S/A/B-Tier voices
     if (
       options.mode === 'duo-studio' ||
       options.mode === 'duo-india' ||
       options.mode === 'single'
     ) {
-      const liveUrl = await this.fetchLiveEdgeMp3(options.text, options.voiceName);
+      const liveAsset = await this.fetchLiveEdgeAsset(options.text, options.voiceName);
       if (options.signal?.aborted) {
         return { tierUsed: 'edge-live', voiceLabel: shortName, aborted: true };
       }
-      if (liveUrl) {
+      if (liveAsset) {
         options.onTierSelected?.('edge-live', shortName);
-        const res = await this.playAudioUrl(
-          liveUrl,
+        const res = await this.playDecodedOrElement(
+          liveAsset,
           durationMs,
           'edge-live',
           shortName,
@@ -499,6 +609,104 @@ class DemoVoiceEngine {
     return this.waitTimedCaptions(durationMs, options.signal);
   }
 
+  private async playDecodedOrElement(
+    asset: CachedAudioAsset,
+    maxGuardMs: number,
+    tierUsed: 'edge-static' | 'edge-live',
+    voiceLabel: string,
+    signal?: AbortSignal
+  ): Promise<SpeakStepResult | null> {
+    if (signal?.aborted) {
+      return { tierUsed, voiceLabel, aborted: true };
+    }
+
+    // Prefer hardware-thread Web Audio API AudioBufferSourceNode when AudioContext is unlocked
+    const ctx = this.getAudioContext();
+    if (ctx && asset.audioBuffer) {
+      if (ctx.state === 'suspended') {
+        try {
+          await ctx.resume();
+        } catch {
+          // may fall through cleanly if autoplay restricted
+        }
+      }
+      if (ctx.state === 'running') {
+        const played = await this.playWebAudioBuffer(
+          ctx,
+          asset.audioBuffer,
+          tierUsed,
+          voiceLabel,
+          signal
+        );
+        if (played !== null) return played;
+      }
+    }
+
+    // Fallback: HTMLAudioElement with dynamic duration guard (never clips sentences)
+    return this.playAudioUrl(asset.blobUrl, maxGuardMs, tierUsed, voiceLabel, signal);
+  }
+
+  private playWebAudioBuffer(
+    ctx: AudioContext,
+    buffer: AudioBuffer,
+    tierUsed: 'edge-static' | 'edge-live',
+    voiceLabel: string,
+    signal?: AbortSignal
+  ): Promise<SpeakStepResult | null> {
+    return new Promise((resolve) => {
+      if (signal?.aborted) {
+        resolve({ tierUsed, voiceLabel, aborted: true });
+        return;
+      }
+
+      try {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        this.activeSource = source;
+
+        let settled = false;
+        const trueMs = Math.max(1200, Math.ceil(buffer.duration * 1000) + 1800);
+
+        const finish = (aborted: boolean, failed = false) => {
+          if (settled) return;
+          settled = true;
+          if (this.activeTimer !== null) {
+            window.clearTimeout(this.activeTimer);
+            this.activeTimer = null;
+          }
+          signal?.removeEventListener('abort', onAbort);
+          try {
+            source.onended = null;
+            source.disconnect();
+          } catch {
+            // ignore
+          }
+          this.activeSource = null;
+          this.activeResolve = null;
+          resolve(failed ? null : { tierUsed, voiceLabel, aborted });
+        };
+
+        const onAbort = () => {
+          try {
+            source.stop(0);
+          } catch {
+            // ignore
+          }
+          finish(true, false);
+        };
+        signal?.addEventListener('abort', onAbort, { once: true });
+        this.activeResolve = () => finish(true, false);
+
+        source.onended = () => finish(false, false);
+        this.activeTimer = window.setTimeout(() => finish(false, false), trueMs);
+        source.start(0);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   private playAudioUrl(
     url: string,
     maxGuardMs: number,
@@ -518,6 +726,16 @@ class DemoVoiceEngine {
       let settled = false;
       let started = false;
       let playStartGuard: number | null = null;
+
+      const scheduleFailsafe = (durationMs: number) => {
+        if (this.activeTimer !== null) {
+          window.clearTimeout(this.activeTimer);
+        }
+        this.activeTimer = window.setTimeout(
+          () => finish(false, false),
+          Math.min(Math.max(durationMs, 4000), 35000)
+        );
+      };
 
       const finish = (aborted: boolean, failed = false) => {
         if (settled) return;
@@ -540,6 +758,13 @@ class DemoVoiceEngine {
       signal?.addEventListener('abort', onAbort, { once: true });
       this.activeResolve = () => finish(true, false);
 
+      // Dynamically honor actual MP3 duration so spoken sentences never cut mid-word
+      audio.onloadedmetadata = () => {
+        if (!settled && Number.isFinite(audio.duration) && audio.duration > 0) {
+          scheduleFailsafe(Math.ceil(audio.duration * 1000) + 2500);
+        }
+      };
+
       audio.onplaying = () => {
         started = true;
         if (playStartGuard !== null) {
@@ -550,19 +775,14 @@ class DemoVoiceEngine {
       audio.onended = () => finish(false, false);
       audio.onerror = () => finish(false, true);
 
-      // Fail-fast guard if browser audio sink silently fails to begin playback within 2.4s
+      // Fail-fast guard if browser audio sink silently fails to begin playback within 2.5s
       playStartGuard = window.setTimeout(() => {
         if (!started && !settled) {
           finish(false, true);
         }
-      }, 2400);
+      }, 2500);
 
-      // Hard upper deadline so playback never hangs a step indefinitely
-      this.activeTimer = window.setTimeout(
-        () => finish(false, false),
-        Math.min(maxGuardMs + 4500, 30000)
-      );
-
+      scheduleFailsafe(maxGuardMs + 10000);
       audio.play().catch(() => finish(false, true));
     });
   }
@@ -642,7 +862,7 @@ class DemoVoiceEngine {
           }
         }, 850);
 
-        this.activeTimer = window.setTimeout(() => finish(false, false), fallbackDurationMs + 4000);
+        this.activeTimer = window.setTimeout(() => finish(false, false), fallbackDurationMs + 8000);
         window.speechSynthesis.speak(utterance);
       } catch {
         resolve(null);

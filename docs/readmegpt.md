@@ -143,8 +143,8 @@ MediSync strictly separates **Narrator Output (TTS)** from **Patient Command Inp
      - `Act 4` (`/care-in-practice/01-standby` → `08-er-break-glass`): Complete 8-Stage Care Journey (8 steps)
      - `Act 5` (`/simulation`, `/vault`, `/caregiver`, `/er-triage`, `/asha`, `/`): Live workspaces & closing (6 steps)
    - **Playback Chain (`src/lib/demoVoiceEngine.ts`):**
-     1. **Instant Static Layer:** Default `duo-studio` mode (`Andrew` = `en-US-AndrewMultilingualNeural` / `Ava` = `en-US-AvaMultilingualNeural`) streams pre-generated local MP3s (`/audio/demo/studio-duo/<stepId>.mp3`) in `<40ms` with zero client WASM/ONNX freeze.
-     2. **Live Neural API Layer:** Selecting `duo-india` (`Prabhat` + `Neerja`) or any of 20 ranked **S-Tier / A-Tier / B-Tier** voices (`#1 Andrew` through `SG · Wayne Male`) calls `POST /api/tts/narrate` (`msedge-tts` with internal WebSocket fallback, 128-entry SHA-256 cache, `9.5s` fetch guard, and non-blocking next-step prefetch).
+     1. **Instant Static Layer:** Both **Studio Duo (`duo-studio`)** (`Andrew` + `Ava`, `2.79 MB`) and **Indian Duo (`duo-india`)** (`Prabhat` + `Neerja Expressive`, `3.07 MB`) stream pre-generated local MP3s (`/audio/demo/{studio-duo,india-duo}/<stepId>.mp3`) decoded in a 3-step lookahead window via Web Audio API (`AudioContext` + `decodeAudioData` + `AudioBufferSourceNode`) with exact duration guards (`<2ms` startup, zero sentence cutoffs, zero client WASM/ONNX freeze).
+     2. **Live Neural API Layer:** Any of the 20 ranked **S-Tier / A-Tier / B-Tier** single voices (`#1 Andrew` through `SG · Wayne Male`) calls `POST /api/tts/narrate` (`msedge-tts` with internal WebSocket fallback, 128-entry SHA-256 cache, `9.5s` fetch guard, and non-blocking lookahead pre-decode).
      3. **Client Resilient Fallback:** Automatic Web Speech `speechSynthesis` or silent timed captions ensure narration never stalls.
    - **Phonetic vs. Display Separation:** `spokenText` pronounces Bengali creator names naturally (`Naw-bho-neel Dawt-to`, `Shawp-tor-shee O-dhee-ka-ree`) while `subtitleText` renders proper spelling (`Navneel Dutta`, `Saptarshi Adhikari`).
 
