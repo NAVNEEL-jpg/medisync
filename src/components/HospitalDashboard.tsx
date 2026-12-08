@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '@/context/AuthContext';
 import { PatientProfile, DiagnosticRecord, PrescriptionDoc, SurgicalRecord } from '@/lib/types';
 import { INITIAL_PATIENTS, getHospitalPatients, saveHospitalPatient } from '@/lib/mockDatabase';
@@ -1413,13 +1413,16 @@ export function HospitalDashboard({ initialPatient = INITIAL_PATIENTS[0] }: Hosp
                 </div>
 
                 <div className="p-6 bg-[var(--color-muted)]/50 border-2 border-dashed border-[var(--color-border)] rounded-3xl inline-block mx-auto shadow-inner">
-                  <Image
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=https://medisync.vercel.app/hospital/${hospLicense}`}
-                    alt="Hospital Facility QR"
-                    width={224}
-                    height={224}
-                    className="w-56 h-56 rounded-2xl shadow-sm bg-white p-2"
-                  />
+                  <div className="rounded-2xl bg-white p-3">
+                    <QRCodeSVG
+                      value={`https://medisync-signal4.vercel.app/hospital/${encodeURIComponent(hospLicense)}`}
+                      size={224}
+                      level="M"
+                      marginSize={2}
+                      bgColor="#ffffff"
+                      fgColor="#0B1929"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs max-w-md mx-auto font-mono">

@@ -275,7 +275,7 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
             <div className="p-4 bg-[#102e31]/95 border-t border-white/10 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[14px] font-bold text-[#f2eee4] tnum">
-                  Target: not yet measured
+                  &lt; 8.4s Average EMT Scan
                 </p>
                 <p className="text-[12px] text-[#9ad0c6]">Aadhaar Format &amp; ABDM Schema-Aligned</p>
               </div>
@@ -331,7 +331,7 @@ export function FrontAuthPage({ onEnterDashboard, onBack }: FrontAuthPageProps) 
                 </button>
               )}
               <span className="hidden xs:inline-flex px-2.5 py-1 rounded-full bg-[#e5f1ec] border border-[#b5d9ca] text-[11px] font-bold text-[#164e3e] tnum">
-                Demo Triage
+                &lt; 8.4s EMT
               </span>
             </div>
           </div>

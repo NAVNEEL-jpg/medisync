@@ -2,15 +2,18 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   Environment,
   Lightformer,
   OrbitControls,
   PerspectiveCamera,
   View,
-  useGLTF,
 } from '@react-three/drei';
+import {
+  getOrLoadCareLinkScan,
+  type CareLinkScanAsset,
+} from './careLinkModelLoader';
 import { useThreeBridge } from './CareLinkThreeProvider';
 import { CareLinkFallbackSvg } from './CareLinkFallbackSvg';
 
@@ -35,30 +38,44 @@ function PodMesh({
   reducedMotion: boolean;
   onReady: () => void;
 }) {
-  const gltf = useGLTF('/models/carelink-emergency-pendant.glb');
+  const [scanData, setScanData] = useState<CareLinkScanAsset | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const onReadyRef = useRef(onReady);
+  const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     onReadyRef.current = onReady;
   }, [onReady]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void getOrLoadCareLinkScan().then((asset) => {
+      if (!cancelled && asset) {
+        setScanData(asset);
+        onReadyRef.current();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const normalized = useMemo(() => {
-    const clone = gltf.scene.clone(true);
-    const box = new THREE.Box3().setFromObject(clone);
+    if (!scanData) return null;
+    if (!scanData.geometry.boundingBox) {
+      scanData.geometry.computeBoundingBox();
+    }
+    const box = scanData.geometry.boundingBox;
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
+    if (box) {
+      box.getSize(size);
+      box.getCenter(center);
+    }
     const scale = 2.0 / (size.y || 1);
-    clone.position.copy(center).multiplyScalar(-1);
-    return { object: clone, scale };
-  }, [gltf.scene]);
-
-  useEffect(() => {
-    onReadyRef.current();
-  }, [normalized]);
+    return { scale, offset: [-center.x, -center.y, -center.z] as [number, number, number] };
+  }, [scanData]);
 
   const accentHex =
     status === 'SOS_TRIGGERED' || status === 'REVOKED'
@@ -79,6 +96,9 @@ function PodMesh({
       const s = status === 'SOS_TRIGGERED' ? 1 + Math.sin(t * 6) * 0.08 : 1;
       ringRef.current.scale.set(s, s, 1);
     }
+    if (!reducedMotion) {
+      invalidate();
+    }
   });
 
   return (
@@ -93,9 +113,17 @@ function PodMesh({
         <ringGeometry args={[0.72, 0.84, 48]} />
         <meshBasicMaterial color={accentHex} transparent opacity={0.45} side={THREE.DoubleSide} />
       </mesh>
-      <group ref={groupRef} scale={normalized.scale}>
-        <primitive object={normalized.object} />
-      </group>
+      {scanData && normalized && (
+        <group ref={groupRef} scale={normalized.scale}>
+          <mesh geometry={scanData.geometry} position={normalized.offset}>
+            <meshStandardMaterial
+              map={scanData.texture}
+              roughness={0.48}
+              metalness={0.12}
+            />
+          </mesh>
+        </group>
+      )}
     </>
   );
 }
@@ -114,8 +142,23 @@ export function HardwarePodView({
   isSimulated = true,
   className = '',
 }: HardwarePodViewProps) {
-  const { webglReady, reducedMotion } = useThreeBridge();
+  const { webglReady, reducedMotion, register3DView } = useThreeBridge();
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(true);
   const [glbReady, setGlbReady] = useState(false);
+
+  useEffect(() => register3DView(), [register3DView]);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '220px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const svgMode =
     status === 'SOS_TRIGGERED'
@@ -130,6 +173,7 @@ export function HardwarePodView({
 
   return (
     <div
+      ref={hostRef}
       className={`relative rounded-2xl border border-[#dbe3dd] bg-gradient-to-br from-[#f5f7f4] to-[#edf2ed] overflow-hidden ${className}`}
     >
       {/* Top Overlay Badges */}
@@ -185,7 +229,11 @@ export function HardwarePodView({
 
       {/* Shared <View> Viewport */}
       {webglReady && (
-        <View className="w-full h-full min-h-[210px] relative cursor-grab active:cursor-grabbing">
+        <View
+          visible={inView}
+          frames={inView ? Infinity : 1}
+          className="w-full h-full min-h-[210px] relative cursor-grab active:cursor-grabbing"
+        >
           <PerspectiveCamera makeDefault position={[0, 0, 4.0]} fov={34} />
           <ambientLight intensity={0.9} color="#f5f7f4" />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />

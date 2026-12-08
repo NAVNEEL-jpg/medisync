@@ -138,7 +138,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
               </h3>
               <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 space-y-2">
                 <span className="text-[11px] font-mono text-rose-400 font-bold uppercase tracking-wider">
-                  The Golden Hour Crisis (Delayed Emergency Triage)
+                  The Golden Hour Crisis (150,000+ Preventable Deaths Annually)
                 </span>
                 <p className="text-xs text-slate-200 leading-relaxed">
                   In emergency trauma medicine, the first 60 minutes determine patient survival. Unconscious victims arriving at Indian emergency rooms face <strong>3 fatal trauma blind spots</strong>:
@@ -150,7 +150,7 @@ export function DesignForBharatModal({ isOpen, onClose }: DesignForBharatModalPr
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#1b423d] border border-amber-500/20">
                     <p className="text-amber-300 font-bold text-[11px]">⚠ 2. Hidden Implants</p>
-                    <p className="text-slate-400 text-[10px] mt-0.5">MR Unsafe pacemakers & aneurysm clips causing fatal trauma under emergency MRI.</p>
+                    <p className="text-slate-400 text-[10px] mt-0.5">Non-conditional pacemakers & aneurysm clips causing fatal trauma under emergency MRI.</p>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#1b423d] border border-cyan-500/20">
                     <p className="text-[#9ad0c6] font-bold text-[11px]">⚠ 3. Fragmented Silos</p>

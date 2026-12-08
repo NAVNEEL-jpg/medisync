@@ -9,8 +9,14 @@ import {
   OrbitControls,
   PerspectiveCamera,
   View,
-  useGLTF,
 } from '@react-three/drei';
+import {
+  getOrLoadCareLinkScan,
+  resetScanLoader,
+  subscribeScanProgress,
+  type CareLinkScanAsset,
+} from './careLinkModelLoader';
+import { ModelLoadingOverlay } from './ModelLoadingOverlay';
 import { useThreeBridge } from './CareLinkThreeProvider';
 import { CareLinkFallbackSvg } from './CareLinkFallbackSvg';
 
@@ -63,32 +69,44 @@ interface HeroPendantMeshProps {
 }
 
 function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps) {
-  const gltf = useGLTF('/models/carelink-emergency-pendant.glb');
+  const [scanData, setScanData] = useState<CareLinkScanAsset | null>(null);
   const rootRef = useRef<THREE.Group>(null);
   const pulseLightRef = useRef<THREE.PointLight>(null);
   const onLoadedRef = useRef(onLoaded);
+  const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     onLoadedRef.current = onLoaded;
   }, [onLoaded]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void getOrLoadCareLinkScan().then((asset) => {
+      if (!cancelled && asset) {
+        setScanData(asset);
+        onLoadedRef.current();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const normalized = useMemo(() => {
-    const clone = gltf.scene.clone(true);
-    const box = new THREE.Box3().setFromObject(clone);
+    if (!scanData) return null;
+    if (!scanData.geometry.boundingBox) {
+      scanData.geometry.computeBoundingBox();
+    }
+    const box = scanData.geometry.boundingBox;
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
+    if (box) {
+      box.getSize(size);
+      box.getCenter(center);
+    }
     const scale = 2.15 / (size.y || 1);
-    clone.position.copy(center).multiplyScalar(-1);
-
-    return { object: clone, scale };
-  }, [gltf.scene]);
-
-  useEffect(() => {
-    onLoadedRef.current();
-  }, [normalized]);
+    return { scale, offset: [-center.x, -center.y, -center.z] as [number, number, number] };
+  }, [scanData]);
 
   useFrame((state, delta) => {
     if (!rootRef.current) return;
@@ -98,6 +116,7 @@ function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps
       rootRef.current.position.y = Math.sin(t * 1.4) * 0.045;
       rootRef.current.rotation.z =
         mode === 'fall' ? Math.sin(t * 4.5) * 0.08 : Math.sin(t * 0.9) * 0.02;
+      invalidate();
     }
 
     if (pulseLightRef.current) {
@@ -119,9 +138,17 @@ function HeroPendantMesh({ mode, reducedMotion, onLoaded }: HeroPendantMeshProps
         distance={6}
         intensity={1.4}
       />
-      <group ref={rootRef} scale={normalized.scale}>
-        <primitive object={normalized.object} />
-      </group>
+      {scanData && normalized && (
+        <group ref={rootRef} scale={normalized.scale}>
+          <mesh geometry={scanData.geometry} position={normalized.offset}>
+            <meshStandardMaterial
+              map={scanData.texture}
+              roughness={0.48}
+              metalness={0.12}
+            />
+          </mesh>
+        </group>
+      )}
     </>
   );
 }
@@ -136,10 +163,22 @@ export function HeroPendantView({
   spo2 = 98,
   className = '',
 }: HeroPendantViewProps) {
-  const { webglReady, reducedMotion, registerHeroHandlers } = useThreeBridge();
+  const { webglReady, reducedMotion, registerHeroHandlers, register3DView } = useThreeBridge();
+
+  useEffect(() => register3DView(), [register3DView]);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(true);
   const [glbReady, setGlbReady] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+
+  useEffect(() => {
+    return subscribeScanProgress(({ progress, error }) => {
+      setScanProgress(progress);
+      setScanError(error);
+    });
+  }, []);
   const [cameraPose, setCameraPose] = useState<HeroCameraPose>({
     distance: 4.1,
     azimuth: 0,
@@ -197,6 +236,20 @@ export function HeroPendantView({
           label={webglReady ? 'Loading 3D Pendant Mesh...' : 'Accessible High-Contrast Twin'}
         />
       </div>
+
+      {/* Real download & parse progress indicator */}
+      <ModelLoadingOverlay
+        progress={scanProgress}
+        active={webglReady && !glbReady && !scanError}
+        label="Loading 3D Pendant Mesh"
+        error={scanError}
+        onRetry={() => {
+          resetScanLoader();
+          setGlbReady(false);
+          setRetryToken((n) => n + 1);
+          void getOrLoadCareLinkScan();
+        }}
+      />
 
       {/* Shared Single-Context 3D Portal Viewport (pauses WebGL work when scrolled off-screen) */}
       {webglReady && (

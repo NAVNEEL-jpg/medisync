@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
@@ -11,6 +11,7 @@ import {
   View,
   useGLTF,
 } from '@react-three/drei';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   Layers,
   Eye,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useThreeBridge } from './CareLinkThreeProvider';
 import { CareLinkFallbackSvg } from './CareLinkFallbackSvg';
+import { ModelLoadingOverlay } from './ModelLoadingOverlay';
 
 export type ExplorerStage = 'wearable' | 'device' | 'parts';
 export type CameraAnglePreset = 'front' | 'side' | 'back' | 'top';
@@ -229,71 +231,10 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
   },
 ];
 
-//Exact CareLink binary scan geometry parser (/models/carelink-shell.bin + texture)
-const SCAN_VERT_COUNT = 206179;
-const SCAN_INDEX_COUNT = 1030314;
-
-interface ScanAssetData {
-  geometry: THREE.BufferGeometry;
-  texture: THREE.Texture | null;
-}
-
-let cachedScanPromise: Promise<ScanAssetData | null> | null = null;
-
-function getOrLoadCareLinkScan(): Promise<ScanAssetData | null> {
-  if (cachedScanPromise) return cachedScanPromise;
-
-  cachedScanPromise = (async () => {
-    try {
-      const res = await fetch('/models/carelink-shell.bin');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = await res.arrayBuffer();
-
-      const indices = new Uint32Array(buf, 0, SCAN_INDEX_COUNT);
-      const posRaw = new Int16Array(buf, 4121256, SCAN_VERT_COUNT * 3);
-      const uvRaw = new Uint16Array(buf, 5358330, SCAN_VERT_COUNT * 2);
-      const normRaw = new Int8Array(buf, 6183046, SCAN_VERT_COUNT * 3);
-
-      const pos = new Float32Array(SCAN_VERT_COUNT * 3);
-      const uv = new Float32Array(SCAN_VERT_COUNT * 2);
-      const norm = new Float32Array(SCAN_VERT_COUNT * 3);
-
-      for (let i = 0; i < posRaw.length; i++) pos[i] = (posRaw[i] / 32767) * 0.96;
-      for (let i = 0; i < uvRaw.length; i++) uv[i] = uvRaw[i] / 65535;
-      for (let i = 0; i < normRaw.length; i++) norm[i] = normRaw[i] / 127;
-
-      const geo = new THREE.BufferGeometry();
-      geo.setIndex(new THREE.BufferAttribute(indices, 1));
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
-      geo.computeBoundingSphere();
-
-      const texture = await new Promise<THREE.Texture | null>((resolve) => {
-        const texLoader = new THREE.TextureLoader();
-        texLoader.load(
-          '/models/carelink-texture.jpg',
-          (tex) => {
-            tex.flipY = false;
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.needsUpdate = true;
-            resolve(tex);
-          },
-          undefined,
-          () => resolve(null)
-        );
-      });
-
-      return { geometry: geo, texture };
-    } catch (err) {
-      console.warn('[CareLink 3D] Binary scan load fallback:', err);
-      cachedScanPromise = null;
-      return null;
-    }
-  })();
-
-  return cachedScanPromise;
-}
+import {
+  getOrLoadCareLinkScan,
+  type CareLinkScanAsset,
+} from './careLinkModelLoader';
 
 function ScannedWearablePendant({
   stage,
@@ -309,7 +250,8 @@ function ScannedWearablePendant({
   onReady: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const [scanData, setScanData] = useState<ScanAssetData | null>(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const [scanData, setScanData] = useState<CareLinkScanAsset | null>(null);
   const onReadyRef = useRef(onReady);
 
   useEffect(() => {
@@ -345,9 +287,11 @@ function ScannedWearablePendant({
       const t = state.clock.elapsedTime;
       groupRef.current.rotation.z = Math.sin(t * 0.9) * 0.045;
       groupRef.current.rotation.y = Math.sin(t * 0.45) * 0.22;
+      invalidate();
     } else if (stage === 'device' && autoRotate && !reducedMotion) {
       groupRef.current.rotation.y += delta * 0.4;
       groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, 0, 0.1);
+      invalidate();
     } else {
       groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, 0, 0.12);
     }
@@ -382,14 +326,22 @@ function ExplodedPartMesh({
   selectedId,
   wireframe,
   onSelect,
+  onLoaded,
 }: {
   spec: ExplodedPartSpec;
   explodeFactor: number;
   selectedId: string;
   wireframe: boolean;
   onSelect: (id: string) => void;
+  onLoaded: (key: string) => void;
 }) {
-  const gltf = useGLTF(spec.url);
+  const gltf = useGLTF(spec.url, true, true, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  });
+
+  useEffect(() => {
+    onLoaded(spec.key);
+  }, [spec.key, onLoaded, gltf]);
   const meshGroupRef = useRef<THREE.Group>(null);
   const currentPos = useRef(new THREE.Vector3(...spec.assembled));
   const targetPos = useMemo(() => new THREE.Vector3(), []);
@@ -483,6 +435,7 @@ function PartsExplodedGroup({
   reducedMotion,
   onSelect,
   onLoaded,
+  onProgress,
 }: {
   explodeFactor: number;
   selectedId: string;
@@ -491,17 +444,40 @@ function PartsExplodedGroup({
   reducedMotion: boolean;
   onSelect: (id: string) => void;
   onLoaded: () => void;
+  onProgress?: (loaded: number, total: number) => void;
 }) {
   const containerRef = useRef<THREE.Group>(null);
+  const invalidate = useThree((state) => state.invalidate);
   const onLoadedRef = useRef(onLoaded);
+  const onProgressRef = useRef(onProgress);
   const [mountedCount, setMountedCount] = useState(1);
+  const [loadedPartIds, setLoadedPartIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     onLoadedRef.current = onLoaded;
   }, [onLoaded]);
 
   useEffect(() => {
-    onLoadedRef.current();
+    onProgressRef.current = onProgress;
+  }, [onProgress]);
+
+  const handlePartLoaded = useCallback((partKey: string) => {
+    setLoadedPartIds((previous) => {
+      if (previous.has(partKey)) return previous;
+      const next = new Set(previous);
+      next.add(partKey);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    onProgressRef.current?.(loadedPartIds.size, EXPLODED_PARTS.length);
+    if (loadedPartIds.size === EXPLODED_PARTS.length) {
+      onLoadedRef.current();
+    }
+  }, [loadedPartIds]);
+
+  useEffect(() => {
     // Stagger CAD GLBs 1-by-1 across idle ticks so heavy GLTF parsing never freezes audio/UI
     if (mountedCount >= EXPLODED_PARTS.length) return;
     const t = window.setTimeout(() => {
@@ -513,6 +489,7 @@ function PartsExplodedGroup({
   useFrame((_, delta) => {
     if (containerRef.current && autoRotate && !reducedMotion) {
       containerRef.current.rotation.y += delta * 0.25;
+      invalidate();
     }
   });
 
@@ -526,6 +503,7 @@ function PartsExplodedGroup({
             selectedId={selectedId}
             wireframe={wireframe}
             onSelect={onSelect}
+            onLoaded={handlePartLoaded}
           />
         </Suspense>
       ))}
@@ -613,7 +591,9 @@ function CameraPresetController({
 }
 
 export function PendantExplorer3D() {
-  const { webglReady, reducedMotion, registerExplorerHandlers } = useThreeBridge();
+  const { webglReady, reducedMotion, registerExplorerHandlers, register3DView } = useThreeBridge();
+
+  useEffect(() => register3DView(), [register3DView]);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(true);
   const [stage, setStage] = useState<ExplorerStage>('wearable');
@@ -624,6 +604,7 @@ export function PendantExplorer3D() {
   const [selectedId, setSelectedId] = useState<string>('esp32');
   const [scanLoaded, setScanLoaded] = useState(false);
   const [partsLoadedOnce, setPartsLoadedOnce] = useState(false);
+  const [loadedPartsCount, setLoadedPartsCount] = useState(0);
   const [cameraCommand, setCameraCommand] = useState<ExplorerCameraCommand>({
     distanceScale: 1,
     azimuthDelta: 0,
@@ -806,13 +787,23 @@ export function PendantExplorer3D() {
               mode="standby"
               label={
                 stage === 'parts'
-                  ? 'Streaming 10 Exploded CAD Models on demand...'
+                  ? `${loadedPartsCount} / ${EXPLODED_PARTS.length} CAD models loaded`
                   : webglReady
                   ? 'Loading Prototype 3D Scan...'
                   : 'Accessible Hardware Schematic'
               }
             />
           </div>
+
+          <ModelLoadingOverlay
+            progress={
+              stage === 'parts'
+                ? (loadedPartsCount / EXPLODED_PARTS.length) * 100
+                : 0
+            }
+            active={webglReady && stage === 'parts' && !partsLoadedOnce}
+            label={`${loadedPartsCount} / ${EXPLODED_PARTS.length} CAD models loaded`}
+          />
 
           {/* Interactive Hotspots (only in Front Device view for accessible DOM clicks too) */}
           {stage === 'device' && anglePreset === 'front' && (
@@ -937,6 +928,7 @@ export function PendantExplorer3D() {
                     reducedMotion={reducedMotion}
                     onSelect={setSelectedId}
                     onLoaded={() => setPartsLoadedOnce(true)}
+                    onProgress={(loaded) => setLoadedPartsCount(loaded)}
                   />
                 </Suspense>
               ) : (

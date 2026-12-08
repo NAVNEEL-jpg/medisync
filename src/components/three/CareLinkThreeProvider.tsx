@@ -44,6 +44,7 @@ interface ThreeBridgeContextValue {
   controller: ThreeControllerActions;
   registerHeroHandlers: (handlers: HeroCameraHandlers | null) => void;
   registerExplorerHandlers: (handlers: ExplorerCameraHandlers | null) => void;
+  register3DView: () => () => void;
 }
 
 const NOOP_CONTROLLER: ThreeControllerActions = {
@@ -64,6 +65,7 @@ const ThreeBridgeContext = createContext<ThreeBridgeContextValue>({
   controller: NOOP_CONTROLLER,
   registerHeroHandlers: () => {},
   registerExplorerHandlers: () => {},
+  register3DView: () => () => {},
 });
 
 export function useThreeBridge() {
@@ -81,6 +83,14 @@ export function CareLinkThreeProvider({ children }: { children: React.ReactNode 
   const [webglSupported, setWebglSupported] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const [activeViewCount, setActiveViewCount] = useState(0);
+
+  const register3DView = useCallback(() => {
+    setActiveViewCount((count) => count + 1);
+    return () => {
+      setActiveViewCount((count) => Math.max(0, count - 1));
+    };
+  }, []);
 
   const heroHandlersRef = useRef<HeroCameraHandlers | null>(null);
   const explorerHandlersRef = useRef<ExplorerCameraHandlers | null>(null);
@@ -163,11 +173,12 @@ export function CareLinkThreeProvider({ children }: { children: React.ReactNode 
         controller,
         registerHeroHandlers,
         registerExplorerHandlers,
+        register3DView,
       }}
     >
       <div ref={containerRef} className="relative min-h-full flex flex-col flex-1 w-full">
         {children}
-        {canRenderWebGL && (
+        {canRenderWebGL && activeViewCount > 0 && (
           <CareLinkCanvasInner
             eventSource={containerRef as React.RefObject<HTMLElement>}
             onContextLost={() => setContextLost(true)}

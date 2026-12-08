@@ -58,6 +58,8 @@ next-env.d.ts
 # Local firmware secrets & scratch / non-runtime workspace assets
 firmware/carelink_provisioning.h
 3D_SCOPE_MAP.md
+model-backup/
+model-optimized/
 /output/
 /poster-assets/
 /.agents/skills/poster-design-studio/

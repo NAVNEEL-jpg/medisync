@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 const VALID_TRANSITIONS: EventLifecycleStatus[] = [
   'VERIFYING',
   'CONFIRMED',
-  'ALERT_LOGGED_IN_APP',
+  'ALERT_SENT',
   'ACKNOWLEDGED',
   'RESPONDER_ASSIGNED',
   'RESOLVED',
