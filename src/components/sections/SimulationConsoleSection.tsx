@@ -37,7 +37,7 @@ export function SimulationConsoleSection() {
               Three views stay aligned in real time.
             </h1>
             <p className="text-[14px] text-[#c7dfd5] mt-2 leading-relaxed">
-              Interactive simulation backed by shared TelemetryContext comparing how Patient Pendant telemetry, Family Caregiver feed (1.1s latency), and ER Trauma Bay intake respond across 7 CareLink clinical scenarios.
+              Interactive simulation backed by shared TelemetryContext comparing how Patient Pendant telemetry (simulated), Family Caregiver feed, and ER Trauma Bay intake respond across 7 CareLink clinical scenarios.
             </p>
           </div>
 
@@ -135,7 +135,7 @@ export function SimulationConsoleSection() {
                   02 · Caregiver Feed
                 </span>
                 <span className="text-[11px] font-semibold text-[#366f68] tnum">
-                  Latency 1.1s
+                  Target: not yet measured
                 </span>
               </div>
 
@@ -190,7 +190,7 @@ export function SimulationConsoleSection() {
                   03 · Doctor / ER Scan
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#17383a] text-[#f2eee4] text-[11px] font-semibold tnum">
-                  &lt; 8.4s EMT
+                  Demo Triage
                 </span>
               </div>
 

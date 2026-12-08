@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       eventType: 'MANUAL_SOS',
       severity: 'CRITICAL',
       timestamp: now,
-      status: 'ALERT_SENT',
+      status: 'ALERT_LOGGED_IN_APP',
       simulationStatus: resolvedSimulation,
       vitalsSnapshot:
         heartRate || spO2
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
           name: context.primaryContact || 'Primary Caregiver',
           phone: 'Masked in dashboard feed',
           role: 'PRIMARY_CAREGIVER',
-          delivered: true,
+          delivered: false,
           channelStatus: resolvedSimulation === 'SIMULATED' ? 'QUEUED_SIMULATED' : 'IN_APP_LOGGED',
         },
         {
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
       stateHistory: [
         { status: 'DETECTED', timestamp: now, actor: resolvedDeviceId, note: 'Physical/portal SOS activated' },
         { status: 'CONFIRMED', timestamp: now, actor: resolvedDeviceId, note: 'Manual SOS skips fall countdown' },
-        { status: 'ALERT_SENT', timestamp: now, actor: 'MediSync Notification Policy', note: `Dashboard alert dispatched (${resolvedSimulation})` },
+        { status: 'ALERT_LOGGED_IN_APP', timestamp: now, actor: 'MediSync Notification Policy', note: `SOS logged in the demo dashboard (${resolvedSimulation}). No SMS, WhatsApp message or 112 call was sent.` },
       ],
       notes: reason || 'Manual SOS emergency trigger activated.',
     };

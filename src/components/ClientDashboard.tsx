@@ -1759,51 +1759,15 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
       {currentPage === 3 && (
         <div className="space-y-6 animate-pageFadeSlide">
 
-          {/* ── FAST SCROLLING HEADLINES TICKER ────────────────────── */}
+          {/* ── DEMO ADVISORY NOTICE ────────────────────── */}
           <div
-            className="rounded-2xl overflow-hidden"
+            className="rounded-2xl px-4 py-2.5 flex items-center gap-2 text-[12px] font-body text-slate-300"
             style={{ background: 'var(--clr-navy)', border: '1px solid rgba(255,255,255,0.08)' }}
           >
-            <div className="flex items-center">
-              <div className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 border-r border-white/10">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 opacity-90" />
-                <span className="text-[11px] font-display font-bold text-red-400 whitespace-nowrap">LIVE</span>
-              </div>
-              <div className="overflow-hidden flex-1 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-12px),transparent)]">
-                <div className="inline-flex gap-10 whitespace-nowrap py-2.5 px-2" style={{ animation: 'marquee 20s linear infinite' }}>
-                  {[
-                    { tag: 'DRUG ALERT', text: 'CDSCO issues Class-II recall on Metformin 850mg batch MF-0921 for dissolution failure', c: 0 },
-                    { tag: 'OUTBREAK', text: 'Dengue cases surge 38% in South India ahead of monsoon — ICMR urges vector surveillance', c: 1 },
-                    { tag: 'POLICY', text: 'Ayushman Bharat PM-JAY expands to cover 22 new tertiary oncology procedures from Oct 2026', c: 2 },
-                    { tag: 'RESEARCH', text: 'AIIMS Delhi links air-quality index below 50 to 31% reduction in acute cardiac events', c: 3 },
-                    { tag: 'ADVISORY', text: 'NMC mandates digital prescription with QR code for Schedule H and H1 drugs by Dec 2026', c: 4 },
-                    { tag: 'TRIAL', text: 'Phase III universal flu mRNA vaccine shows 94% cross-clade protection — Lancet 2026', c: 5 },
-                    { tag: 'DRUG ALERT', text: 'CDSCO issues Class-II recall on Metformin 850mg batch MF-0921 for dissolution failure', c: 0 },
-                    { tag: 'OUTBREAK', text: 'Dengue cases surge 38% in South India ahead of monsoon — ICMR urges vector surveillance', c: 1 },
-                    { tag: 'POLICY', text: 'Ayushman Bharat PM-JAY expands to cover 22 new tertiary oncology procedures from Oct 2026', c: 2 },
-                    { tag: 'RESEARCH', text: 'AIIMS Delhi links air-quality index below 50 to 31% reduction in acute cardiac events', c: 3 },
-                  ].map((item, i) => {
-                    const colors = [
-                      { bg: 'rgba(239,68,68,0.25)', fg: '#FCA5A5' },
-                      { bg: 'rgba(245,158,11,0.25)', fg: '#FCD34D' },
-                      { bg: 'rgba(16,185,129,0.20)', fg: '#6EE7B7' },
-                      { bg: 'rgba(56,189,248,0.20)', fg: '#7DD3FC' },
-                      { bg: 'rgba(245,132,92,0.25)', fg: '#FDBA74' },
-                      { bg: 'rgba(139,92,246,0.20)', fg: '#C4B5FD' },
-                    ];
-                    const col = colors[item.c % colors.length];
-                    return (
-                      <span key={i} className="inline-flex items-center gap-2 text-[12px]">
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono shrink-0"
-                          style={{ background: col.bg, color: col.fg }}>{item.tag}</span>
-                        <span className="text-slate-200 font-body">{item.text}</span>
-                        <span className="text-slate-600 mx-2">·</span>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono shrink-0 bg-amber-500/20 text-amber-300">
+              DEMO
+            </span>
+            <span>Sample advisories for demonstration only — not live news.</span>
           </div>
 
           {/* 24/7 RAPID DISPATCH DIRECTORY */}

@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     const isSos = type === 'MANUAL_SOS';
     const isFall = type === 'POTENTIAL_FALL' || type === 'SUSPECTED_FALL';
     const initialStatus: EventLifecycleStatus =
-      eventStatus || (isSos ? 'ALERT_SENT' : isFall ? 'VERIFYING' : 'DETECTED');
+      eventStatus || (isSos ? 'ALERT_LOGGED_IN_APP' : isFall ? 'VERIFYING' : 'DETECTED');
 
     const eventTimestamp =
       timestamp && !isNaN(Date.parse(timestamp))
@@ -142,7 +142,7 @@ export async function POST(req: Request) {
           name: context.primaryContact || 'Primary Caregiver',
           phone: 'Masked in event log',
           role: 'PRIMARY_CAREGIVER',
-          delivered: true,
+          delivered: false,
           channelStatus: resolvedSimulation === 'SIMULATED' ? 'QUEUED_SIMULATED' : 'IN_APP_LOGGED',
         },
         {

@@ -116,7 +116,7 @@ export function EmergencyPatientView({ patient }: EmergencyPatientViewProps) {
             </div>
             <p className="text-xs text-red-100 mt-0.5 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-              Verified Cryptographic Medical Identity • Real-Time Patient Health Record
+              Demo triage card — sample data, not verified.
             </p>
           </div>
         </div>

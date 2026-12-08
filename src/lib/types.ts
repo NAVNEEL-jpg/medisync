@@ -174,7 +174,7 @@ export interface SurgicalRecord {
 // Global Medical News Types
 export interface ClinicalDispatch {
   id: string;
-  category: 'CRITICAL OUTBREAK' | 'BREAKTHROUGH THERAPEUTIC' | 'PEER REVIEWED CLINICAL TRIAL' | 'CLASS I SAFETY RECALL';
+  category: 'CRITICAL OUTBREAK' | 'BREAKTHROUGH THERAPEUTIC' | 'PEER REVIEWED CLINICAL TRIAL' | 'CLASS I SAFETY RECALL' | 'DEMO ADVISORY';
   source: string;
   timestampAgo: string;
   verificationBadge: string;
@@ -213,7 +213,7 @@ export type EventLifecycleStatus =
   | 'DETECTED'
   | 'VERIFYING'
   | 'CONFIRMED'
-  | 'ALERT_SENT'
+  | 'ALERT_LOGGED_IN_APP'
   | 'ACKNOWLEDGED'
   | 'RESPONDER_ASSIGNED'
   | 'RESOLVED'
