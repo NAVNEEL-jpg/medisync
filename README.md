@@ -1,284 +1,333 @@
 <div align="center">
 
-  <img src="public/medisync-logo.jpg" alt="MediSync CareLink Logo" width="116" style="border-radius: 22%;" />
+  <img src="public/medisync-logo.jpg" alt="MediSync CareLink Logo" width="112" />
 
   # MediSync CareLink — *Care Within Reach*
-  ### Independent Elderly & Divyangjan Health Continuity: ESP32 Wearable Pendant + ABDM-Aligned Emergency Vault
 
-  **Competition Track:** Design for Bharat 2027 — *Swasthya (Accessible Healthcare & Assistive Tech)*
+  ### Integrated Assistive Healthcare Ecosystem: ESP32 Wearable Pendant, Shared Firebase Cloud, Web Clinical Portals & Android CareLink App
 
   <p align="center">
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.3.5-0F2926?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 16.3.5" /></a>
-    <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.2.8-17383A?style=for-the-badge&logo=react&logoColor=9AD0C6" alt="React 19" /></a>
+    <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.2.8-17383A?style=for-the-badge&logo=react&logoColor=9AD0C6" alt="React 19.2.8" /></a>
+    <a href="https://firebase.google.com/"><img src="https://img.shields.io/badge/Firebase%20Admin-14.5.1-DF6657?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase Admin 14.5.1" /></a>
     <a href="https://docs.pmnd.rs/react-three-fiber"><img src="https://img.shields.io/badge/Three.js%20%2F%20R3F-0.187.0-366F68?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js / R3F" /></a>
-    <a href="https://firebase.google.com/"><img src="https://img.shields.io/badge/Firebase%20Admin-14.5.1-DF6657?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase Admin" /></a>
     <a href="firmware/esp32_carelink_main.ino"><img src="https://img.shields.io/badge/Hardware-ESP32--WROOM--32D-163638?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-WROOM-32D" /></a>
-    <a href="src/app/api/tts/narrate/route.ts"><img src="https://img.shields.io/badge/Voice-Edge%20Neural%20TTS-2A6F67?style=for-the-badge" alt="Edge Neural TTS" /></a>
-    <a href="https://medisync-signal4.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-0F2926?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" /></a>
+    <a href="mobile/app.json"><img src="https://img.shields.io/badge/Mobile-Expo%20SDK%2058%20%7C%20Android-2A6F67?style=for-the-badge&logo=android&logoColor=white" alt="Expo Android" /></a>
   </p>
 
   <p align="center">
-    <a href="https://medisync-signal4.vercel.app"><b>🌐 Live Unified Portal</b></a> •
-    <a href="https://carelink-azure.vercel.app"><b>🧊 CareLink 3D Hardware Showcase</b></a> •
-    <a href="#-judge-quick-start-guide"><b>⚡ Judge Quick-Start</b></a> •
-    <a href="docs/readmegpt.md"><b>📘 Master Engineering Workflow</b></a> •
-    <a href="docs/HARDWARE_BOM.md"><b>🔌 Hardware BOM</b></a> •
-    <a href="docs/API_REFERENCE.md"><b>📡 API Reference</b></a>
+    <a href="https://medisync-signal4.vercel.app/"><b>Live Web Portal</b></a> •
+    <a href="https://carelink-azure.vercel.app/"><b>3D Hardware Showcase</b></a> •
+    <a href="#system-architecture"><b>System Architecture</b></a> •
+    <a href="#complete-api-inventory"><b>23 REST APIs</b></a> •
+    <a href="#feature-reality-matrix"><b>Feature Reality Matrix</b></a> •
+    <a href="#local-installation"><b>Local Setup</b></a>
   </p>
 
-  <br/>
+  <br />
 
-  <img src="public/emergency_wallet_card_ad.jpg" alt="MediSync CareLink Ecosystem Banner" width="880" />
+  <img src="public/screenshots/01_landing_portal.png" alt="MediSync CareLink Unified Portal" width="880" />
 
 </div>
 
 ---
 
-## 📖 Executive Gist
+## Project Overview
 
-**MediSync CareLink** removes smartphone dependency from medical emergencies for elderly citizens, persons with disabilities (*Divyangjan*), chronic-care patients, and rural communities:
+**MediSync CareLink** is an integrated assistive healthcare prototype designed for elderly individuals, persons with disabilities (*Divyangjan*), chronic-care patients, and rural communities.
 
-> **Core Principle (`docs/readmegpt.md`):** *A person must not have to unlock or operate a smartphone to request help or make critical medical history available to authorized emergency responders.*
+> **Core Design Principle:** A person should not be required to unlock or operate a smartphone during a medical emergency to request help or make essential medical information available to authorized responders.
 
-The physical **CareLink Assist Pendant** (`ESP32-WROOM-32D` + `MAX30102` + `MPU6050` + `0.96" OLED` + tactile `SOS` + `85dB Buzzer` + `3.7V 320mAh Li-Po`) connects **directly to the MediSync HTTPS backend over Wi-Fi** using **Section 30 per-device CSPRNG Bearer credentials (`clk_...`)**, while an optional Android BLE companion remains non-compulsory. When an uncancelled fall or manual SOS arrives, the backend automatically retrieves allergies, implants, baseline vitals, and ICE contacts across **5 role-scoped portals** and **zero-battery revocable QR cards** (`qr_...`).
-
----
-
-## 📑 Table of Contents
-
-- [Architecture & Emergency State Machine](#-architecture--emergency-state-machine)
-- [Hardware BOM & ESP32 Pinout](#-hardware-bom--esp32-pinout)
-- [Routes, Subdomains & 23 REST APIs](#-routes-subdomains--23-rest-apis)
-- [Dual Voice Engine: Edge Neural TTS & Svarah ASR](#-dual-voice-engine-edge-neural-tts--svarah-asr)
-- [Judge Quick-Start Guide](#-judge-quick-start-guide)
-- [Feature Reality & Truthfulness Matrix](#-feature-reality--truthfulness-matrix)
-- [Repository Layout & Documentation Index](#-repository-layout--documentation-index)
-- [Team & Attribution](#-team--attribution)
+The repository combines **one unified ecosystem** across four layers:
+1. **CareLink Assist Wearable & Embedded Firmware (`firmware/`):** `ESP32-WROOM-32D` hardware prototype with `MAX30102` PPG, `MPU6050` 6-axis IMU, `0.96"` OLED, tactile SOS switch, piezo buzzer, and direct Wi-Fi HTTPS REST transport (`Bearer clk_...`).
+2. **Firebase Cloud Backend (`functions/`, `firestore.rules`, `storage.rules`):** `39` Cloud Functions v2 in `asia-south1`, Firestore Native `(default)` database, Secret Manager peppers, composite indexes, 1-hour raw telemetry TTL + 15-minute commit-before-delete hourly aggregation, and strict role/ownership security rules.
+3. **Next.js 16 Web Platform (`src/`):** Role-based portals (`/vault`, `/caregiver`, `/er-triage`, `/asha`, `/admin/devices`), `23` App Router APIs, revocable emergency QR (`/emergency/[id]`), Gemini AI assistance, Edge Neural TTS, Svarah/Whisper ASR, and interactive Three.js CAD exploration (`/hardware`).
+4. **Expo Android CareLink App (`mobile/`):** Phone-only V1 distribution (`com.medisync.carelink`) supporting **Mode A** (medical records + emergency QR) and **Mode B** (Virtual CareLink smartphone monitoring explicitly labeled `SIMULATED`), native `@react-native-firebase/auth` Phone OTP linking, encrypted offline queue with auto-reconnect sync, and self-service account deletion.
 
 ---
 
-## 🏛️ Architecture & Emergency State Machine
+## Live Links & Showcase
 
-### 4-Layer Direct Wi-Fi Ecosystem
+| Surface | URL | Purpose |
+| :--- | :--- | :--- |
+| **Main Web Portal** | https://medisync-signal4.vercel.app/ | Next.js 16 App Router unified platform, role portals, API routes, and emergency QR views |
+| **3D Hardware Showcase** | https://carelink-azure.vercel.app/ | Dedicated CareLink wearable CAD & hardware presentation |
+| **GitHub Repository** | https://github.com/NAVNEEL-jpg/medisync | Source repository (`main` branch) |
+
+---
+
+## System Architecture
 
 ```mermaid
 flowchart TB
-    subgraph L1["Layer 1: Physical CareLink Hardware"]
-        MCU["ESP32-WROOM-32D (240 MHz Dual-Core)"]
-        Sensors["MAX30102 PPG + MPU6050 6-Axis IMU"]
-        IO["0.96 in SSD1306 OLED + Tactile SOS + 85dB Buzzer + 3.7V 320mAh Li-Po"]
-        MCU --- Sensors
-        MCU --- IO
+    subgraph HW["1. Physical Hardware & Embedded Firmware (or Mode B Virtual Phone)"]
+        ESP["ESP32-WROOM-32D + MAX30102 + MPU6050 + SSD1306 OLED"]
+        IO["Tactile SOS Switch + 85dB Piezo Buzzer + 3.7V 320mAh Li-Po"]
+        VPhone["Android Phone Mode B (SIMULATED Virtual CareLink)"]
+        ESP --- IO
     end
 
-    subgraph L2["Layer 2: Connectivity & Offline Buffer"]
-        WiFi["Primary: Direct Wi-Fi HTTPS REST (Bearer clk_...)"]
-        Buffer["Offline Ring Queue (16 Events / 24 Vitals, clientEventId Dedupe)"]
-        BLE["Optional Non-Compulsory BLE Phone Bridge"]
-        MCU --> WiFi
-        MCU --> Buffer
-        MCU -. optional .-> BLE
+    subgraph CONN["2. Connectivity & Offline Buffering"]
+        WiFi["Direct Wi-Fi HTTPS REST (Bearer clk_...)"]
+        Ring["ESP32 Offline Ring Buffer (16 Events / 24 Vitals)"]
+        MobQueue["Mobile Encrypted Queue (SecureStore Key + AsyncStorage)"]
+        ESP --> WiFi
+        ESP --> Ring
+        VPhone --> MobQueue
     end
 
-    subgraph L3["Layer 3: MediSync Server & Firebase Admin"]
-        Auth["Section 30 HMAC-SHA256 Auth (src/lib/deviceAuth.ts)"]
-        API["23 Next.js App Router APIs + Gemini Fallback Engine"]
-        DB["Firestore Security Collections (allow write: if false on Client SDK)"]
-        WiFi --> Auth --> API --> DB
-        BLE -.-> API
+    subgraph CLOUD["3. Backend, Security & Cloud Functions (asia-south1)"]
+        NextAPI["Next.js 16 App Router APIs (23 Routes, Admin SDK)"]
+        CF["39 Cloud Functions v2 (Callables, Eventarc Triggers, 15m Scheduler)"]
+        DB["Firestore Native (default) + Secret Manager Peppers"]
+        WiFi --> NextAPI --> DB
+        VPhone --> CF --> DB
+        MobQueue -. auto-sync on reconnect .-> CF
     end
 
-    subgraph L4["Layer 4: 5 Clinical Workspaces & Public QR"]
-        P["Citizen Vault (/vault · En/Hi/Bn AAA)"]
-        C["Caregiver Desk (/caregiver)"]
-        E["ER Break-Glass Terminal (/er-triage)"]
-        A["ASHA Offline Kiosk (/asha) + Admin (/admin/devices)"]
-        Q["Zero-Battery Salted QR (/emergency/[id])"]
-        DB --> P & C & E & A & Q
+    subgraph UI["4. Role-Based Workspaces & Emergency Access"]
+        Vault["Patient Health Vault (/vault)"]
+        Care["Caregiver Portal (/caregiver)"]
+        ER["ER Triage (/er-triage) & ASHA (/asha)"]
+        Admin["Device Admin (/admin/devices)"]
+        QR["Revocable Emergency QR (/emergency/[id])"]
+        DB --> Vault & Care & ER & Admin & QR
     end
 ```
 
-### Emergency Event State Machine & 10-Second Fall Cancellation
+### Architecture & Data-Source Truthfulness
+- **Client Firebase SDK vs. Server Admin SDK:** Browser clients and the Android app use the Firebase Client SDK constrained by [`firestore.rules`](firestore.rules) (which blocks direct client writes to `devices`, `deviceCredentials`, `auditLogs`, and `deviceAuthLogs`). Privileged operations run through [`src/lib/firebaseAdmin.ts`](src/lib/firebaseAdmin.ts) in Next.js API routes or [`functions/src/`](functions/src/index.ts) Cloud Functions v2.
+- **Development / Mock Fallback (`src/lib/mockDatabase.ts` & `src/lib/firestoreService.ts`):** When Firebase Client/Admin credentials are absent locally, `firestoreService.ts` falls back to an in-memory mock dataset (`INITIAL_PATIENTS`) so UI demos still render. In `staging` and `production`, [`src/lib/firebaseAdmin.ts`](src/lib/firebaseAdmin.ts) and [`src/lib/deviceAuth.ts`](src/lib/deviceAuth.ts) fail closed (`503` / error) rather than falling back to hardcoded peppers or production credentials.
+- **Shared Central Data Source:** Web APIs and the Android app share the same Firebase project (`medsync-66689`), Auth identities, and Firestore collections (`users`, `patients`, `devices`, `emergencyEvents`, `qrTokens`, `medicalRecords`) when configured with matching credentials and peppers. Standalone showcase routes (`/simulation`, `/hardware`) intentionally use local/context state for interactive demonstrations.
+
+---
+
+## Hardware & Embedded Firmware (`firmware/`)
+
+### Component & Pinout Reconciliation
+[`firmware/esp32_carelink_main.ino`](firmware/esp32_carelink_main.ino) and [`docs/HARDWARE_BOM.md`](docs/HARDWARE_BOM.md) target the same hardware stack, with one documented prototyping pin difference:
+
+| Component | Interface / BOM Spec | Actual Firmware `#define` (`esp32_carelink_main.ino`) | Status / Role |
+| :--- | :--- | :--- | :--- |
+| **ESP32-WROOM-32D** | Dual-Core `240 MHz` SoC | `PIN_STATUS_LED = 2` | Direct Wi-Fi HTTPS client + optional BLE |
+| **MAX30102 Optical PPG** | I2C (`0x57`) `GPIO 21/22` | `Wire` default I2C (`21`/`22`) | Prototype HR & $\text{SpO}_2$ estimation (requires physical calibration/validation) |
+| **MPU6050 6-Axis IMU** | I2C (`0x68`) `GPIO 21/22` | `Wire` default I2C (`21`/`22`) | Free-fall / impact (`> 2.45g`) + `2000ms` immobility check |
+| **0.96" SSD1306 OLED** | I2C (`0x3C`) `128x64` | `SCREEN_ADDRESS = 0x3C` | Displays vitals, Wi-Fi status, 10s cancel countdown, SOS banner |
+| **Tactile SOS Button** | `GPIO 25` (BOM / CAD label) | `PIN_SOS_BUTTON = 14` | Hardware interrupt (`450ms` ISR debounce); triggers SOS or cancels fall |
+| **85dB Piezo Buzzer** | `GPIO 26` (BOM / CAD label) | `PIN_BUZZER = 15` | Countdown chirps, SOS siren, remote `BUZZ_LOCATE` beacon |
+| **Battery Voltage Divider** | `GPIO 34` (`ADC1`) | `PIN_BATTERY_ADC = 34` | Reads `3.7V 320mAh` Li-Po charge level |
+| **USB-C (`TP4056`) + Li-Po** | `5V` USB-C → `3.3V` rail | — | Hardware power subsystem (CAD + BOM) |
+
+### Firmware Execution Flow
 
 ```mermaid
-stateDiagram-v2
-    [*] --> DETECTED : MPU6050 impact gt 2.45g
-    [*] --> CONFIRMED : GPIO Tactile SOS Immediate Bypass
-    DETECTED --> VERIFYING : Start 10s local OLED + chirp countdown
-    VERIFYING --> CANCELLED : User presses cancel within 10s
-    CANCELLED --> [*]
-    VERIFYING --> CONFIRMED : Countdown expires without cancel
-    CONFIRMED --> ALERT_SENT : Enrich medical context & notify caregivers
-    ALERT_SENT --> ACKNOWLEDGED : Family caregiver acknowledges alert
-    ACKNOWLEDGED --> RESPONDER_ASSIGNED : ER / 108 responder accepts triage
-    RESPONDER_ASSIGNED --> RESOLVED : Incident closed with AccessAuditLog
-    RESOLVED --> [*]
+flowchart LR
+    Boot["Boot: Wire/OLED/MAX30102/MPU6050 Init"] --> WiFi["Connect Wi-Fi + Sync /api/devices/config"]
+    WiFi --> Loop["Main Loop: Sample PPG & IMU"]
+    Loop -->|Impact > 2.45g + 2s Stillness| Verify["10s OLED + Buzzer Cancel Window"]
+    Verify -->|Button Pressed| Cancel["Cancel Local Alert"] --> Loop
+    Verify -->|10s Expired| SOSPost["POST /api/devices/events (CONFIRMED)"]
+    Loop -->|SOS Interrupt GPIO 14| DirectSOS["POST /api/devices/sos (Immediate)"]
+    SOSPost -->|Wi-Fi Down| RingBuf["Queue in g_eventQueue[16]"]
+    DirectSOS -->|Wi-Fi Down| RingBuf
+    RingBuf -->|Wi-Fi Restored| Replay["Replay with clientEventId Dedupe"]
 ```
 
 ---
 
-## 🔌 Hardware BOM & ESP32 Pinout
+## Emergency Response Workflow
 
-All physical CAD models live in [`public/models/`](public/models) (1 wearable assembly `.glb` + **10 internal/external exploded CAD `.glb` files** lazy-loaded on demand in `/hardware`), paired with [`firmware/esp32_carelink_main.ino`](firmware/esp32_carelink_main.ino).
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Device as ESP32 / Mode B Phone
+    participant API as Backend (/api/devices/sos or CF)
+    participant DB as Firestore (emergencyEvents)
+    participant Caregiver as Caregiver (App / Web)
 
-| Module / Component | Bus / Address / Pinout | Firmware Notes & Purpose |
+    Device->>API: Send SOS or uncancelled Fall Event (clientEventId)
+    API->>API: Verify Bearer clk_... (HMAC-SHA256) or Firebase Auth
+    API->>DB: Persist event (CONFIRMED / VERIFYING) + patient snapshot
+    DB-->>Caregiver: Eventarc trigger / FCM push (carelink-critical-alerts)
+    Caregiver->>API: POST /api/events/[eventId]/acknowledge
+    API->>DB: Transition ALERT_SENT -> ACKNOWLEDGED -> RESPONDER_ASSIGNED -> RESOLVED
+```
+
+> **Prototype Boundary:** MediSync V1 logs `emergencyEvents`, sends FCM push notifications (`functions/src/lib/telephony.ts`), and updates dashboard states. Live Exotel voice bridging (`DISABLED_STAGING`) and automated 108 ambulance dispatch are **not** active in V1; users must dial local emergency services (`108` / `112`) during real emergencies.
+
+---
+
+## Digital Platform & User Roles
+
+| Workspace Route | Intended Role | Key Capabilities & Auth | Status |
+| :--- | :--- | :--- | :--- |
+| `/` | Public / Landing | Hero 3D pendant, role entry, system overview | Implemented |
+| `/auth` | All Roles | Email/Password, Google Sign-In, staging quick-login (disabled in prod) | Implemented |
+| `/vault` | `PATIENT` | Health records, allergies, prescriptions, QR generation, profile & account deletion | Implemented |
+| `/caregiver` | `CAREGIVER` | Patient alert feed, SOS acknowledgment, permission-scoped records | Implemented |
+| `/er-triage` | `DOCTOR` / ER | Break-glass emergency intake, clinical record verification | Implemented / Partial live wiring |
+| `/asha` | `CAMP_WORKER` | Rural patient enrollment & offline-friendly intake | Implemented / Demo-oriented |
+| `/admin/devices` | `ADMIN` | Device registration, credential issuance/rotation/revocation, telemetry/config | Implemented |
+| `/emergency/[id]` | Public / Responder | Scoped Emergency QR summary (`fullName`, blood group, allergies, ICE contacts) | Implemented |
+| `/hardware` | Public / Judges | Interactive 3D CAD pendant & exploded view | Implemented |
+| `/architecture`, `/care-in-practice`, `/simulation` | Public / Judges | System walkthrough, 8-stage tour, interactive simulation console | Implemented (Simulation) |
+
+---
+
+## Complete API Inventory (`src/app/api/`)
+
+All `23` Next.js App Router API routes verified directly from `src/app/api/**/route.ts`:
+
+| Method(s) | Endpoint | Purpose | Auth / Notes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/patients/lookup` | Lookup patient profile & medical records | Bearer ID token; masks Aadhaar (`XXXX-XXXX-<last4>`) |
+| `POST`, `GET` | `/api/patients/update` | Update patient profile fields | Bearer ID token; prevents role/clinical spoofing |
+| `GET` | `/api/patients/[patientId]/vitals` | Fetch patient telemetry readings | Bearer ID token + ownership/caregiver check |
+| `GET` | `/api/patients/[patientId]/events` | Fetch patient emergency events | Bearer ID token + ownership/caregiver check |
+| `POST`, `GET` | `/api/devices/register` | Register ESP32/virtual device & issue one-time `clk_...` | Admin Bearer ID token |
+| `POST` | `/api/devices/credentials/rotate` | Rotate device `clk_...` secret | Admin Bearer ID token |
+| `POST` | `/api/devices/credentials/revoke` | Revoke compromised device credential | Admin Bearer ID token |
+| `GET`, `PATCH` | `/api/devices/config` | Read/update device thresholds & intervals | Device Bearer `clk_...` (`GET`) / Admin (`PATCH`) |
+| `GET`, `PATCH` | `/api/devices/status` | Read/update device operational status | Admin / Device auth |
+| `GET`, `POST` | `/api/devices/commands` | Poll pending commands (`GET`) / queue command (`POST`) | Device Bearer `clk_...` (`GET`) / Admin (`POST`) |
+| `POST` | `/api/devices/commands/acknowledge` | Acknowledge executed device command | Device Bearer `clk_...` |
+| `POST` | `/api/devices/heartbeat` | Report device online status & battery % | Device Bearer `clk_...` |
+| `POST` | `/api/devices/telemetry` | Ingest 1-minute PPG/IMU telemetry | Device Bearer `clk_...` |
+| `POST` | `/api/devices/events` | Report fall/threshold emergency event (`clientEventId` dedupe) | Device Bearer `clk_...` |
+| `POST` | `/api/devices/sos` | Immediate hardware SOS trigger | Device Bearer `clk_...` |
+| `POST` | `/api/events/[eventId]/acknowledge` | Acknowledge or update emergency event lifecycle | Authenticated caregiver/owner/responder |
+| `POST`, `GET` | `/api/qr` | Issue/revoke (`POST`) or resolve (`GET`) emergency QR token | Bearer ID token (`POST`) / Scoped token lookup (`GET`) |
+| `POST` | `/api/gemini/analyze` | Assistive medical summary & interaction notes | Server `GEMINI_API_KEY` |
+| `POST` | `/api/gemini/chat` | Multilingual assistive health Q&A | Server `GEMINI_API_KEY` |
+| `POST` | `/api/gemini/interactions` | Drug/allergy interaction explanation | Server `GEMINI_API_KEY` |
+| `POST` | `/api/tts/narrate` | Microsoft Edge Neural TTS audio synthesis (`En`/`Hi`/`Bn`) | `msedge-tts` |
+| `POST` | `/api/asr/transcribe` | Speech-to-text via Svarah-Whisper, OpenAI, or Gemini fallback | Optional `WHISPER_ASR_ENDPOINT` / `OPENAI_API_KEY` / `GEMINI_API_KEY` |
+| `GET`, `POST` | `/api/news/live` | Healthcare news feed (live NewsAPI or curated fallback) | Optional `NEWS_API_KEY` |
+
+For detailed request/response schemas, see [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md).
+
+---
+
+## Database, Security & Emergency QR
+
+- **Firestore Collections (`firestore.rules`):** `users`, `patients` (with subcollections `authorizedCaregivers`, `hourlySummaries`, `calibrationProfiles`), `devices` (with `minuteReadings` 1h TTL), `deviceCredentials` (server-only `allow read, write: if false`), `qrTokens`, `pairingChallenges`, `caregiverHandhelds`, `pairingRequests`, `caregiverRelationships`, `emergencyEvents`, `callAttempts`, `emergencyResponseRequests`, `doctorAssignments`, `doctorAccessRequests`, `hospitalAssignments`, `medicalRecords`, `caregiverSubmissions`, `voiceMessages`, `deviceTelemetry`, `deviceCommands`, `accessibilityPreferences`, `deviceAuthLogs`, and `auditLogs`.
+- **Cryptographic Peppers & Fail-Closed Guardrails:** Device credentials (`clk_...`) and Emergency QR tokens (`qr_...`) are HMAC-SHA256 hashed using `DEVICE_TOKEN_PEPPER` and `QR_TOKEN_PEPPER` (`src/lib/deviceAuth.ts` and Cloud Functions Secret Manager `defineSecret()`). In `staging` and `production`, missing peppers or missing Admin credentials fail closed (`503`) rather than using development fallbacks.
+- **In-Memory Store Limitation:** The local `Map`-based fallback in `src/lib/deviceAuth.ts` and `src/lib/mockDatabase.ts` is **non-durable** across serverless cold starts and horizontal scaling; production deployments must use configured Firestore Admin persistence.
+- **Emergency QR Privacy:** Public QR resolution returns **only** scoped emergency fields (`fullName`, `bloodGroup`, `allergies`, `existingConditions`, `surgeriesAndImplants`, `emergencyContacts`, `organDonor`, `dnrStatus`, `verificationStatus`, `lastProfileUpdate`) — never Aadhaar numbers or full clinical history. Revoked tokens are rejected immediately.
+
+---
+
+## AI, Voice Accessibility & 3D CAD
+
+- **AI Safety Notice:** MediSync's Gemini features (`/api/gemini/*`, `src/lib/gemini.ts`) are **assistive informational tools only** and must not be used as substitutes for licensed medical diagnosis, professional clinical judgement, or emergency medical services.
+- **Voice & Accessibility:** `msedge-tts` provides neural narration in English, Hindi, and Bengali (`/api/tts/narrate`); `voiceCommandParser.ts` parses multilingual emergency/navigation intents; `asr-offline-module/` provides an optional local PyTorch/CUDA Svarah-Whisper FastAPI microservice (`WHISPER_ASR_ENDPOINT`).
+- **3D CAD Visualization (`public/models/`):** `11` `.glb` assets render in a unified Three.js / React Three Fiber canvas (`src/components/three/`) with exterior, exploded-parts, and lazy-loading modes. CAD models are design visualizations, not physical clinical proof.
+
+---
+
+## Feature Reality Matrix
+
+| Feature | Actual Status | Evidence |
 | :--- | :--- | :--- |
-| **ESP32-WROOM-32D** | Dual-Core `240 MHz` Wi-Fi + BLE | Direct HTTPS REST client (`Bearer clk_...`), offline event/vital ring queue, `GPIO 2` status LED |
-| **MAX30102 Optical PPG** | `I2C (0x57)` · `GPIO 21 (SDA)` / `GPIO 22 (SCL)` | Red/IR pulse rate & $\text{SpO}_2$ estimation during finger contact *(wellness estimate only)* |
-| **MPU6050 6-Axis IMU** | `I2C (0x68)` · `GPIO 21 (SDA)` / `GPIO 22 (SCL)` | Free-fall `< 0.45g` + impact `> 2.45g` motion trigger entering 10s local cancel countdown |
-| **0.96" SSD1306 OLED** | `I2C (0x3C)` · `128x64` (`GPIO 21`/`22`) | Displays HR/SpO₂, Wi-Fi state, `VERIFYING FALL` timer, and `EMERGENCY SOS BEACON` |
-| **Tactile SOS Switch** | `GPIO 25` *(BOM Spec)* · `PIN_SOS_BUTTON = 14` *(in `.ino`)* | Active-LOW hardware interrupt with `250ms` debounce; manual SOS or false-fall cancel |
-| **85dB Piezo Buzzer** | `GPIO 26` *(BOM Spec)* · `PIN_BUZZER = 15` *(in `.ino`)* | Non-blocking local siren (`g_sirenUntilMs`), countdown warning & remote `BUZZ_LOCATE` beep |
-| **Battery Voltage Divider** | `GPIO 34` (`PIN_BATTERY_ADC`) | ADC1 voltage sensing for battery percentage telemetry |
-| **3.7V 320mAh Li-Po + USB-C (`TP4056`)** | `5V` USB-C → `3.3V` rail | Compact pouch cell sized to CareLink enclosure CAD cavity |
-
-> Full firmware wiring instructions & provisioning workflow: **[`firmware/README.md`](firmware/README.md)** · **[`docs/HARDWARE_BOM.md`](docs/HARDWARE_BOM.md)**
-
----
-
-## 🌐 Routes, Subdomains & 23 REST APIs
-
-### 14 App Router Paths & 10 Subdomain Rewrites ([`src/proxy.ts`](src/proxy.ts))
-
-| Route Path | Subdomain Host | Function |
-| :--- | :--- | :--- |
-| `/` | Apex (`medisync-signal4.vercel.app`) | Overview Hero 3D Twin (`Standby`/`SOS`/`Fall`), Golden Hour Stats, Live Wire & Radar |
-| `/hardware` | `hardware.<your-domain>` | Single-Canvas 3D CAD Explorer (`Wearable Lanyard`, `Inspect Exterior`, `10-Part Exploded CAD`) |
-| `/architecture` | `arch.<your-domain>` | 4-Layer Direct Wi-Fi Spec, Offline Recovery & Reality Check |
-| `/care-in-practice` & `/care-in-practice/[stage]` | `tour.<your-domain>` | 8 static-generated stages (`01-standby` → `08-er-break-glass`) with En/Hi/Bn voice prompts |
-| `/simulation` | `live.<your-domain>` | Synchronized Tri-Pane Simulation Console (`3D Twin` + `JSON Payload` + `Responder Feed`) |
-| `/vault` | `vault.<your-domain>` | Citizen Health Vault, Vitals, Allergies, WCAG AAA Controls, Gemini AI & QR Card |
-| `/caregiver` | `caregiver.<your-domain>` | Consent-Scoped Caregiver Command Desk & Lifecycle Alerts |
-| `/er-triage` | `er.<your-domain>` | Doctor Break-Glass Terminal, Live `jsqr` Scanner & Patient Lookup |
-| `/asha` | `asha.<your-domain>` | Offline-First Rural ASHA Enrollment Kiosk & Laminated QR Card Maker |
-| `/admin/devices` | `admin.<your-domain>` | Section 30 Admin Registry: CSPRNG Provisioning, Rotation, Revocation, `BUZZ_LOCATE` & Auth Logs |
-| `/emergency` & `/emergency/[id]` | `qr.<your-domain>` | Unpowered Zero-Battery Public Responder QR Verification (`403` when revoked) |
-| `/auth` | `*/auth` | Unified Citizen & Organization Sign-In / 5-Role Evaluation Switcher |
-
-### 23 Backend REST Endpoints & Section 30 Security
-
-- **Admin Registry (`ADMIN` RBAC Only):** `POST/GET /api/devices/register`, `POST /api/devices/credentials/rotate`, `POST /api/devices/credentials/revoke`, `PATCH /api/devices/status`, `POST /api/devices/commands` — mints one-time CSPRNG **`clk_...`** secrets stored solely as **HMAC-SHA256** (`DEVICE_TOKEN_PEPPER`).
-- **ESP32 Hardware Endpoints (`Authorization: Bearer clk_...`):** `POST /api/devices/telemetry`, `POST /api/devices/events` (idempotent `clientEventId`), `POST /api/devices/heartbeat`, `GET /api/devices/config` (**zero PHI**), `GET /api/devices/commands`, `POST /api/devices/commands/acknowledge` — strict `401` / `403 SCOPE_DENIED` guard in [`src/lib/deviceAuth.ts`](src/lib/deviceAuth.ts) written to `deviceAuthLogs`.
-- **Events, Clinical Patients & Salted QR:** `POST /api/events/[eventId]/acknowledge`, `POST /api/devices/sos`, `POST /api/patients/lookup`, `POST /api/patients/update`, `GET /api/patients/[patientId]/vitals`, `GET /api/patients/[patientId]/events`, `POST/GET /api/qr` (salted `qr_...` hashed with `QR_TOKEN_PEPPER`; revoking rotates away lost physical cards).
-- **Gemini AI, Surveillance & Voice:** `POST /api/gemini/chat`, `POST /api/gemini/analyze`, `POST /api/gemini/interactions` (`gemini-3.7-flash` → `3.5-flash-lite` → `3.8-flash` → `3.5-flash`), `GET /api/news/live`, `POST /api/tts/narrate`, `POST /api/asr/transcribe`.
-
-> Complete endpoint payloads & headers: **[`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)**
+| **Patient Health Vault (`/vault`) & Caregiver Portal (`/caregiver`)** | **IMPLEMENTED** | `src/app/vault/`, `src/app/caregiver/`, `src/components/ClientDashboard.tsx` |
+| **Firebase Auth, Firestore Persistence & Security Rules** | **IMPLEMENTED** | `firestore.rules`, `src/lib/firebaseAdmin.ts`, `functions/src/` |
+| **39 Cloud Functions v2 + Account Deletion (`deleteAccountAndData`)** | **IMPLEMENTED** | `functions/src/index.ts`, `functions/src/modules/auth.ts` |
+| **Direct ESP32 HTTPS Auth, Telemetry & Offline Ring Buffer** | **IMPLEMENTED (Prototype)** | `firmware/esp32_carelink_main.ino`, `src/app/api/devices/*` |
+| **Mobile App Phone OTP, Mode B (`SIMULATED`) & Auto-Sync Queue** | **IMPLEMENTED (Phone-Only V1)** | `mobile/src/`, `mobile/src/services/offlineSyncEngine.ts` |
+| **Revocable Emergency QR (`qr_...`)** | **IMPLEMENTED** | `src/app/api/qr/route.ts`, `functions/src/modules/pairingAndQr.ts` |
+| **Gemini AI Assistant & Edge Neural TTS** | **REQUIRES EXTERNAL CONFIG** | `GEMINI_API_KEY`, `src/app/api/gemini/*`, `src/app/api/tts/narrate/` |
+| **Svarah-Whisper Offline ASR Microservice** | **REQUIRES EXTERNAL CONFIG** | `asr-offline-module/`, `WHISPER_ASR_ENDPOINT` |
+| **Mode B Smartphone Vitals Monitoring** | **SIMULATED / DEMO MODE** | `mobile/src/screens/ParentDeviceScreens.tsx` (`SIMULATED` provenance) |
+| **Physical PPG/IMU Biometric Clinical Accuracy** | **REQUIRES PHYSICAL VALIDATION** | `MAX30102` / `MPU6050` prototype firmware only |
+| **Automated 108 Ambulance Dispatch & Exotel Voice Calls** | **PLANNED / DISABLED_STAGING** | `functions/src/lib/telephony.ts` (`DISABLED_STAGING`) |
 
 ---
 
-## 🎙️ Dual Voice Engine: Edge Neural TTS & Svarah ASR
+## Local Installation
 
-MediSync strictly decouples **Narrator Output (TTS)** from **Patient Command Recognition (ASR)** so Vercel deployments stay fast with zero browser WASM/ONNX hang or PyTorch serverless bloat:
+### Requirements
+- **Node.js** `20+` (tested with Node `24` / Functions target `nodejs22`)
+- **npm**, **Git**, and optionally **Firebase CLI** (`firebase-tools`) for emulator testing
 
-1. **Zero-Lag `"Automate"` Demo Director ([`demoVoiceEngine.ts`](src/lib/demoVoiceEngine.ts) + [`/api/tts/narrate`](src/app/api/tts/narrate/route.ts)):**
-   - **38-Step Sub-8-Minute Guided Tour (`07:30` / `450,000 ms`):** Virtual cursor, click ripples, interactive 3D CAD focus transitions, and compact bottom pill ([`DemoDirectorOverlay.tsx`](src/components/DemoDirectorOverlay.tsx)).
-   - **Pre-Generated + Live S/A/B-Tier Directory (`msedge-tts@2.1.1`):** Both **Studio Duo (`duo-studio`)** (`Andrew` + `Ava`, `2.79 MB`) and **Indian Duo (`duo-india`)** (`Prabhat` + `Neerja Expressive`, `3.07 MB`) stream pre-generated static MP3s decoded asynchronously into PCM **`AudioBuffer`**s (`AudioContext` hardware audio thread, zero-cutoff exact duration guards, 3-step lookahead prefetch), while **20 selectable S-Tier, A-Tier & B-Tier voices** stream live via `/api/tts/narrate` with SSML XML escaping and 128-entry SHA-256 caching.
-   - Separates phonetic pronunciation (`spokenText`: *Naw-bho-neel Dawt-to*, *Shawp-tor-shee O-dhee-ka-ree*) from clean subtitle rendering (`subtitleText`).
-2. **Patient Emergency Voice Input (`Voice SOS` → [`/api/asr/transcribe`](src/app/api/asr/transcribe/route.ts)):**
-   - 4-tier cascade: external fine-tuned **`AI4Bharat/Svarah` + `openai/whisper`** FastAPI microservice (`WHISPER_ASR_ENDPOINT`, maintained separately in [`asr-offline-module/`](asr-offline-module/README.md)) → OpenAI `whisper-1` → Gemini multimodal audio → browser `SpeechRecognition` (`lang="en-IN"`), mapped into 13 intents by [`voiceCommandParser.ts`](src/lib/voiceCommandParser.ts).
-
----
-
-## ⚡ Judge Quick-Start Guide
-
-### 1. Run Locally (Zero Config Mock Fail-Safe Supported)
-
+### Setup & Run
 ```bash
 git clone https://github.com/NAVNEEL-jpg/medisync.git
 cd medisync
 npm install
-cp .env.example .env.local   # fill GEMINI_API_KEY + Firebase Admin/Web keys when ready
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local
 ```
 
-Production build check (required per [AGENTS.md](AGENTS.md)):
+Generate cryptographic development peppers locally using Node.js:
 ```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Run the development server or production build:
+```bash
+npm run dev
 npm run lint
-npm run build   # executes: next build --webpack
+npm run build
 npm run start
 ```
 
-### 2. Test Pre-Configured Evaluation Personas (1-Click Sign-In at `/auth` or Workspace Bar)
-
-| Persona | Email | Role | Highlights to Inspect |
-| :--- | :--- | :--- | :--- |
-| **Rajesh Kumar Sharma** | `rajesh.sharma@gmail.com` | `PATIENT` | `/vault` — AAA High-Contrast Mode, En/Hi/Bn TTS, Revocable QR Badge, Gemini Clinical Chat |
-| **Ananya Sharma** | `ananya.sharma@carelink.in` | `CAREGIVER` | `/caregiver` — Consent-scoped feed, live/simulated telemetry distinction & alert ack |
-| **Dr. Vivek Mehra** | `dr.mehra@sms.hospital.in` | `DOCTOR` | `/er-triage` — Break-Glass trauma view (`Penicillin` allergy, stent MRI warning), `jsqr` scanner |
-| **Sunita Sharma** | `asha.sunita@health.rajasthan.gov.in` | `CAMP_WORKER` | `/asha` — Offline-first rural enrollment queue (`OfflineSyncManager`) & printable cards |
-| **Vikram Nair** | `admin@medisync-carelink.org` | `ADMIN` | `/admin/devices` — Generate CSPRNG `clk_...` credentials, rotate/revoke, dispatch `BUZZ_LOCATE` |
-
-> Also click **`Automate`** in the top bar for the full 38-step hands-free virtual cursor walkthrough, or **`Voice SOS`** to test natural Indian-English voice command dispatch!
+### Environment Variables (`.env.example`)
+- **Public Firebase Web SDK:** `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`.
+- **Server-Only Firebase Admin:** `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (never prefix with `NEXT_PUBLIC_`).
+- **Server-Only Peppers:** `DEVICE_TOKEN_PEPPER`, `QR_TOKEN_PEPPER`.
+- **Optional AI / Integrations:** `GEMINI_API_KEY`, `NEWS_API_KEY`, `WHISPER_ASR_ENDPOINT`, `WHISPER_ASR_API_KEY`, `OPENAI_API_KEY`.
 
 ---
 
-## 🔍 Feature Reality & Truthfulness Matrix
+## Vercel Deployment & Operations
 
-Aligned strictly with [`docs/readmegpt.md`](docs/readmegpt.md) Engineering Restrictions (no exaggerated clinical or live-network claims):
-
-| Capability | Status | Truthful Scope Notes |
-| :--- | :--- | :--- |
-| **Next.js 16 Multi-Page & 10-Subdomain Architecture** | **Implemented** | Verified `npm run build` (`43` routes) + `src/proxy.ts` subdomain rewrites |
-| **Single-Canvas 3D Pendant & 10-Part Exploded CAD** | **Implemented** | 11 binary `.glb` assets; exploded parts lazy-load on user click in `/hardware` |
-| **Section 30 CSPRNG Auth (`clk_...` & `qr_...`) + Firestore Rules** | **Implemented** | HMAC-SHA256 hashed secrets, `allow write: if false;` on client SDK in `firestore.rules` |
-| **ESP32-WROOM-32D Direct Wi-Fi C++ Firmware** | **Implemented** | Complete Arduino sketch in `firmware/esp32_carelink_main.ino` with offline ring queue & 10s cancel countdown |
-| **Edge Neural `"Automate"` Tour & `Svarah` External ASR** | **Implemented** | 38 pre-generated `studio-duo` MP3s + live `msedge-tts` API; LoRA `train_whisper_svarah.py` decoupled in `asr-offline-module/` |
-| **Dashboard Telemetry / Fall & SOS Drills** | **Simulated / Demo Mode** | Explicitly tagged `SIMULATED` in UI when no physical ESP32 is actively posting `LIVE_HARDWARE` frames |
-| **Hospital 108 SMS Dispatch & ABDM NHA Live Sandbox** | **Planned** | Schemas follow HL7 FHIR R4 / ABDM conventions; live govt ABDM M1–M3 & telecom SMS require production credentials |
-| **Clinical Diagnostic Certification (MAX30102 / MPU6050)** | **Non-Diagnostic Prototype** | Optical PPG (`MAX30102`) & IMU motion (`MPU6050`) provide triage/wellness estimates only; physicians verify clinically |
+- **Server-Only Secrets:** Configure `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `DEVICE_TOKEN_PEPPER`, and `QR_TOKEN_PEPPER` in Vercel Project Settings using a least-privilege GCP service account (`roles/datastore.user`).
+- **Subdomain Proxy (`src/proxy.ts`):** Host-header rewrites for `hardware`, `arch`, `tour`, `live`, `vault`, `caregiver`, `er`, `asha`, `admin`, and `qr` are implemented in `src/proxy.ts`. Custom subdomain DNS records and Vercel domain bindings must be configured separately per [`docs/SUBDOMAIN_SETUP.md`](docs/SUBDOMAIN_SETUP.md).
+- **Operational Runbooks:** See [`docs/deployment/VERCEL_AND_STORAGE_LAUNCH_PLAN.md`](docs/deployment/VERCEL_AND_STORAGE_LAUNCH_PLAN.md), [`docs/operations/PRIVATE_PRODUCTION_OPERATIONS.md`](docs/operations/PRIVATE_PRODUCTION_OPERATIONS.md), and [`infra/monitoring/`](infra/monitoring/setup-backup-monitoring-budget.ps1).
 
 ---
 
-## 📂 Repository Layout & Documentation Index
+## Repository Structure & Documentation Index
 
 ```text
 medisync/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md               # Subsystem bug report template
-│   │   └── feature_request.md          # Clinical / IoT feature proposal template
-│   ├── pull_request_template.md        # Lint, Webpack build, & secrets checklist
-│   └── SECURITY.md                     # Threat model, RBAC & disclosure policy
-├── asr-offline-module/
-│   ├── README.md                       # AI4Bharat/Svarah + Whisper LoRA fine-tuning & FastAPI guide
-│   ├── train_whisper_svarah.py
-│   └── inference_whisper_svarah.py
-├── docs/
-│   ├── readmegpt.md                    # Complete chronological workflow (943770c -> 56148c3)
-│   ├── ARCHITECTURE.md                 # HL7 FHIR R4 / ABDM data model & Break-Glass design
-│   ├── CARELINK_ARCHITECTURE.md        # System A/B/C & SOS workflow spec
-│   ├── API_REFERENCE.md                # Full 23-endpoint REST & Section 30 Bearer contract
-│   ├── HARDWARE_BOM.md                 # Reconciled BOM, GPIO pinout & 11 CAD .glb inventory
-│   ├── SUBDOMAIN_SETUP.md              # Next.js 16 proxy rewrites & Vercel CNAME instructions
-│   ├── FIREBASE_SCHEMA.md              # Firestore collections & server-only write boundaries
-│   ├── SECURITY_MODEL.md               # Section 30 CSPRNG, HMAC peppers & Firestore fail-safe
-│   ├── IMPLEMENTATION_ROADMAP.md       # Phased pilot & NB-IoT hardware roadmap
-│   └── AUTOMATE_SCRIPT_EN_IN.txt       # 38-step Edge Neural TTS dialogue & phonetic script
-├── firmware/
-│   ├── README.md                       # ESP32 GPIO table, dependencies & flashing guide
-│   ├── esp32_carelink_main.ino         # Production Wi-Fi HTTPS firmware + 10s fall timer
-│   └── carelink_provisioning.example.h # Template header (carelink_provisioning.h git-ignored)
-├── public/
-│   ├── audio/demo/studio-duo/          # 38 pre-generated Edge Neural MP3 tracks (2.79 MB)
-│   ├── models/                         # 11 CareLink 3D CAD .glb files + shell textures
-│   └── screenshots/                    # Verified clinical portal UI captures
 ├── src/
-│   ├── proxy.ts                        # Next.js 16 host-header subdomain router
-│   ├── app/                            # 14 App Router page routes + 23 API route handlers
-│   ├── components/                     # Portals, 3D R3F views, PersistentShell & Demo overlay
-│   ├── context/                        # Auth, Assistive, Telemetry, Three & AutonomousDemo
-│   └── lib/                            # deviceAuth, firebaseAdmin, gemini, demoVoiceEngine, types
-├── .env.example                        # Safe template listing all 15 environment variables
-├── CONTRIBUTING.md                     # Contribution workflow & Botanical style conventions
-├── LICENSE                             # MIT License
-└── README.md                           # You are here
+│   ├── app/                  # 14 Next.js App Router pages & 23 API routes
+│   ├── components/           # Role workspaces, 3D Three.js viewers, AI/TTS UI
+│   ├── context/              # AuthContext, TelemetryContext, AssistiveContext
+│   └── lib/                  # Firebase Admin/Client, deviceAuth, Gemini, voice parser
+├── functions/                # 39 Firebase Cloud Functions v2 (asia-south1) & emulator tests
+├── mobile/                   # Expo SDK 58 Android CareLink app (com.medisync.carelink)
+├── firmware/                 # ESP32-WROOM-32D Arduino firmware & provisioning template
+├── asr-offline-module/       # Optional Python Svarah-Whisper FastAPI ASR service
+├── infra/monitoring/         # GCP PITR, Cloud Monitoring alerts & billing budget scripts
+├── scripts/                  # Production Vercel verification script
+├── public/                   # 11 .glb CAD models, screenshots & India Duo / Studio audio
+└── docs/                     # Architecture, API, BOM, Schema, Security & Compliance docs
 ```
+
+### Documentation Index
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture overview
+- [`docs/HARDWARE_BOM.md`](docs/HARDWARE_BOM.md) — Reconciled hardware BOM & CAD inventory
+- [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) — Detailed REST API specifications
+- [`docs/FIREBASE_SCHEMA.md`](docs/FIREBASE_SCHEMA.md) — Firestore collection schemas
+- [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) — Device/QR cryptography & threat model
+- [`docs/SUBDOMAIN_SETUP.md`](docs/SUBDOMAIN_SETUP.md) — Vercel subdomain & DNS setup
+- [`firmware/README.md`](firmware/README.md) — ESP32 firmware setup & provisioning
+- [`asr-offline-module/README.md`](asr-offline-module/README.md) — Offline Whisper ASR microservice
+- [`docs/compliance/PRIVACY_TERMS_AND_CONSENT.md`](docs/compliance/PRIVACY_TERMS_AND_CONSENT.md) — Privacy policy, consent & deletion workflow
+- [`docs/compliance/SAFETY_INCIDENT_AND_CDSCO_ASSESSMENT.md`](docs/compliance/SAFETY_INCIDENT_AND_CDSCO_ASSESSMENT.md) — Risk register & CDSCO readiness checklist
 
 ---
 
-## 👥 Team & Attribution
+## Team & Attribution
 
-- **Navneel Dutta** *(EEE, IEM, 2nd Year)* — MediSync Digital Health Vault, Backend REST APIs, Section 30 Cryptographic Device Security Architecture, & Multi-Persona Clinical Portals.
-- **Saptarshi Adhikari** *(AIML, MSIT, 2nd Year)* — CareLink 3D Hardware CAD Visualization ([`public/models/`](public/models)), 8-Stage Pendant Experience, & Embedded Hardware Concept.
+- **Navneel Dutta** — Institute of Engineering and Management (IEM), 2nd Year, EEE  
+  *Contributions:* MediSync digital platform, backend & REST API development, Firebase/Firestore database architecture, device authentication & security, and role-based healthcare workflows.
+- **Saptarshi Adhikari** — Meghnad Saha Institute of Technology (MSIT), 2nd Year, AIML  
+  *Contributions:* CareLink 3D hardware visualization, CAD modeling & wearable experience, and hardware concept presentation ([carelink-azure.vercel.app](https://carelink-azure.vercel.app/)).
 
-**License:** [MIT](LICENSE)
+---
+
+## License
+
+This project is currently a private/academic prototype repository (`"private": true` in [`package.json`](package.json)). Contact the repository maintainers for licensing and collaboration inquiries.
