@@ -571,9 +571,18 @@ export async function provisionSmartphoneVirtualDevice(params: {
         .createHash('sha256')
         .update(installationKey)
         .digest('hex')
-        .slice(0, 8)
+        .slice(0, 16)
         .toUpperCase();
       const deviceId = `CL-PHONE-${shortHash}`;
+      const destDevRef = adminDb!.collection('devices').doc(deviceId);
+      const destDevSnap = await tx.get(destDevRef);
+      if (destDevSnap.exists && destDevSnap.data()?.patientId !== cleanPatientId) {
+        const err = new Error(
+          'Device ID collision detected with another patient.'
+        ) as Error & { statusCode?: number };
+        err.statusCode = 409;
+        throw err;
+      }
       const rawToken = `clv_${crypto.randomBytes(24).toString('base64url')}`;
       const tokenHash = hashDeviceSecret(rawToken);
       const tokenPrefix = rawToken.slice(0, 12);

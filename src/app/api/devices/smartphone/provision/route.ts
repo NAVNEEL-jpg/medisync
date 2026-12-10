@@ -17,6 +17,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (actor.role !== 'PATIENT' && actor.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Forbidden: Only PATIENT or ADMIN accounts can provision a patient smartphone device.' },
+        { status: 403 }
+      );
+    }
+
     const body = (await req.json()) as {
       patientId?: string;
       installationId?: string;

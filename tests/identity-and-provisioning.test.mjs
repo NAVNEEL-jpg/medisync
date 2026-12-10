@@ -21,7 +21,7 @@ test('SMARTPHONE_VIRTUAL deviceId is deterministic per (platform, installationId
       .createHash('sha256')
       .update(`${platform}:${installationId}`)
       .digest('hex')
-      .slice(0, 8)
+      .slice(0, 16)
       .toUpperCase()}`;
 
   const id1 = makeId('android', 'inst-abc-12345678');
@@ -30,7 +30,7 @@ test('SMARTPHONE_VIRTUAL deviceId is deterministic per (platform, installationId
 
   assert.equal(id1, id2);
   assert.notEqual(id1, idOther);
-  assert.match(id1, /^CL-PHONE-[A-F0-9]{8}$/);
+  assert.match(id1, /^CL-PHONE-[A-F0-9]{16}$/);
 });
 
 test('Pairing challenge token hashing is one-way and deterministic', () => {

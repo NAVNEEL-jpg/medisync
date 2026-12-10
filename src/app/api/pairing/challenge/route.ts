@@ -11,8 +11,9 @@ function hashChallengeToken(token: string): string {
 
 /**
  * POST /api/pairing/challenge
- * Creates a one-time caregiver pairing challenge for a patient, or returns an existing
- * unexpired, unconsumed challenge so reopening the pairing screen does not spam challenges.
+ * Transactionally creates a one-time caregiver pairing challenge for a patient,
+ * or returns an existing unexpired, unconsumed challenge using a deterministic
+ * active-challenge index so concurrent POSTs cannot create duplicates.
  */
 export async function POST(req: Request) {
   try {
@@ -34,7 +35,6 @@ export async function POST(req: Request) {
     };
     const patientId = (body.patientId || actor.uid).trim();
 
-    // Verify inviter authority (patient owner, guardian, or ADMIN)
     let authorized = actor.role === 'ADMIN' || patientId === actor.uid;
     if (!authorized) {
       const patientSnap = await adminDb.collection('patients').doc(patientId).get();
@@ -52,54 +52,67 @@ export async function POST(req: Request) {
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
-    const expiresAtIso = new Date(nowMs + 15 * 60 * 1000).toISOString(); // 15-minute expiry
+    const expiresAtIso = new Date(nowMs + 15 * 60 * 1000).toISOString();
+    const activeIndexRef = adminDb
+      .collection('pairingActiveChallenges')
+      .doc(`${patientId}_CAREGIVER`);
 
-    if (!body.replaceExisting) {
-      const existingSnap = await adminDb
-        .collection('pairingChallenges')
-        .where('patientId', '==', patientId)
-        .where('status', '==', 'PENDING')
-        .limit(5)
-        .get();
+    const result = await adminDb.runTransaction(async (tx) => {
+      const indexSnap = await tx.get(activeIndexRef);
+      if (indexSnap.exists && !body.replaceExisting) {
+        const activeId = String(indexSnap.data()?.challengeId || '');
+        if (activeId) {
+          const existingRef = adminDb!.collection('pairingChallenges').doc(activeId);
+          const existingSnap = await tx.get(existingRef);
+          if (existingSnap.exists) {
+            const data = existingSnap.data()!;
+            if (
+              data.status === 'PENDING' &&
+              typeof data.expiresAt === 'string' &&
+              Date.parse(data.expiresAt) > nowMs
+            ) {
+              return {
+                reused: true,
+                challengeId: existingSnap.id,
+                expiresAt: data.expiresAt as string,
+              };
+            }
+          }
+        }
+      }
 
-      const activeDoc = existingSnap.docs.find((d) => {
-        const data = d.data();
-        return typeof data.expiresAt === 'string' && Date.parse(data.expiresAt) > nowMs;
+      const rawCode = crypto.randomBytes(16).toString('hex');
+      const tokenHash = hashChallengeToken(rawCode);
+      const challengeRef = adminDb!.collection('pairingChallenges').doc();
+
+      tx.set(challengeRef, {
+        patientId,
+        inviterUid: actor.uid,
+        intendedRole: 'CAREGIVER',
+        tokenHash,
+        status: 'PENDING',
+        attempts: 0,
+        maxAttempts: 5,
+        createdAt: nowIso,
+        expiresAt: expiresAtIso,
       });
 
-      if (activeDoc) {
-        return NextResponse.json({
-          success: true,
-          reused: true,
-          challengeId: activeDoc.id,
-          expiresAt: activeDoc.data().expiresAt,
-        });
-      }
-    }
+      tx.set(activeIndexRef, {
+        challengeId: challengeRef.id,
+        patientId,
+        intendedRole: 'CAREGIVER',
+        updatedAt: nowIso,
+      });
 
-    const rawCode = crypto.randomBytes(16).toString('hex');
-    const tokenHash = hashChallengeToken(rawCode);
-    const challengeRef = adminDb.collection('pairingChallenges').doc();
-
-    await challengeRef.set({
-      patientId,
-      inviterUid: actor.uid,
-      intendedRole: 'CAREGIVER',
-      tokenHash,
-      status: 'PENDING',
-      attempts: 0,
-      maxAttempts: 5,
-      createdAt: nowIso,
-      expiresAt: expiresAtIso,
+      return {
+        reused: false,
+        challengeId: challengeRef.id,
+        challengeToken: rawCode,
+        expiresAt: expiresAtIso,
+      };
     });
 
-    return NextResponse.json({
-      success: true,
-      reused: false,
-      challengeId: challengeRef.id,
-      challengeToken: rawCode,
-      expiresAt: expiresAtIso,
-    });
+    return NextResponse.json({ success: true, ...result });
   } catch (error: unknown) {
     const err = error as { message?: string };
     return NextResponse.json(
@@ -111,14 +124,20 @@ export async function POST(req: Request) {
 
 /**
  * PUT /api/pairing/challenge
- * Transactionally consumes a one-time pairing challenge and links the authenticated caregiver
- * + their handheld installation idempotently without duplicating relationships.
+ * Transactionally consumes a one-time pairing challenge for an authenticated CAREGIVER.
+ * Commits expired/invalid-attempt state updates before returning HTTP error responses.
  */
 export async function PUT(req: Request) {
   try {
     const actor = await authenticateDashboardUser(req);
     if (!actor) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (actor.role !== 'CAREGIVER') {
+      return NextResponse.json(
+        { error: 'Forbidden: Only authenticated CAREGIVER accounts can accept caregiver invitations.' },
+        { status: 403 }
+      );
     }
     if (!adminDb) {
       return NextResponse.json(
@@ -153,23 +172,32 @@ export async function PUT(req: Request) {
     const outcome = await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(challengeRef);
       if (!snap.exists) {
-        throw Object.assign(new Error('Pairing challenge not found.'), { statusCode: 404 });
+        return { ok: false as const, status: 404, error: 'Pairing challenge not found.' };
       }
+
       const ch = snap.data()!;
+      if (ch.intendedRole && ch.intendedRole !== 'CAREGIVER') {
+        return { ok: false as const, status: 403, error: 'Challenge role mismatch.' };
+      }
       if (ch.status !== 'PENDING') {
-        throw Object.assign(new Error('Pairing challenge has already been consumed or revoked.'), { statusCode: 409 });
+        return {
+          ok: false as const,
+          status: 409,
+          error: 'Pairing challenge has already been consumed or revoked.',
+        };
       }
       if (Date.parse(ch.expiresAt) <= nowMs) {
         tx.update(challengeRef, { status: 'EXPIRED', updatedAt: nowIso });
-        throw Object.assign(new Error('Pairing challenge has expired.'), { statusCode: 410 });
+        return { ok: false as const, status: 410, error: 'Pairing challenge has expired.' };
       }
       if (ch.tokenHash !== hashChallengeToken(challengeToken)) {
         const nextAttempts = (ch.attempts || 0) + 1;
         tx.update(challengeRef, {
           attempts: nextAttempts,
           status: nextAttempts >= (ch.maxAttempts || 5) ? 'REVOKED' : 'PENDING',
+          updatedAt: nowIso,
         });
-        throw Object.assign(new Error('Invalid pairing challenge token.'), { statusCode: 403 });
+        return { ok: false as const, status: 403, error: 'Invalid pairing challenge token.' };
       }
 
       const patientId = String(ch.patientId);
@@ -180,7 +208,15 @@ export async function PUT(req: Request) {
         .doc(actor.uid);
       const hhRef = adminDb!.collection('caregiverHandhelds').doc(handheldId);
 
-      const grantSnap = await tx.get(grantRef);
+      const [grantSnap, hhSnap] = await Promise.all([tx.get(grantRef), tx.get(hhRef)]);
+      if (hhSnap.exists && hhSnap.data()?.caregiverUid !== actor.uid) {
+        return {
+          ok: false as const,
+          status: 403,
+          error: 'Handheld registration belongs to another caregiver.',
+        };
+      }
+
       const existingHandhelds: string[] = grantSnap.exists
         ? Array.isArray(grantSnap.data()?.activeHandheldIds)
           ? grantSnap.data()!.activeHandheldIds
@@ -222,18 +258,29 @@ export async function PUT(req: Request) {
         consumedAt: nowIso,
       });
 
-      return { patientId, handheldId, alreadyLinked: grantSnap.exists };
+      return {
+        ok: true as const,
+        patientId,
+        handheldId,
+        alreadyLinked: grantSnap.exists,
+      };
     });
+
+    if (!outcome.ok) {
+      return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+    }
 
     return NextResponse.json({
       success: true,
-      ...outcome,
+      patientId: outcome.patientId,
+      handheldId: outcome.handheldId,
+      alreadyLinked: outcome.alreadyLinked,
     });
   } catch (error: unknown) {
-    const err = error as { message?: string; statusCode?: number };
+    const err = error as { message?: string };
     return NextResponse.json(
       { error: err.message || 'Failed to consume pairing challenge.' },
-      { status: err.statusCode || 500 }
+      { status: 500 }
     );
   }
 }
