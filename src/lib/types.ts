@@ -278,7 +278,7 @@ export interface DeviceTelemetry {
   patientId: string;
   timestamp: string;
   heartRate: number; // bpm (MAX30102)
-  spO2: number; // % (MAX30102)
+  spO2: number | null; // % (null when NOT_IMPLEMENTED)
   motionMagnitude: number; // g-force vector from MPU6050
   fallSuspected: boolean; // Flagged when motion vector exceeds fall threshold
   batteryLevel: number;

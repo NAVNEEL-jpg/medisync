@@ -28,11 +28,17 @@ Analyze the provided medical text carefully and return a valid JSON object stric
   "disclaimer": "string"
 }
 
-Ensure your response is valid raw JSON only, with no markdown code blocks or wrapping backticks.`;
+Ensure your response is valid raw JSON only, with no markdown code blocks or wrapping backticks.
+
+IMPORTANT CLINICAL SAFETY RULES:
+- Your output is strictly informational and NOT a medical diagnosis.
+- Never override deterministic vital-sign evaluations provided in the context.
+- Never convert unavailable or null readings (such as unimplemented SpO2) into normal values.
+- Never apply fasting glucose ranges to random/post-meal glucose values, and never confuse HbA1c (%) with mg/dL.`;
 
 export async function POST(req: Request) {
   try {
-    const { documentText } = await req.json();
+    const { documentText, deterministicEvaluation } = await req.json();
 
     if (!documentText || typeof documentText !== 'string' || documentText.trim().length === 0) {
       return NextResponse.json(
@@ -41,12 +47,16 @@ export async function POST(req: Request) {
       );
     }
 
+    const evalContext = deterministicEvaluation
+      ? `\n\n[DETERMINISTIC CLINICAL EVALUATION - DO NOT OVERRIDE]:\n${JSON.stringify(deterministicEvaluation)}`
+      : '';
+
     const { response, activeModel } = await generateWithFallback({
       contents: [
         {
           role: 'user',
           parts: [
-            { text: `${ANALYZE_PROMPT}\n\n[DOCUMENT CONTENT TO ANALYZE]:\n${documentText}` },
+            { text: `${ANALYZE_PROMPT}${evalContext}\n\n[DOCUMENT CONTENT TO ANALYZE]:\n${documentText}` },
           ],
         },
       ],

@@ -7,6 +7,7 @@ import {
   SIMULATION_SCENARIOS,
   useTelemetry,
 } from '@/context/TelemetryContext';
+import { MeasurementTransparencyBanner } from '@/components/clinical/MeasurementTransparencyBanner';
 
 export function SimulationConsoleSection() {
   const {
@@ -27,6 +28,7 @@ export function SimulationConsoleSection() {
   return (
     <section className="bg-[#163638] text-[#f2eee4] py-14 sm:py-20 flex-1">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
+        <MeasurementTransparencyBanner isSimulation compact />
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-[650px]">
             <span className="inline-flex items-center gap-2 text-[12px] font-semibold tracking-wider uppercase text-[#9ad0c6]">

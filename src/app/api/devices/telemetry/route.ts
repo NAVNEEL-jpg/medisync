@@ -30,9 +30,10 @@ export async function POST(req: Request) {
     } = body as {
       deviceId?: string;
       patientId?: string;
-      heartRate?: number;
-      spO2?: number;
-      spo2?: number;
+      heartRate?: number | null;
+      spO2?: number | null;
+      spo2?: number | null;
+      spo2Status?: 'MEASURED' | 'NOT_IMPLEMENTED' | 'UNAVAILABLE' | 'SIMULATED';
       motionMagnitude?: number;
       batteryLevel?: number;
       fallSuspected?: boolean;
@@ -54,22 +55,23 @@ export async function POST(req: Request) {
     }
 
     const { device } = authResult;
-    const hr = Number(heartRate);
-    const ox = Number(spO2 ?? spo2);
+    const hr = heartRate === null || heartRate === undefined ? 0 : Number(heartRate);
+    const rawOx = spO2 ?? spo2;
+    const ox = rawOx === null || rawOx === undefined ? null : Number(rawOx);
     const motion = Number(motionMagnitude) || 1.0;
     const batt =
       Number(batteryLevel) >= 0 && Number(batteryLevel) <= 100
         ? Math.round(Number(batteryLevel))
         : device.batteryLevel;
 
-    if (isNaN(hr) || hr < 25 || hr > 240) {
+    if (heartRate !== null && heartRate !== undefined && (isNaN(hr) || hr < 25 || hr > 240)) {
       return NextResponse.json(
         { error: 'Invalid telemetry: heartRate must be between 25 and 240 bpm.' },
         { status: 422 }
       );
     }
 
-    if (isNaN(ox) || ox < 50 || ox > 100) {
+    if (ox !== null && (isNaN(ox) || ox < 50 || ox > 100)) {
       return NextResponse.json(
         { error: 'Invalid telemetry: spO2 must be between 50% and 100%.' },
         { status: 422 }
@@ -86,7 +88,7 @@ export async function POST(req: Request) {
       patientId: device.patientId,
       timestamp: ts,
       heartRate: Math.round(hr),
-      spO2: Math.round(ox),
+      spO2: ox !== null ? Math.round(ox) : null,
       motionMagnitude: Number(motion.toFixed(2)),
       fallSuspected: isFallSuspected,
       batteryLevel: batt,

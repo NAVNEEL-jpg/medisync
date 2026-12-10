@@ -79,8 +79,8 @@ unsigned long g_lastHeartbeatMs = 0;
 unsigned long g_sirenUntilMs = 0;
 
 long g_lastBeat = 0;
-int g_beatAvg = 74;
-int g_spO2 = 98;
+int g_beatAvg = 0;       // 0 = no valid beat measured yet (never transmit unmeasured placeholder)
+int g_spO2 = -1;         // -1 = SpO2 calculation NOT_IMPLEMENTED in current firmware
 bool g_max30102Ok = false;
 
 // Fall Verification Countdown State
@@ -221,8 +221,9 @@ bool sendEventToCloud(const BufferedEvent& ev) {
   payload += "\"clientEventId\":\"" + String(ev.clientEventId) + "\",";
   payload += "\"eventType\":\"" + String(ev.eventType) + "\",";
   payload += "\"eventStatus\":\"" + String(ev.status) + "\",";
-  payload += "\"heartRate\":" + String(ev.hr) + ",";
-  payload += "\"spO2\":" + String(ev.ox) + ",";
+  payload += "\"heartRate\":" + (ev.hr > 0 ? String(ev.hr) : String("null")) + ",";
+  payload += "\"spO2\":null,";
+  payload += "\"spo2Status\":\"NOT_IMPLEMENTED\",";
   payload += "\"motionMagnitude\":" + String(ev.motionG, 2) + ",";
   payload += "\"simulationStatus\":\"LIVE_HARDWARE\"";
   payload += "}";
@@ -255,8 +256,9 @@ bool sendTelemetryToCloud(int hr, int ox, float motionG, int batt, bool qualityV
   String payload = "{";
   payload += "\"deviceId\":\"" + String(CARELINK_DEVICE_ID) + "\",";
   payload += "\"patientId\":\"" + String(CARELINK_PATIENT_ID) + "\",";
-  payload += "\"heartRate\":" + String(hr) + ",";
-  payload += "\"spo2\":" + String(ox) + ",";
+  payload += "\"heartRate\":" + (hr > 0 ? String(hr) : String("null")) + ",";
+  payload += "\"spo2\":null,";
+  payload += "\"spo2Status\":\"NOT_IMPLEMENTED\",";
   payload += "\"motionMagnitude\":" + String(motionG, 2) + ",";
   payload += "\"batteryLevel\":" + String(batt) + ",";
   payload += "\"source\":\"MAX30102\",";
@@ -285,7 +287,20 @@ void pollConfigAndCommands(int batt) {
         }
         if (cmdResp.indexOf("UPDATE_CONFIG") != -1) {
           String cfgResp;
-          getAuthorizedJson("/api/devices/config", &cfgResp);
+          if (getAuthorizedJson("/api/devices/config", &cfgResp) == 200) {
+            int ftPos = cfgResp.indexOf("\"fallThresholdG\":");
+            if (ftPos != -1) {
+              float parsedG = cfgResp.substring(ftPos + 17).toFloat();
+              if (parsedG >= 1.5f && parsedG <= 6.0f) g_fallHighGThreshold = parsedG;
+            }
+            if (cfgResp.indexOf("\"buzzerEnabled\":false") != -1) g_buzzerEnabled = false;
+            else if (cfgResp.indexOf("\"buzzerEnabled\":true") != -1) g_buzzerEnabled = true;
+            int verPos = cfgResp.indexOf("\"configurationVersion\":");
+            if (verPos != -1) {
+              int parsedVer = cfgResp.substring(verPos + 23).toInt();
+              if (parsedVer > 0) g_configVersion = parsedVer;
+            }
+          }
         }
         // Extract first command id if present and acknowledge
         int idPos = cmdResp.indexOf("\"id\":\"");

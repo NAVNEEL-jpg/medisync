@@ -49,6 +49,8 @@ import {
   Cpu,
 } from 'lucide-react';
 import { DeviceManagement } from '@/components/DeviceManagement';
+import { evaluateVitals } from '@/lib/clinical';
+import { MeasurementTransparencyBanner } from '@/components/clinical/MeasurementTransparencyBanner';
 
 interface ClientDashboardProps {
   patient: PatientProfile;
@@ -57,6 +59,15 @@ interface ClientDashboardProps {
 
 export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardProps) {
   const { user, logOut, deleteMyAccount, updateCitizenAadhaarAndPhone } = useAuth();
+  const vitalsEval = evaluateVitals({
+    heartRate: patient.vitals?.heartRate ?? null,
+    spo2: patient.vitals?.spO2 ?? null,
+    bloodPressure: patient.vitals?.bloodPressure ?? null,
+    glucose: patient.vitals?.bloodSugar ?? null,
+    measurementContext: 'RESTING',
+    measurementSource: 'MANUAL',
+    measuredAt: patient.lastProfileUpdate ?? null,
+  });
 
   // Page 1 to 6 state
   const [currentPage, setCurrentPage] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
@@ -802,11 +813,18 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   <span className="text-xs sm:text-sm font-bold ml-1.5" style={{ color: '#94A3B8' }}>bpm</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  {patient.vitals?.heartRate && patient.vitals.heartRate > 0 ? (
-                    <span className="status-badge badge-normal">Normal</span>
-                  ) : (
-                    <span className="status-badge badge-low">Unrecorded</span>
-                  )}
+                  <span
+                    title={vitalsEval.heartRate.explanation}
+                    className={`status-badge ${
+                      vitalsEval.heartRate.severity === 'INFORMATIONAL'
+                        ? 'badge-normal'
+                        : vitalsEval.heartRate.severity === 'URGENT' || vitalsEval.heartRate.severity === 'EMERGENCY'
+                          ? 'badge-critical'
+                          : 'badge-low'
+                    }`}
+                  >
+                    {vitalsEval.heartRate.label}
+                  </span>
                   <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
                     <Edit3 className="w-3 h-3 text-rose-300" /> Edit
                   </span>
@@ -883,11 +901,18 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  {patient.vitals?.spO2 && patient.vitals.spO2 > 0 ? (
-                    <span className="status-badge badge-normal">Good</span>
-                  ) : (
-                    <span className="status-badge badge-low">Unrecorded</span>
-                  )}
+                  <span
+                    title={vitalsEval.spo2.explanation}
+                    className={`status-badge ${
+                      vitalsEval.spo2.severity === 'INFORMATIONAL'
+                        ? 'badge-normal'
+                        : vitalsEval.spo2.severity === 'URGENT' || vitalsEval.spo2.severity === 'EMERGENCY'
+                          ? 'badge-critical'
+                          : 'badge-low'
+                    }`}
+                  >
+                    {vitalsEval.spo2.label}
+                  </span>
                   <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
                     <Edit3 className="w-3 h-3 text-sky-300" /> Edit
                   </span>
@@ -1598,9 +1623,9 @@ export function ClientDashboard({ patient, onUpdatePatient }: ClientDashboardPro
                       onChange={(e) => setAllergySeverity(e.target.value as any)}
                       className={selectClass}
                     >
-                      <option value="CRITICAL">Critical (Life-threatening / Anaphylaxis)</option>
-                      <option value="MODERATE">Moderate (Breathing distress / Swelling)</option>
-                      <option value="MILD">Mild (Rash, itching, nausea)</option>
+                      <option value="CRITICAL">Critical (Anaphylaxis / Throat or Tongue Swelling / Breathing Difficulty — Emergency)</option>
+                      <option value="MODERATE">Moderate (Generalized hives or non-airway symptoms)</option>
+                      <option value="MILD">Mild (Localized rash or mild itching, no airway symptoms)</option>
                     </select>
                   </div>
                 </div>

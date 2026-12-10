@@ -84,26 +84,42 @@ export async function POST(req: Request) {
     });
   } catch (error: unknown) {
     const err = error as { message?: string; statusCode?: number };
+    const msg = err.message || 'Error processing device registration.';
+    const isConfigError =
+      msg.includes('Firebase Admin SDK is not configured') ||
+      msg.includes('CONFIGURATION ERROR');
     return NextResponse.json(
-      { error: err.message || 'Error processing device registration.' },
-      { status: err.statusCode === 409 ? 409 : 500 }
+      { error: msg },
+      { status: err.statusCode === 409 ? 409 : isConfigError ? 503 : 500 }
     );
   }
 }
 
 export async function GET(req: Request) {
-  const actor = await authenticateDashboardUser(req);
-  if (!actor) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const actor = await authenticateDashboardUser(req);
+    if (!actor) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const allDevices = await listAllDevicesWithStatus();
+    const devices = actor.role === 'ADMIN' ? allDevices : [];
+    const authLogs = actor.role === 'ADMIN' ? getAuthLogs() : [];
+
+    return NextResponse.json({
+      success: true,
+      devices,
+      authLogs,
+    });
+  } catch (error: unknown) {
+    const err = error as { message?: string };
+    const msg = err.message || 'Error loading registered devices.';
+    const isConfigError =
+      msg.includes('Firebase Admin SDK is not configured') ||
+      msg.includes('CONFIGURATION ERROR');
+    return NextResponse.json(
+      { error: msg },
+      { status: isConfigError ? 503 : 500 }
+    );
   }
-
-  const allDevices = await listAllDevicesWithStatus();
-  const devices = actor.role === 'ADMIN' ? allDevices : [];
-  const authLogs = actor.role === 'ADMIN' ? getAuthLogs() : [];
-
-  return NextResponse.json({
-    success: true,
-    devices,
-    authLogs,
-  });
 }
