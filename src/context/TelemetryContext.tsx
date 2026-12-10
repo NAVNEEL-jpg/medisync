@@ -15,6 +15,7 @@ import {
   saveCareLinkDevice as persistMockDevice,
 } from '@/lib/mockDatabase';
 import { useAuth } from '@/context/AuthContext';
+import { buildDashboardAuthHeaders } from '@/lib/authHeaders';
 
 export type SimulationScenarioId =
   | 'normal-day'
@@ -274,13 +275,13 @@ export function TelemetryProvider({ children }: { children: React.ReactNode }) {
       setScenarioIdState('manual-sos');
 
       try {
+        const headers = await buildDashboardAuthHeaders(user, {
+          uid: 'demo-patient-01',
+          role: 'PATIENT',
+        });
         await fetch('/api/devices/sos', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-medisync-uid': user?.uid || 'demo-patient-01',
-            'x-medisync-role': user?.role || 'PATIENT',
-          },
+          headers,
           body: JSON.stringify(testSos),
         });
       } catch {
@@ -310,13 +311,13 @@ export function TelemetryProvider({ children }: { children: React.ReactNode }) {
       );
 
       try {
+        const headers = await buildDashboardAuthHeaders(user, {
+          uid: 'demo-caregiver-01',
+          role: 'CAREGIVER',
+        });
         await fetch(`/api/events/${encodeURIComponent(eventId)}/acknowledge`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-medisync-uid': user?.uid || 'demo-caregiver-01',
-            'x-medisync-role': user?.role || 'CAREGIVER',
-          },
+          headers,
           body: JSON.stringify({ status: 'RESOLVED', notes: note }),
         });
       } catch {

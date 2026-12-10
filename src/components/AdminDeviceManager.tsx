@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { buildDashboardAuthHeaders } from '@/lib/authHeaders';
 import { CareLinkDevice, DeviceAuthLog } from '@/lib/types';
 import {
   ShieldCheck,
   KeyRound,
   Cpu,
+  Smartphone,
   RotateCw,
   Ban,
   CheckCircle2,
@@ -33,10 +35,14 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Provision Form State
+  const [newDeviceType, setNewDeviceType] = useState<'ESP32_HARDWARE' | 'SMARTPHONE_VIRTUAL'>(
+    'ESP32_HARDWARE'
+  );
   const [newDeviceId, setNewDeviceId] = useState('CARELINK-ESP32-001');
   const [newPatientId, setNewPatientId] = useState('MS-IND-89421');
   const [newMac, setNewMac] = useState('24:6F:28:B4:9A:12');
   const [newFirmware, setNewFirmware] = useState('v2.5.0-carelink');
+  const [newPlatform, setNewPlatform] = useState<'android' | 'ios' | 'web'>('android');
 
   // One-time secret display (disappears when dismissed, never stored in persistence)
   const [oneTimeSecret, setOneTimeSecret] = useState<{
@@ -47,19 +53,18 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
   } | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
 
-  const authHeaders = useCallback((): Record<string, string> => {
-    return {
-      'Content-Type': 'application/json',
-      'x-medisync-uid': user?.uid || 'demo-admin-01',
-      'x-medisync-role': user?.role || 'ADMIN',
-    };
+  const authHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    return buildDashboardAuthHeaders(user, {
+      uid: 'demo-admin-01',
+      role: 'ADMIN',
+    });
   }, [user]);
 
   const fetchRegistry = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/devices/status?all=true', {
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -88,12 +93,19 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
     try {
       const res = await fetch('/api/devices/register', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({
           deviceId: newDeviceId,
           patientId: newPatientId,
-          macAddress: newMac,
-          firmwareVersion: newFirmware,
+          deviceType: newDeviceType,
+          macAddress: newDeviceType === 'ESP32_HARDWARE' ? newMac : undefined,
+          firmwareVersion: newDeviceType === 'ESP32_HARDWARE' ? newFirmware : undefined,
+          platform: newDeviceType === 'SMARTPHONE_VIRTUAL' ? newPlatform : undefined,
+          installationId:
+            newDeviceType === 'SMARTPHONE_VIRTUAL'
+              ? `inst-${newDeviceId.trim().toLowerCase()}`
+              : undefined,
+          appVersion: newDeviceType === 'SMARTPHONE_VIRTUAL' ? '1.0.0' : undefined,
           pairedBy: user?.displayName || 'Vikram Nair (Admin)',
         }),
       });
@@ -124,7 +136,7 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
     try {
       const res = await fetch('/api/devices/credentials/rotate', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({ deviceId }),
       });
       const data = await res.json();
@@ -150,7 +162,7 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
     try {
       const res = await fetch('/api/devices/credentials/revoke', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({ deviceId }),
       });
       const data = await res.json();
@@ -175,7 +187,7 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
     try {
       const res = await fetch('/api/devices/status', {
         method: 'PATCH',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({ deviceId: dev.id, registrationStatus: target }),
       });
       const data = await res.json();
@@ -195,7 +207,7 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
     try {
       const res = await fetch('/api/devices/commands', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({
           deviceId,
           commandType: 'PLAY_BUZZER_TEST',
@@ -215,6 +227,8 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
   };
 
   const activeCount = devices.filter((d) => d.registrationStatus !== 'REVOKED' && d.registrationStatus !== 'DEACTIVATED').length;
+  const espCount = devices.filter((d) => d.deviceType !== 'SMARTPHONE_VIRTUAL').length;
+  const virtualCount = devices.filter((d) => d.deviceType === 'SMARTPHONE_VIRTUAL').length;
   const revokedCount = devices.filter((d) => d.registrationStatus === 'REVOKED').length;
   const rejectedCount = authLogs.filter((l) => ['INVALID_TOKEN', 'REVOKED', 'DEACTIVATED', 'SCOPE_DENIED'].includes(l.outcome)).length;
 
@@ -248,7 +262,7 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
       {/* Security KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tnum">
         {[
-          { label: 'Total Devices', value: devices.length, note: 'CareLink ESP32 fleet' },
+          { label: 'Total Devices', value: devices.length, note: `${espCount} ESP32 · ${virtualCount} Virtual Phone` },
           { label: 'Active Provisioned', value: activeCount, note: 'Authorized for HTTPS ingest' },
           { label: 'Revoked Credentials', value: revokedCount, note: 'Blocked with HTTP 403' },
           { label: 'Auth Alerts Logged', value: rejectedCount, note: 'Invalid / spoof / revoked hits' },
@@ -334,9 +348,50 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
       <div className="grid lg:grid-cols-12 gap-5 items-start">
         <div className={`${hardwarePreview ? 'lg:col-span-7' : 'lg:col-span-12'} rounded-[22px] p-6 bg-[#fafbf8] border border-[#dbe3dd] shadow-[var(--shadow-sm)] space-y-4`}>
           <h2 className="font-serif text-[26px] text-[#17383a] flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-[#366f68]" />
-            <span>Provision New CareLink ESP32 Unit</span>
+            {newDeviceType === 'SMARTPHONE_VIRTUAL' ? (
+              <Smartphone className="w-5 h-5 text-[#366f68]" />
+            ) : (
+              <Cpu className="w-5 h-5 text-[#366f68]" />
+            )}
+            <span>
+              {newDeviceType === 'SMARTPHONE_VIRTUAL'
+                ? 'Provision Virtual CareLink Smartphone Node'
+                : 'Provision New CareLink ESP32 Unit'}
+            </span>
           </h2>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setNewDeviceType('ESP32_HARDWARE');
+                if (newDeviceId.startsWith('VPHONE-')) setNewDeviceId('CARELINK-ESP32-001');
+              }}
+              className={`min-h-[38px] px-4 py-1.5 rounded-full text-[12px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                newDeviceType === 'ESP32_HARDWARE'
+                  ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                  : 'bg-white text-[#17383a] border-[#bacbc1]'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>ESP32 Hardware Unit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNewDeviceType('SMARTPHONE_VIRTUAL');
+                if (newDeviceId.startsWith('CARELINK-')) setNewDeviceId('VPHONE-PARENT-02');
+              }}
+              className={`min-h-[38px] px-4 py-1.5 rounded-full text-[12px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                newDeviceType === 'SMARTPHONE_VIRTUAL'
+                  ? 'bg-[#17383a] text-[#f2eee4] border-[#17383a]'
+                  : 'bg-white text-[#17383a] border-[#bacbc1]'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Smartphone Virtual CareLink</span>
+            </button>
+          </div>
 
           <form onSubmit={handleProvision} className="grid sm:grid-cols-2 gap-3 text-[13px]">
             <div>
@@ -367,30 +422,50 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
                 required
               />
             </div>
-            <div>
-              <label htmlFor="adm-mac" className="ms-label">
-                Hardware MAC Address
-              </label>
-              <input
-                id="adm-mac"
-                type="text"
-                value={newMac}
-                onChange={(e) => setNewMac(e.target.value)}
-                className="ms-input font-mono"
-              />
-            </div>
-            <div>
-              <label htmlFor="adm-fw" className="ms-label">
-                Firmware Tag
-              </label>
-              <input
-                id="adm-fw"
-                type="text"
-                value={newFirmware}
-                onChange={(e) => setNewFirmware(e.target.value)}
-                className="ms-input font-mono"
-              />
-            </div>
+            {newDeviceType === 'ESP32_HARDWARE' ? (
+              <>
+                <div>
+                  <label htmlFor="adm-mac" className="ms-label">
+                    Hardware MAC Address
+                  </label>
+                  <input
+                    id="adm-mac"
+                    type="text"
+                    value={newMac}
+                    onChange={(e) => setNewMac(e.target.value)}
+                    className="ms-input font-mono"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="adm-fw" className="ms-label">
+                    Firmware Tag
+                  </label>
+                  <input
+                    id="adm-fw"
+                    type="text"
+                    value={newFirmware}
+                    onChange={(e) => setNewFirmware(e.target.value)}
+                    className="ms-input font-mono"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="sm:col-span-2">
+                <label htmlFor="adm-platform" className="ms-label">
+                  Virtual Node Platform (MAC Optional / Omitted)
+                </label>
+                <select
+                  id="adm-platform"
+                  value={newPlatform}
+                  onChange={(e) => setNewPlatform(e.target.value as 'android' | 'ios' | 'web')}
+                  className="ms-input"
+                >
+                  <option value="android">Android Mobile App (Expo Dev / Production)</option>
+                  <option value="ios">iOS Mobile App</option>
+                  <option value="web">Web Preview Virtual Node</option>
+                </select>
+              </div>
+            )}
 
             <div className="sm:col-span-2 pt-1">
               <button
@@ -455,6 +530,9 @@ export function AdminDeviceManager({ hardwarePreview }: AdminDeviceManagerProps)
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-[#edf2ed] text-[#536b60] text-[11px] font-semibold tnum">
                       Patient: {dev.patientId}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#e5f1ec] text-[#17383a] text-[11px] font-semibold">
+                      {dev.deviceType === 'SMARTPHONE_VIRTUAL' ? 'SMARTPHONE_VIRTUAL' : 'ESP32_HARDWARE'}
                     </span>
                   </div>
 

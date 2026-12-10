@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { auth, db, googleProvider, isFirebaseConfigured } from '@/lib/firebase';
+import { auth, db, functions, googleProvider, isFirebaseConfigured } from '@/lib/firebase';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -11,6 +11,13 @@ import {
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+
+function maskAadhaarForStorage(raw?: string): string {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (digits.length < 4) return '';
+  return `XXXX-XXXX-${digits.slice(-4)}`;
+}
 
 export type UserRole = 'PATIENT' | 'DOCTOR' | 'CAMP_WORKER' | 'CAREGIVER' | 'ADMIN';
 
@@ -67,6 +74,7 @@ interface AuthContextType {
     bloodGroup?: string
   ) => Promise<void>;
   logOut: () => Promise<void>;
+  deleteMyAccount: () => Promise<void>;
   quickLoginAs: (role: UserRole) => void;
 }
 
@@ -443,7 +451,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
               if (citizenMeta?.aadhaarNumber || citizenMeta?.phoneNumber) {
                 const updates: Record<string, any> = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
-                if (citizenMeta.aadhaarNumber) updates.aadhaarNumber = citizenMeta.aadhaarNumber;
+                if (citizenMeta.aadhaarNumber) {
+                  updates.aadhaarNumber = maskAadhaarForStorage(citizenMeta.aadhaarNumber);
+                  updates.aadhaarLast4 = citizenMeta.aadhaarNumber.replace(/\D/g, '').slice(-4) || null;
+                }
                 if (citizenMeta.phoneNumber) updates.phoneNumber = citizenMeta.phoneNumber;
                 if (citizenMeta.bloodGroup) updates.bloodGroup = citizenMeta.bloodGroup;
                 setDoc(userDocRef, updates, { merge: true }).catch(() => {});
@@ -460,8 +471,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 patientDocRef,
                 {
                   id: `#NDHN-${gUser.uid.slice(0, 6).toUpperCase()}`,
+                  ownerUid: gUser.uid,
+                  guardianUids: [],
+                  verificationStatus: 'PATIENT_REPORTED',
                   fullName: citizenMeta?.name || gUser.displayName || 'Verified Citizen',
-                  aadhaarNumber: citizenMeta?.aadhaarNumber || '',
+                  aadhaarNumber: maskAadhaarForStorage(citizenMeta?.aadhaarNumber),
+                  aadhaarLast4: citizenMeta?.aadhaarNumber?.replace(/\D/g, '').slice(-4) || null,
                   mobileNumber: citizenMeta?.phoneNumber || '',
                   bloodGroup: citizenMeta?.bloodGroup || 'O+',
                   existingConditions: [],
@@ -520,16 +535,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (isFirebaseConfigured && db && auth?.currentUser) {
       const currentUid = auth.currentUser.uid;
+      const maskedAadhaar = maskAadhaarForStorage(aadhaarNumber);
+      const aadhaarLast4 = aadhaarNumber.replace(/\D/g, '').slice(-4) || null;
       (async () => {
         try {
           const userDocRef = doc(db, 'users', currentUid);
-          await setDoc(userDocRef, { aadhaarNumber, phoneNumber, bloodGroup }, { merge: true });
+          await setDoc(userDocRef, { aadhaarNumber: maskedAadhaar, aadhaarLast4, phoneNumber, bloodGroup }, { merge: true });
 
           const patientDocRef = doc(db, 'patients', currentUid);
           await setDoc(
             patientDocRef,
             {
-              aadhaarNumber,
+              ownerUid: currentUid,
+              aadhaarNumber: maskedAadhaar,
+              aadhaarLast4,
               mobileNumber: phoneNumber,
               bloodGroup,
             },
@@ -662,13 +681,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (db) {
+        const maskedAadhaar = maskAadhaarForStorage(data.aadhaarNumber);
+        const aadhaarLast4 = data.aadhaarNumber.replace(/\D/g, '').slice(-4) || null;
         (async () => {
           try {
-            await setDoc(doc(db, 'users', cred.user.uid), citizenUser);
+            await setDoc(doc(db, 'users', cred.user.uid), {
+              ...citizenUser,
+              aadhaarNumber: maskedAadhaar,
+              aadhaarLast4,
+            });
             await setDoc(doc(db, 'patients', cred.user.uid), {
               id: `#NDHN-${cred.user.uid.slice(0, 6).toUpperCase()}`,
+              ownerUid: cred.user.uid,
+              guardianUids: [],
+              verificationStatus: 'PATIENT_REPORTED',
               fullName: data.name,
-              aadhaarNumber: data.aadhaarNumber,
+              aadhaarNumber: maskedAadhaar,
+              aadhaarLast4,
               mobileNumber: data.phoneNumber,
               bloodGroup: data.bloodGroup || 'O+',
               existingConditions: [],
@@ -828,7 +857,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const deleteMyAccount = async () => {
+    if (!isFirebaseConfigured || !functions || !auth?.currentUser) {
+      throw new Error('Sign in with a live Firebase account before permanently deleting stored data.');
+    }
+    const deleteCallable = httpsCallable<
+      { confirmation: string },
+      { success: boolean; deletedPatientCount: number; deletedDocuments: number; authUserDeleted: boolean }
+    >(functions, 'deleteAccountAndData');
+    await deleteCallable({ confirmation: 'DELETE_MY_ACCOUNT' });
+    await logOut();
+  };
+
   const quickLoginAs = (role: UserRole) => {
+    if (
+      process.env.NEXT_PUBLIC_ALLOW_STAGING_PREVIEW === 'false' ||
+      process.env.NEXT_PUBLIC_APP_ENV === 'production'
+    ) {
+      return;
+    }
     const demo = DEMO_USERS[role];
     setUser(demo);
     if (typeof window !== 'undefined') {
@@ -849,6 +896,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUpOrganisation,
         updateCitizenAadhaarAndPhone,
         logOut,
+        deleteMyAccount,
         quickLoginAs,
       }}
     >

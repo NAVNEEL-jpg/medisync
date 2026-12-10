@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import {
   authenticateDashboardUser,
+  canActorAccessPatient,
   getAuthLogs,
   getStore,
   listAllDevicesWithStatus,
   persistDeviceToBackend,
   recordDeviceAuthLog,
 } from '@/lib/deviceAuth';
+import { adminDb, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
 import { CareLinkDevice } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -25,6 +27,12 @@ export async function GET(req: Request) {
       const actor = await authenticateDashboardUser(req);
       if (!actor) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      if (isFirebaseAdminConfigured && actor.role !== 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Forbidden: Full fleet status requires ADMIN role.' },
+          { status: 403 }
+        );
       }
       return NextResponse.json({
         success: true,
@@ -47,6 +55,17 @@ export async function GET(req: Request) {
 
     if (!device) {
       return NextResponse.json({ error: 'CareLink device not found.' }, { status: 404 });
+    }
+
+    if (isFirebaseAdminConfigured && adminDb) {
+      const actor = await authenticateDashboardUser(req);
+      const access = await canActorAccessPatient(device.patientId, actor);
+      if (!actor) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      if (!access.allowed) {
+        return NextResponse.json({ error: 'Forbidden for this device status.' }, { status: 403 });
+      }
     }
 
     const deviceTelemetry = store.telemetry.filter((t) => t.deviceId === device.id);
@@ -96,10 +115,20 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const store = getStore();
-    const device = store.devices.get(deviceId.trim().toUpperCase());
+    const allDevices = await listAllDevicesWithStatus();
+    const device = allDevices.find((d) => d.id.toUpperCase() === deviceId.trim().toUpperCase());
     if (!device) {
       return NextResponse.json({ error: 'Device not found.' }, { status: 404 });
+    }
+
+    if (isFirebaseAdminConfigured && actor.role !== 'ADMIN') {
+      const access = await canActorAccessPatient(device.patientId, actor);
+      if (!access.allowed) {
+        return NextResponse.json(
+          { error: 'Forbidden: Not authorized to manage this device.' },
+          { status: 403 }
+        );
+      }
     }
 
     if (device.registrationStatus === 'REVOKED') {

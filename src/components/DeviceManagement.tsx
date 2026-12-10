@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { useTelemetry } from '@/context/TelemetryContext';
 import { HardwarePodView } from '@/components/three/HardwarePodView';
 import { CareLinkDevice } from '@/lib/types';
@@ -35,6 +37,10 @@ export function DeviceManagement({
   const [pairDeviceId, setPairDeviceId] = useState('');
   const [pairSecretKey, setPairSecretKey] = useState('');
   const [pairError, setPairError] = useState('');
+  const [pairSuccess, setPairSuccess] = useState<string | null>(null);
+  const [usedPairingKeys, setUsedPairingKeys] = useState<string[]>([]);
+  const [usedDeviceIds, setUsedDeviceIds] = useState<string[]>([]);
+  const [isPairingSubmitting, setIsPairingSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [sosNotice, setSosNotice] = useState<string | null>(null);
 
@@ -43,44 +49,96 @@ export function DeviceManagement({
     '85dB (Max)'
   );
 
-  const handlePairDevice = (e: React.FormEvent) => {
+  const handlePairDevice = async (e: React.FormEvent) => {
     e.preventDefault();
     setPairError('');
+    setPairSuccess(null);
 
-    if (!pairDeviceId.trim() || !pairSecretKey.trim()) {
+    const normalizedId = pairDeviceId.trim().toUpperCase();
+    const normalizedKey = pairSecretKey.trim().toUpperCase();
+
+    if (!normalizedId || !normalizedKey) {
       setPairError('Enter both CareLink Device ID and 6-character pairing key.');
       return;
     }
 
-    const newDevice: CareLinkDevice = {
-      id: pairDeviceId.trim().toUpperCase(),
-      deviceModel: 'CareLink ESP32-WROOM-32D Pendant',
-      macAddress: 'A4:CF:12:9E:88:10',
-      firmwareVersion: 'v2.5.0-carelink',
-      patientId,
-      status: 'ONLINE',
-      batteryLevel: 94,
-      lastHeartbeat: new Date().toISOString(),
-      registeredAt: new Date().toISOString(),
-      pairedBy: patientName,
-      simulationStatus: 'SIMULATED',
-      hardwareSpecs: {
-        mcu: 'ESP32-WROOM-32D Dual-Core Wi-Fi/BLE',
-        pulseOximeter: 'MAX30102 PPG Sensor',
-        motionSensor: 'MPU6050 6-Axis IMU',
-        display: '0.96" SSD1306 OLED',
-        battery: '3.7V 320mAh Li-Po',
-        charging: 'USB-C',
-        hasPhysicalSos: true,
-        hasBuzzer: true,
-      },
-    };
+    if (
+      (device && device.id.toUpperCase() === normalizedId) ||
+      usedDeviceIds.includes(normalizedId)
+    ) {
+      setPairError(
+        `Device ID "${normalizedId}" is already paired. Duplicate Device IDs cannot be created.`
+      );
+      return;
+    }
 
-    pairDevice(newDevice);
-    setShowPairModal(false);
-    setPairDeviceId('');
-    setPairSecretKey('');
-    if (onDeviceUpdated) onDeviceUpdated(newDevice);
+    if (usedPairingKeys.includes(normalizedKey)) {
+      setPairError(
+        `Pairing key "${normalizedKey}" has already been used. Enter a unique pairing key.`
+      );
+      return;
+    }
+
+    setIsPairingSubmitting(true);
+    try {
+      // Check live Firestore database for existing device ID so duplicates are blocked
+      if (isFirebaseConfigured && db) {
+        try {
+          const existingSnap = await getDoc(doc(db, 'devices', normalizedId));
+          if (existingSnap.exists()) {
+            const existingData = existingSnap.data() as { registrationStatus?: string };
+            if (existingData.registrationStatus !== 'REVOKED') {
+              setPairError(
+                `Device ID "${normalizedId}" already exists in the database. Duplicate Device IDs are blocked.`
+              );
+              return;
+            }
+          }
+        } catch {
+          // If Firestore rules block unauthenticated reads, local/session duplicate check still applies
+        }
+      }
+
+      const newDevice: CareLinkDevice = {
+        id: normalizedId,
+        deviceModel: 'CareLink ESP32-WROOM-32D Pendant',
+        macAddress: 'A4:CF:12:9E:88:10',
+        firmwareVersion: 'v2.5.0-carelink',
+        patientId,
+        status: 'ONLINE',
+        batteryLevel: 94,
+        lastHeartbeat: new Date().toISOString(),
+        registeredAt: new Date().toISOString(),
+        pairedBy: patientName,
+        simulationStatus: 'SIMULATED',
+        hardwareSpecs: {
+          mcu: 'ESP32-WROOM-32D Dual-Core Wi-Fi/BLE',
+          pulseOximeter: 'MAX30102 PPG Sensor',
+          motionSensor: 'MPU6050 6-Axis IMU',
+          display: '0.96" SSD1306 OLED',
+          battery: '3.7V 320mAh Li-Po',
+          charging: 'USB-C',
+          hasPhysicalSos: true,
+          hasBuzzer: true,
+        },
+      };
+
+      pairDevice(newDevice);
+      setUsedDeviceIds((prev) => Array.from(new Set([...prev, normalizedId])));
+      setUsedPairingKeys((prev) => Array.from(new Set([...prev, normalizedKey])));
+      setPairSuccess(`Device "${normalizedId}" authorized and linked.`);
+      setSosNotice(`Confirmed: CareLink unit "${normalizedId}" authorized and linked.`);
+      if (onDeviceUpdated) onDeviceUpdated(newDevice);
+
+      setTimeout(() => {
+        setShowPairModal(false);
+        setPairDeviceId('');
+        setPairSecretKey('');
+        setPairSuccess(null);
+      }, 1400);
+    } finally {
+      setIsPairingSubmitting(false);
+    }
   };
 
   const handleRevokeDevice = () => {
@@ -239,7 +297,7 @@ export function DeviceManagement({
             <div className="p-3.5 rounded-[14px] bg-white/[0.06] border border-white/10 text-[12px] text-[#c7dfd5] flex items-center justify-between">
               <span className="inline-flex items-center gap-2">
                 <Radio className="w-4 h-4 text-[#9ad0c6]" />
-                {device.hardwareSpecs.mcu} · {device.macAddress}
+                {device.hardwareSpecs?.mcu || device.deviceModel} · {device.macAddress || device.platform || 'Virtual Node'}
               </span>
               <span className="text-[#9ad0c6] font-semibold">TLS 1.3</span>
             </div>
@@ -330,6 +388,16 @@ export function DeviceManagement({
               </p>
             )}
 
+            {pairSuccess && (
+              <div
+                role="status"
+                className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[12px] font-semibold flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{pairSuccess}</span>
+              </div>
+            )}
+
             <form onSubmit={handlePairDevice} className="space-y-3 text-[13px]">
               <div>
                 <label className="ms-label">Device ID (printed on rear plate)</label>
@@ -357,9 +425,10 @@ export function DeviceManagement({
 
               <button
                 type="submit"
-                className="w-full min-h-[42px] rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] font-semibold text-[13px] cursor-pointer"
+                disabled={isPairingSubmitting}
+                className="w-full min-h-[42px] rounded-full bg-[#17383a] text-[#f2eee4] hover:bg-[#102e31] disabled:opacity-60 font-semibold text-[13px] cursor-pointer"
               >
-                Authorize &amp; Link Hardware
+                {isPairingSubmitting ? 'Authorizing...' : 'Authorize & Link Hardware'}
               </button>
             </form>
           </div>

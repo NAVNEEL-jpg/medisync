@@ -7,7 +7,10 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "models:optimize": "node scripts/optimise-models.mjs"
+    "models:optimize": "node scripts/optimise-models.mjs",
+    "mobile:start": "npm --prefix mobile run start",
+    "mobile:web": "npm --prefix mobile run start:web",
+    "mobile:android": "npm --prefix mobile run start:android"
   },
   "dependencies": {
     "@google/genai": "^2.23.0",

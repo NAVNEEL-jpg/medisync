@@ -4,6 +4,7 @@ import React, { useRef, useCallback, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Share2, Printer, ExternalLink, RotateCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { buildDashboardAuthHeaders } from '@/lib/authHeaders';
 
 import { PatientProfile } from '@/lib/types';
 
@@ -85,13 +86,13 @@ export function PatientQRCode({
     let nextToken = `CL-REV-${cleanId}-${Date.now().toString(36).toUpperCase()}`;
 
     try {
+      const headers = await buildDashboardAuthHeaders(user, {
+        uid: 'demo-patient-01',
+        role: 'PATIENT',
+      });
       const res = await fetch('/api/qr', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-medisync-uid': user?.uid || 'demo-patient-01',
-          'x-medisync-role': user?.role || 'PATIENT',
-        },
+        headers,
         body: JSON.stringify({ patientId: cleanId }),
       });
       const data = await res.json();

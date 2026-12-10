@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import {
   authenticateDashboardUser,
+  canActorAccessPatient,
   issueRevocableQrToken,
   verifyQrAccessToken,
 } from '@/lib/deviceAuth';
+import { isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
 
 export const runtime = 'nodejs';
 
@@ -15,11 +17,34 @@ export async function POST(req: Request) {
     }
 
     const { patientId } = (await req.json()) as { patientId?: string };
-    if (!patientId) {
+    const cleanPatientId = (patientId || '').replace('#', '').trim();
+    if (!cleanPatientId) {
       return NextResponse.json({ error: 'patientId required.' }, { status: 400 });
     }
 
-    const issued = await issueRevocableQrToken(patientId);
+    if (isFirebaseAdminConfigured && actor.role !== 'ADMIN') {
+      const access = await canActorAccessPatient(cleanPatientId, actor);
+      if (!access.exists) {
+        return NextResponse.json({ error: 'Patient record not found.' }, { status: 404 });
+      }
+      const pData = access.patientData || {};
+      const isOwner = pData.ownerUid === actor.uid;
+      const isGuardian =
+        Array.isArray(pData.guardianUids) && pData.guardianUids.includes(actor.uid);
+      const isAssignedClinician =
+        access.allowed && ['DOCTOR', 'HOSPITAL'].includes(actor.role);
+      if (!isOwner && !isGuardian && !isAssignedClinician) {
+        return NextResponse.json(
+          {
+            error:
+              'Forbidden: Only the patient, guardian, verified assigned clinician, or administrator can rotate this Emergency QR token.',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    const issued = await issueRevocableQrToken(cleanPatientId);
     return NextResponse.json({
       success: true,
       token: issued.rawToken,

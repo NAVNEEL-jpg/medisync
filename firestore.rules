@@ -6,44 +6,260 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function uid() {
+      return request.auth.uid;
     }
 
-    function userRole() {
-      return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
-        : request.auth.token.role;
+    function isOwner(userId) {
+      return isAuthenticated() && uid() == userId;
+    }
+
+    // Trusted server-minted Custom Claims ONLY — never trust client-editable doc fields for privilege checks
+    function tokenRole() {
+      return isAuthenticated() ? request.auth.token.get('role', '') : '';
     }
 
     function isAdmin() {
-      return isAuthenticated() && userRole() == 'ADMIN';
+      return isAuthenticated() && tokenRole() == 'ADMIN';
     }
 
-    function isClinician() {
-      return isAuthenticated() && (userRole() == 'DOCTOR' || userRole() == 'CAMP_WORKER' || isAdmin());
+    function isDoctor() {
+      return isAuthenticated()
+        && tokenRole() == 'DOCTOR'
+        && request.auth.token.get('verified', false) == true;
     }
 
-    // 1. User Profiles & RBAC (own profile only, admins read all)
+    function isHospital() {
+      return isAuthenticated()
+        && tokenRole() == 'HOSPITAL'
+        && request.auth.token.get('verified', false) == true;
+    }
+
+    function isEmergencyAgent() {
+      return isAuthenticated()
+        && tokenRole() == 'EMERGENCY_AGENT'
+        && request.auth.token.get('verified', false) == true;
+    }
+
+    // Parent / Guardian separation: check explicit patient doc ownerUid or guardianUids
+    function isPatientOwnerOrGuardianByData(patientId, data) {
+      return isAuthenticated() && (
+        patientId == uid() ||
+        data.get('ownerUid', '') == uid() ||
+        uid() in data.get('guardianUids', [])
+      );
+    }
+
+    function isPatientOwnerOrGuardian(patientId) {
+      return isAuthenticated() && (
+        patientId == uid() ||
+        (
+          exists(/databases/$(database)/documents/patients/$(patientId)) &&
+          isPatientOwnerOrGuardianByData(
+            patientId,
+            get(/databases/$(database)/documents/patients/$(patientId)).data
+          )
+        )
+      );
+    }
+
+    // Virtual Parent CareLink device must hold an ACTIVE registration + custom claim matching deviceId & patientId
+    function isAuthorizedParentDevice(patientId) {
+      let devId = request.auth.token.get('parentDeviceId', '');
+      return isAuthenticated()
+        && tokenRole() == 'PARENT_DEVICE'
+        && request.auth.token.get('patientId', '') == patientId
+        && devId != ''
+        && exists(/databases/$(database)/documents/devices/$(devId))
+        && get(/databases/$(database)/documents/devices/$(devId)).data.registrationStatus == 'ACTIVE'
+        && get(/databases/$(database)/documents/devices/$(devId)).data.patientId == patientId;
+    }
+
+    function isAuthorizedParentDeviceForDoc(deviceId) {
+      return isAuthenticated()
+        && tokenRole() == 'PARENT_DEVICE'
+        && request.auth.token.get('parentDeviceId', '') == deviceId
+        && exists(/databases/$(database)/documents/devices/$(deviceId))
+        && get(/databases/$(database)/documents/devices/$(deviceId)).data.registrationStatus == 'ACTIVE';
+    }
+
+    // Mode B Patient/Guardian operating their linked ACTIVE SMARTPHONE_VIRTUAL node on the same account
+    function isActiveVirtualModeOwner(deviceId, patientId) {
+      return isAuthenticated()
+        && deviceId != ''
+        && exists(/databases/$(database)/documents/devices/$(deviceId))
+        && get(/databases/$(database)/documents/devices/$(deviceId)).data.deviceType == 'SMARTPHONE_VIRTUAL'
+        && get(/databases/$(database)/documents/devices/$(deviceId)).data.registrationStatus == 'ACTIVE'
+        && get(/databases/$(database)/documents/devices/$(deviceId)).data.patientId == patientId
+        && isPatientOwnerOrGuardian(patientId);
+    }
+
+    // Per-handheld caregiver verification: checks both aggregate UID grant and specific handheld claim (when present)
+    function isActiveCaregiverFor(patientId) {
+      let grantPath = /databases/$(database)/documents/patients/$(patientId)/authorizedCaregivers/$(uid());
+      let hhId = request.auth.token.get('handheldId', '');
+      return isAuthenticated()
+        && exists(grantPath)
+        && get(grantPath).data.status == 'ACTIVE'
+        && get(grantPath).data.activeHandheldIds.size() > 0
+        && (
+          hhId == '' ||
+          (
+            exists(/databases/$(database)/documents/caregiverHandhelds/$(hhId)) &&
+            get(/databases/$(database)/documents/caregiverHandhelds/$(hhId)).data.status == 'ACTIVE' &&
+            get(/databases/$(database)/documents/caregiverHandhelds/$(hhId)).data.patientId == patientId
+          )
+        );
+    }
+
+    function isDoctorAssigned(patientId) {
+      let docAssignPath = /databases/$(database)/documents/doctorAssignments/$(patientId + '_' + uid());
+      return (isDoctor() || isHospital())
+        && exists(docAssignPath)
+        && get(docAssignPath).data.status == 'ACTIVE';
+    }
+
+    function isHospitalAssigned(patientId) {
+      let orgId = request.auth.token.get('orgId', '');
+      let orgAssignPath = /databases/$(database)/documents/hospitalAssignments/$(patientId + '_' + orgId);
+      return isHospital()
+        && orgId != ''
+        && exists(orgAssignPath)
+        && get(orgAssignPath).data.status == 'ACTIVE';
+    }
+
+    function isAgentAssignedToPatient(patientId) {
+      let agPath = /databases/$(database)/documents/responderPatientAccess/$(patientId + '_' + uid());
+      return isEmergencyAgent()
+        && exists(agPath)
+        && get(agPath).data.status == 'ACTIVE';
+    }
+
+    function canMonitorPatient(patientId) {
+      return isAdmin()
+        || isPatientOwnerOrGuardian(patientId)
+        || isAuthorizedParentDevice(patientId)
+        || isActiveCaregiverFor(patientId)
+        || isDoctorAssigned(patientId)
+        || isHospitalAssigned(patientId);
+    }
+
+    // 1. User Profiles — privilege escalation hardened (clients CANNOT set or mutate role/verified/assignment claims)
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.get('role', 'PATIENT') == 'PATIENT'
+        && request.resource.data.get('verified', false) == false
+        && request.resource.data.get('phoneVerified', false) == false
+        && !request.resource.data.keys().hasAny(['orgId', 'parentDeviceId', 'handheldId', 'handheldIds', 'assignedPatients']);
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'verified',
+          'phoneVerified',
+          'orgId',
+          'licenseVerified',
+          'parentDeviceId',
+          'handheldId',
+          'handheldIds',
+          'assignedPatients',
+          'roleVerifiedByServer'
+        ])
+      );
+      allow delete: if isAdmin();
     }
 
-    // 2. Patient Health Vaults (Owner, Clinician, Admin only — public QR scans resolved via server Admin API)
+    // 2. Patient Medical Vaults (Owner/Guardian separated from Parent Device & Clinician verification)
     match /patients/{patientId} {
-      allow read: if isOwner(patientId) || isClinician();
-      allow create, update: if isOwner(patientId) || isClinician();
-      allow delete: if false;
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardianByData(patientId, resource.data)
+        || isAuthorizedParentDevice(patientId)
+        || isActiveCaregiverFor(patientId)
+        || isDoctorAssigned(patientId)
+        || isHospitalAssigned(patientId)
+        || isAgentAssignedToPatient(patientId);
+
+      // Patient or Guardian may create initial PATIENT_REPORTED profile bound explicitly to uid; never DOCTOR_VERIFIED
+      allow create: if isAuthenticated()
+        && (
+          request.resource.data.get('ownerUid', '') == uid() ||
+          uid() in request.resource.data.get('guardianUids', [])
+        )
+        && request.resource.data.get('verificationStatus', 'PATIENT_REPORTED') == 'PATIENT_REPORTED'
+        && !request.resource.data.keys().hasAny(['doctorVerifiedAt', 'verifiedByDoctorUid']);
+
+      // Patient/Guardian updates cannot forge clinical verification or device ownership; clinical records live in medicalRecords
+      allow update: if isAdmin() || (
+        isPatientOwnerOrGuardianByData(patientId, resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'ownerUid',
+          'verificationStatus',
+          'doctorVerifiedAt',
+          'verifiedByDoctorUid',
+          'activeDeviceId',
+          'guardianUids'
+        ])
+      );
+
+      allow delete: if isAdmin();
+
+      // Server-maintained Caregiver Grant Index (never writable by clients)
+      match /authorizedCaregivers/{caregiverUid} {
+        allow read: if isOwner(caregiverUid)
+          || isPatientOwnerOrGuardian(patientId)
+          || isAuthorizedParentDevice(patientId)
+          || isAdmin();
+        allow write: if false;
+      }
+
+      // Permanent Hourly Telemetry Summaries (written ONLY by scheduled Cloud Function)
+      match /hourlySummaries/{hourId} {
+        allow read: if canMonitorPatient(patientId);
+        allow write: if false;
+      }
+
+      // Cuffless PPG BP Calibration Profiles (Clinician or Admin only)
+      match /calibrationProfiles/{calId} {
+        allow read: if canMonitorPatient(patientId);
+        allow create, update: if isAdmin() || isDoctorAssigned(patientId);
+        allow delete: if isAdmin();
+      }
     }
 
-    // 3. CareLink Hardware Devices (Server API / Admin SDK manages credentials; owners/clinicians/admins read)
+    // 3. Devices Registry (Admin / Cloud Functions only — clients cannot register or tamper with devices)
     match /devices/{deviceId} {
-      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isClinician());
-      allow write: if isAdmin();
+      allow read: if isAdmin()
+        || isAuthorizedParentDeviceForDoc(deviceId)
+        || canMonitorPatient(resource.data.patientId);
+      allow write: if false;
+
+      // 1-Minute Rolling Telemetry Window (expires via 1h TTL + scheduled post-aggregation cleanup)
+      match /minuteReadings/{readingId} {
+        allow read: if isAdmin()
+          || isAuthorizedParentDeviceForDoc(deviceId)
+          || (exists(/databases/$(database)/documents/devices/$(deviceId))
+              && canMonitorPatient(get(/databases/$(database)/documents/devices/$(deviceId)).data.patientId));
+        // Virtual Parent Smartphone (Mode B or dedicated token) can write validated SIMULATED reading
+        allow create: if (
+            (
+              isAuthorizedParentDeviceForDoc(deviceId) &&
+              isAuthorizedParentDevice(request.resource.data.patientId)
+            ) ||
+            (
+              isActiveVirtualModeOwner(deviceId, request.resource.data.patientId) &&
+              request.resource.data.simulationStatus == 'SIMULATED'
+            )
+          )
+          && request.resource.data.deviceId == deviceId
+          && request.resource.data.simulationStatus in ['SIMULATED', 'LIVE_HARDWARE']
+          && request.resource.data.recordedAt is timestamp
+          && request.resource.data.expireAt is timestamp;
+        allow update, delete: if false;
+      }
     }
 
-    // 4. Device Credential Hashes & QR Hashes (STRICT SERVER-ONLY — Firebase Admin SDK ONLY)
+    // 4. Sensitive Server-Only Keystores & Pairing Challenges
     match /deviceCredentials/{deviceId} {
       allow read, write: if false;
     }
@@ -52,9 +268,167 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /deviceCommands/{commandId} {
-      allow read: if isClinician();
+    match /pairingChallenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    // 5. Connected Caregiver Handhelds & Pairing Requests (fixes open-write privilege escalation)
+    match /caregiverHandhelds/{handheldId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.caregiverUid == uid())
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isAuthorizedParentDevice(resource.data.patientId);
       allow write: if false;
+    }
+
+    match /pairingRequests/{reqId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.caregiverUid == uid())
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isAuthorizedParentDevice(resource.data.patientId);
+      allow write: if false;
+    }
+
+    // Legacy collection locked down completely to prevent legacy abuse
+    match /caregiverRelationships/{relId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 6. Emergency & Abnormality Events (Permanent preservation — never deleted with 1h telemetry)
+    match /emergencyEvents/{eventId} {
+      allow read: if isAdmin()
+        || canMonitorPatient(resource.data.patientId)
+        || isAgentAssignedToPatient(resource.data.patientId);
+
+      // Virtual Parent device (dedicated token or Mode B active owner/guardian) can create SOS/Abnormality/Fall event
+      allow create: if (
+          (isAuthorizedParentDevice(request.resource.data.patientId) && request.resource.data.deviceId == request.auth.token.get('parentDeviceId', '')) ||
+          (isActiveVirtualModeOwner(request.resource.data.deviceId, request.resource.data.patientId) && request.resource.data.simulationStatus == 'SIMULATED')
+        )
+        && request.resource.data.status in ['DETECTED', 'VERIFYING', 'ALERT_SENT', 'CONFIRMED'];
+
+      // Lifecycle transitions (acknowledge, resolve, escalation) handled transactionally via Cloud Functions
+      allow update, delete: if false;
+
+      match /callAttempts/{attemptId} {
+        allow read: if isAdmin()
+          || (exists(/databases/$(database)/documents/emergencyEvents/$(eventId))
+              && canMonitorPatient(get(/databases/$(database)/documents/emergencyEvents/$(eventId)).data.patientId));
+        allow write: if false;
+      }
+    }
+
+    // 7. Request Medical Assistance & Responder Routing
+    match /emergencyResponseRequests/{reqId} {
+      allow read: if isAdmin()
+        || canMonitorPatient(resource.data.patientId)
+        || (isAuthenticated() && resource.data.targetUid == uid())
+        || (isAuthenticated() && resource.data.assignedAgentUid == uid())
+        || (isHospital() && request.auth.token.get('orgId', '') == resource.data.targetOrgId);
+      allow write: if false;
+    }
+
+    // Public verified summary directory (names, hospital, specialty ONLY — zero personal contact secrets)
+    match /respondersDirectory/{entryId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /doctorAssignments/{assignId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.doctorUid == uid())
+        || isPatientOwnerOrGuardian(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /doctorAccessRequests/{reqId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.doctorUid == uid())
+        || isPatientOwnerOrGuardian(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /hospitalAssignments/{assignId} {
+      allow read: if isAdmin()
+        || (isHospital() && request.auth.token.get('orgId', '') == resource.data.orgId)
+        || isPatientOwnerOrGuardian(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /responderPatientAccess/{assignId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.agentUid == uid())
+        || isPatientOwnerOrGuardian(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /organisations/{orgId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // 8. Versioned Doctor-Verified Medical Records & Caregiver Submissions
+    match /medicalRecords/{recordId} {
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isDoctorAssigned(resource.data.patientId)
+        || isHospitalAssigned(resource.data.patientId)
+        || isActiveCaregiverFor(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /medicalRecordVersions/{versionId} {
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isDoctorAssigned(resource.data.patientId)
+        || isHospitalAssigned(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /caregiverSubmissions/{subId} {
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isDoctorAssigned(resource.data.patientId)
+        || isHospitalAssigned(resource.data.patientId)
+        || (isAuthenticated() && resource.data.caregiverUid == uid() && isActiveCaregiverFor(resource.data.patientId));
+      allow create: if isActiveCaregiverFor(request.resource.data.patientId)
+        && request.resource.data.caregiverUid == uid()
+        && request.resource.data.verificationStatus == 'PENDING_REVIEW';
+      allow update, delete: if false;
+    }
+
+    // 9. Two-Way Family Voice Messaging
+    match /voiceMessages/{msgId} {
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || isAuthorizedParentDevice(resource.data.patientId)
+        || isActiveCaregiverFor(resource.data.patientId);
+      allow create: if (
+          isAuthorizedParentDevice(request.resource.data.patientId) ||
+          isActiveCaregiverFor(request.resource.data.patientId) ||
+          isPatientOwnerOrGuardian(request.resource.data.patientId)
+        )
+        && request.resource.data.senderUid == uid()
+        && request.resource.data.storagePath is string;
+      allow update, delete: if false;
+    }
+
+    // 10. Device Telemetry / Commands / Accessibility / Immutable Audit Logs
+    match /deviceTelemetry/{telemetryId} {
+      allow read: if canMonitorPatient(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /deviceCommands/{cmdId} {
+      allow read: if isAdmin()
+        || isAuthorizedParentDeviceForDoc(resource.data.deviceId)
+        || isPatientOwnerOrGuardian(resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /accessibilityPreferences/{userId} {
+      allow read, write: if isOwner(userId);
     }
 
     match /deviceAuthLogs/{logId} {
@@ -62,55 +436,21 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // 5. Device Telemetry & Emergency Events (Ingested ONLY via authenticated ESP32 API routes -> Admin SDK)
-    match /deviceTelemetry/{readingId} {
-      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isClinician());
-      allow write: if false;
-    }
-
-    match /deviceReadings/{readingId} {
-      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isClinician());
-      allow write: if false;
-    }
-
-    match /emergencyEvents/{eventId} {
-      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isClinician());
-      allow write: if false;
-    }
-
-    // 6. Caregiver Profiles & Consent Relationships
-    match /caregivers/{caregiverId} {
-      allow read, write: if isOwner(caregiverId) || isAdmin();
-    }
-
-    match /caregiverRelationships/{relId} {
-      allow read: if isAuthenticated() &&
-        (resource.data.patientId == request.auth.uid || resource.data.caregiverId == request.auth.uid || isAdmin());
-      allow write: if isAuthenticated() &&
-        (resource == null || resource.data.patientId == request.auth.uid || request.resource.data.patientId == request.auth.uid);
-    }
-
-    // 7. Accessibility Preferences
-    match /accessibilityPreferences/{userId} {
-      allow read, write: if isOwner(userId);
-    }
-
-    // 8. Medication Schedules & Adherence
-    match /medicationSchedules/{scheduleId} {
-      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isClinician());
-      allow write: if isAuthenticated() &&
-        (request.resource.data.patientId == request.auth.uid || isClinician());
-    }
-
-    // 9. Append-Only Audit Logs (Server API writes only)
     match /auditLogs/{logId} {
-      allow read: if isClinician();
+      allow read: if isAdmin()
+        || isPatientOwnerOrGuardian(resource.data.patientId)
+        || (isAuthenticated() && resource.data.actorUid == uid());
       allow write: if false;
     }
 
     match /audit_logs/{logId} {
-      allow read: if isClinician();
+      allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Explicit default deny for any unlisted path
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

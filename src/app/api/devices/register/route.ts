@@ -25,11 +25,25 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { deviceId, patientId, macAddress, firmwareVersion, pairedBy } = body as {
+    const {
+      deviceId,
+      patientId,
+      deviceType,
+      macAddress,
+      firmwareVersion,
+      platform,
+      installationId,
+      appVersion,
+      pairedBy,
+    } = body as {
       deviceId?: string;
       patientId?: string;
+      deviceType?: 'ESP32_HARDWARE' | 'SMARTPHONE_VIRTUAL';
       macAddress?: string;
       firmwareVersion?: string;
+      platform?: 'android' | 'ios' | 'web';
+      installationId?: string;
+      appVersion?: string;
       pairedBy?: string;
     };
 
@@ -50,8 +64,12 @@ export async function POST(req: Request) {
     const { device, rawToken } = await provisionDeviceCredential({
       deviceId,
       patientId,
+      deviceType,
       macAddress,
       firmwareVersion,
+      platform,
+      installationId,
+      appVersion,
       pairedBy: pairedBy || `${actor.role} (${actor.uid})`,
       issuedByUid: actor.uid,
     });
@@ -65,10 +83,10 @@ export async function POST(req: Request) {
         'Copy this raw device token into your ESP32 Wi-Fi/NVS provisioning config now. MediSync stores only an HMAC-SHA256 hash and will never show this raw secret again.',
     });
   } catch (error: unknown) {
-    const err = error as { message?: string };
+    const err = error as { message?: string; statusCode?: number };
     return NextResponse.json(
       { error: err.message || 'Error processing device registration.' },
-      { status: 500 }
+      { status: err.statusCode === 409 ? 409 : 500 }
     );
   }
 }

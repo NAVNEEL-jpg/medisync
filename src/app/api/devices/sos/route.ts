@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   authenticateDeviceBearer,
   authenticateDashboardUser,
+  canActorAccessPatient,
   getStore,
   persistDeviceToBackend,
   recordDeviceAuthLog,
@@ -42,12 +43,18 @@ export async function POST(req: Request) {
       simulationStatus?: SimulationStatus;
     };
 
-    const hasBearer = (req.headers.get('authorization') || '').startsWith('Bearer ');
+    const rawAuthHeader = (req.headers.get('authorization') || '').trim();
+    const bearerValue = /^Bearer\s+/i.test(rawAuthHeader)
+      ? rawAuthHeader.replace(/^Bearer\s+/i, '').trim()
+      : '';
+    const isUserJwtBearer =
+      bearerValue.split('.').length === 3 && bearerValue.startsWith('eyJ');
+    const hasDeviceBearer = Boolean(bearerValue) && !isUserJwtBearer;
     let resolvedDeviceId = (deviceId || 'CL-ESP32-9081').trim().toUpperCase();
     let resolvedPatientId = (patientId || 'MS-IND-89421').trim();
     let resolvedSimulation: SimulationStatus = simulationStatus || 'LIVE_HARDWARE';
 
-    if (hasBearer) {
+    if (hasDeviceBearer) {
       const authResult = await authenticateDeviceBearer(req, {
         claimedDeviceId: deviceId,
         claimedPatientId: patientId,
@@ -73,6 +80,17 @@ export async function POST(req: Request) {
           { error: 'Unauthorized: Valid CareLink Bearer token or authenticated portal session required.' },
           { status: 401 }
         );
+      }
+      if (isFirebaseAdminConfigured && adminDb && userActor.role !== 'ADMIN') {
+        const access = await canActorAccessPatient(resolvedPatientId, userActor, {
+          requireCaregiverVitalScope: true,
+        });
+        if (!access.allowed) {
+          return NextResponse.json(
+            { error: 'Forbidden: Not authorized to trigger SOS for this patient.' },
+            { status: 403 }
+          );
+        }
       }
       resolvedSimulation = 'SIMULATED';
     }

@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "medsync-66689"
+    "default": "medsync-66689",
+    "staging": "medsync-carelink-staging"
   }
 }

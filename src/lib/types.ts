@@ -208,7 +208,9 @@ export interface OutbreakMetric {
 
 export type DeviceStatus = 'ONLINE' | 'OFFLINE' | 'EMERGENCY_SOS' | 'SUSPECTED_FALL';
 export type DeviceRegistrationStatus = 'ACTIVE' | 'DEACTIVATED' | 'REVOKED';
+export type ParentDeviceType = 'ESP32_HARDWARE' | 'SMARTPHONE_VIRTUAL';
 export type SimulationStatus = 'LIVE_HARDWARE' | 'SIMULATED';
+export type BpEstimationStatus = 'SIMULATED' | 'EXPERIMENTAL_UNCALIBRATED' | 'CALIBRATED_REFERENCE_CUFF';
 export type EventLifecycleStatus =
   | 'DETECTED'
   | 'VERIFYING'
@@ -234,11 +236,15 @@ export interface ApprovedDeviceConfig {
 }
 
 export interface CareLinkDevice {
-  id: string; // e.g. 'CARELINK-ESP32-001' or 'CL-ESP32-9081'
+  id: string; // e.g. 'CARELINK-ESP32-001' or 'CL-PHONE-9081'
   patientId: string;
-  deviceModel: string; // 'CareLink Assist V1 (ESP32-WROOM-32D)'
-  macAddress: string;
-  firmwareVersion: string;
+  deviceType?: ParentDeviceType;
+  deviceModel: string; // 'CareLink Assist V1 (ESP32-WROOM-32D)' or 'CareLink Virtual Smartphone Node'
+  macAddress?: string | null;
+  firmwareVersion?: string | null;
+  platform?: 'android' | 'ios' | 'web' | null;
+  installationId?: string | null;
+  appVersion?: string | null;
   batteryLevel: number; // 0-100%
   isCharging?: boolean;
   status: DeviceStatus;
@@ -254,7 +260,7 @@ export interface CareLinkDevice {
   rssiDbm?: number;
   offlineQueueDepth?: number;
   simulationStatus?: SimulationStatus;
-  hardwareSpecs: {
+  hardwareSpecs?: {
     mcu: string;
     pulseOximeter: string;
     motionSensor: string;

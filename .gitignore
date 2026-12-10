@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.staging.example
+!mobile/.env.example
+mobile/.env*
+mobile/google-services.json
+mobile/GoogleService-Info.plist
 
 # Firebase service account JSONs & logs (never commit secrets)
 *firebase-adminsdk*.json
@@ -68,3 +73,17 @@ asr-offline-module/svarah/
 asr-offline-module/whisper_svarah_model*/
 asr-offline-module/whisper_svarah_lora*/
 asr-offline-module/inference_results.json
+
+# Firebase Cloud Functions & local Emulators
+functions/node_modules/
+functions/lib/
+.firebase/
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+
+# Expo React Native mobile workspace
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/

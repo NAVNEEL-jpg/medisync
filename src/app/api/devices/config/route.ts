@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import {
   authenticateDeviceBearer,
   authenticateDashboardUser,
+  canActorAccessPatient,
   getStore,
+  listAllDevicesWithStatus,
   persistDeviceToBackend,
   recordDeviceAuthLog,
 } from '@/lib/deviceAuth';
@@ -75,11 +77,21 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: 'deviceId is required.' }, { status: 400 });
     }
 
-    const store = getStore();
-    const device = store.devices.get(deviceId.trim().toUpperCase());
+    const allDevs = await listAllDevicesWithStatus();
+    const device = allDevs.find((d) => d.id.toUpperCase() === deviceId.trim().toUpperCase());
     if (!device) {
       return NextResponse.json({ error: 'CareLink device not found.' }, { status: 404 });
     }
+    if (isFirebaseAdminConfigured && actor.role !== 'ADMIN') {
+      const access = await canActorAccessPatient(device.patientId, actor);
+      if (!access.allowed) {
+        return NextResponse.json(
+          { error: 'Forbidden: Not authorized to modify this device config.' },
+          { status: 403 }
+        );
+      }
+    }
+    const store = getStore();
 
     const prev = device.approvedConfig;
     const nextVersion = (device.configurationVersion ?? 1) + 1;

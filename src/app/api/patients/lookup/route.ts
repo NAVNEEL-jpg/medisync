@@ -1,12 +1,24 @@
 import { NextResponse } from 'next/server';
-import { findPatientByAadhaarOrMobile, logPatientAccess } from '@/lib/mockDatabase';
+import { authenticateDashboardUser, canActorAccessPatient } from '@/lib/deviceAuth';
+import { adminDb, firebaseAdminConfigError, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
   try {
+    if (!isFirebaseAdminConfigured || !adminDb) {
+      return NextResponse.json(
+        {
+          error:
+            firebaseAdminConfigError ||
+            'Service unavailable: Persistent Firebase Admin backend is not configured.',
+        },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
-    const { query, accessMode, doctorCredentials, otp } = body as {
+    const { query, accessMode, doctorCredentials } = body as {
       query: string;
       accessMode: 'BREAK_GLASS' | 'OTP' | 'PATIENT_DIRECT';
       doctorCredentials?: {
@@ -25,71 +37,107 @@ export async function POST(req: Request) {
       );
     }
 
-    const patient = findPatientByAadhaarOrMobile(query);
+    const actor = await authenticateDashboardUser(req);
+    if (!actor) {
+      return NextResponse.json({ error: 'Unauthorized: Valid Firebase token required.' }, { status: 401 });
+    }
 
-    if (!patient) {
+    const rawQ = query.trim();
+    const upperId = rawQ.replace('#', '').toUpperCase();
+    let patSnap = await adminDb.collection('patients').doc(upperId).get();
+
+    if (!patSnap.exists) {
+      const byMob = await adminDb
+        .collection('patients')
+        .where('mobileNumber', '==', rawQ)
+        .limit(1)
+        .get();
+      if (!byMob.empty) {
+        patSnap = byMob.docs[0];
+      } else if (actor.role === 'PATIENT') {
+        const byOwner = await adminDb
+          .collection('patients')
+          .where('ownerUid', '==', actor.uid)
+          .limit(1)
+          .get();
+        if (!byOwner.empty) patSnap = byOwner.docs[0];
+      }
+    }
+
+    if (!patSnap.exists) {
       return NextResponse.json(
-        { error: 'No patient record found matching the provided Aadhaar / Mobile number.' },
+        { error: 'No patient record found matching the provided MediSync ID or Mobile number.' },
         { status: 404 }
       );
     }
 
-    // Handle Break-Glass emergency override
-    if (accessMode === 'BREAK_GLASS') {
+    const patData = patSnap.data() as Record<string, unknown>;
+    const resolvedId = String(patData.id || patSnap.id);
+    const isBreakGlass = accessMode === 'BREAK_GLASS';
+
+    if (isBreakGlass) {
+      const verifiedClinician =
+        actor.role === 'ADMIN' ||
+        ((actor.role === 'DOCTOR' || actor.role === 'HOSPITAL') && actor.verified === true);
+      if (!verifiedClinician) {
+        return NextResponse.json(
+          { error: 'Forbidden: Verified DOCTOR, HOSPITAL, or ADMIN accounts are required for Break-Glass.' },
+          { status: 403 }
+        );
+      }
       if (!doctorCredentials?.licenseNumber || !doctorCredentials?.hospital) {
         return NextResponse.json(
           { error: 'Medical license number and hospital location are mandatory for emergency break-glass override.' },
           { status: 400 }
         );
       }
-
-      logPatientAccess(patient.id, {
-        accessorName: doctorCredentials.name || 'Emergency Attending Physician',
-        accessorRole: 'EMERGENCY_DOCTOR',
-        hospitalOrLocation: doctorCredentials.hospital,
-        licenseNumber: doctorCredentials.licenseNumber,
-        accessType: 'BREAK_GLASS_OVERRIDE',
-        reason: doctorCredentials.emergencyReason || 'Critical emergency resuscitation triage',
+      await adminDb.collection('auditLogs').add({
+        patientId: resolvedId,
+        actorUid: actor.uid,
+        actorRole: actor.role,
+        action: 'WEB_BREAK_GLASS_LOOKUP',
+        reason: doctorCredentials.emergencyReason || 'Emergency triage override',
+        metadata: {
+          licenseNumber: doctorCredentials.licenseNumber,
+          hospital: doctorCredentials.hospital,
+        },
+        timestamp: new Date().toISOString(),
       });
-
-      return NextResponse.json({
-        success: true,
-        patient,
-        accessType: 'BREAK_GLASS_OVERRIDE',
-        message: 'Emergency Break-Glass access granted and logged in audit trail (Alert queued in demo mode).',
-      });
-    }
-
-    // Handle standard OTP verification
-    if (accessMode === 'OTP') {
-      // In demo/kiosk mode, '123456' or any 6-digit number is accepted
-      if (!otp || otp.length < 4) {
+    } else {
+      const access = await canActorAccessPatient(resolvedId, actor);
+      if (!access.allowed) {
         return NextResponse.json(
-          { error: 'Please enter a valid OTP sent to registered mobile number.' },
-          { status: 400 }
+          { error: 'Forbidden: Account is not authorized for this patient profile.' },
+          { status: 403 }
         );
       }
-
-      logPatientAccess(patient.id, {
-        accessorName: patient.fullName,
-        accessorRole: 'PATIENT',
-        hospitalOrLocation: 'Patient Self-Service Portal',
-        accessType: 'VERIFIED_OTP',
-        reason: 'Standard authorized medical profile access',
-      });
-
-      return NextResponse.json({
-        success: true,
-        patient,
-        accessType: 'VERIFIED_OTP',
-      });
     }
 
-    // Patient direct access
+    const recSnap = await adminDb
+      .collection('medicalRecords')
+      .where('patientId', '==', resolvedId)
+      .limit(50)
+      .get();
+    const medicalRecords = recSnap.docs.map((d) => d.data());
+
+    const rawAadhaar = String(patData.aadhaarNumber || '').replace(/\D/g, '');
+    const maskedAadhaar =
+      rawAadhaar.length >= 4
+        ? `XXXX-XXXX-${rawAadhaar.slice(-4)}`
+        : patData.aadhaarLast4
+        ? `XXXX-XXXX-${String(patData.aadhaarLast4).slice(-4)}`
+        : '';
+
     return NextResponse.json({
       success: true,
-      patient,
-      accessType: 'PATIENT_LOGIN',
+      source: 'FIREBASE_FIRESTORE',
+      patient: {
+        ...patData,
+        aadhaarNumber: maskedAadhaar,
+        id: resolvedId,
+        medicalRecords,
+      },
+      accessType: isBreakGlass ? 'BREAK_GLASS_OVERRIDE' : 'PATIENT_LOGIN',
     });
   } catch (error: unknown) {
     const e = error as Error;

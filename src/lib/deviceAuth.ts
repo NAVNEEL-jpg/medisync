@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
-import { adminAuth, adminDb, isFirebaseAdminConfigured } from './firebaseAdmin';
+import {
+  adminAuth,
+  adminDb,
+  firebaseAdminConfigError,
+  firebaseAdminEnv,
+  isFirebaseAdminConfigured,
+} from './firebaseAdmin';
 import {
   INITIAL_CARELINK_DEVICES,
   INITIAL_DEVICE_TELEMETRY,
@@ -15,9 +21,24 @@ import {
   DeviceTelemetry,
   EmergencyEvent,
   EventLifecycleStatus,
+  ParentDeviceType,
   PatientProfile,
   RevocableQrTokenMeta,
 } from './types';
+
+function assertPersistentBackendReady(): void {
+  if (
+    !isFirebaseAdminConfigured &&
+    (firebaseAdminEnv === 'production' ||
+      firebaseAdminEnv === 'staging' ||
+      process.env.VERCEL_ENV === 'production')
+  ) {
+    throw new Error(
+      firebaseAdminConfigError ||
+        `Service misconfiguration: Persistent Firebase Admin backend is required in ${firebaseAdminEnv}.`
+    );
+  }
+}
 
 export interface StoredDeviceCredential {
   deviceId: string;
@@ -65,11 +86,25 @@ const DEFAULT_CONFIG: ApprovedDeviceConfig = {
 };
 
 function getDevicePepper(): string {
-  return process.env.DEVICE_TOKEN_PEPPER || 'medisync-carelink-dev-server-pepper-v2';
+  const raw = (process.env.DEVICE_TOKEN_PEPPER || '').trim();
+  if (raw.length >= 16) return raw;
+  if (firebaseAdminEnv === 'development' && process.env.VERCEL_ENV !== 'production') {
+    return raw || 'medisync-carelink-dev-server-pepper-v2';
+  }
+  throw new Error(
+    'CONFIGURATION ERROR: DEVICE_TOKEN_PEPPER (>= 16 chars) is required in staging/production.'
+  );
 }
 
 function getQrPepper(): string {
-  return process.env.QR_TOKEN_PEPPER || getDevicePepper();
+  const raw = (process.env.QR_TOKEN_PEPPER || '').trim();
+  if (raw.length >= 16) return raw;
+  if (firebaseAdminEnv === 'development' && process.env.VERCEL_ENV !== 'production') {
+    return raw || process.env.DEVICE_TOKEN_PEPPER?.trim() || 'medisync-carelink-dev-server-pepper-v2';
+  }
+  throw new Error(
+    'CONFIGURATION ERROR: QR_TOKEN_PEPPER (>= 16 chars) is required in staging/production.'
+  );
 }
 
 export function hashDeviceSecret(rawSecret: string): string {
@@ -118,10 +153,14 @@ function initStore(): RuntimeServerStore {
       configurationVersion: 1,
       approvedConfig: { ...DEFAULT_CONFIG },
       hardwareSpecs: {
-        ...dev.hardwareSpecs,
         mcu: 'Espressif ESP32-WROOM-32D',
+        pulseOximeter: dev.hardwareSpecs?.pulseOximeter || 'Maxim MAX30102 Optical PPG',
+        motionSensor: dev.hardwareSpecs?.motionSensor || 'InvenSense MPU6050 6-Axis IMU',
+        display: dev.hardwareSpecs?.display || '0.96" SSD1306 OLED (128x64 I2C)',
         battery: '3.7V 320mAh Li-Po (Prototype CAD Spec)',
         charging: 'USB-C Li-Po Charging Board',
+        hasPhysicalSos: dev.hardwareSpecs?.hasPhysicalSos ?? true,
+        hasBuzzer: dev.hardwareSpecs?.hasBuzzer ?? true,
       },
     });
   }
@@ -185,9 +224,8 @@ export async function recordDeviceAuthLog(entry: Omit<DeviceAuthLog, 'id' | 'tim
 async function loadDeviceFromBackend(deviceId: string): Promise<CareLinkDevice | null> {
   const id = deviceId.trim().toUpperCase();
   const store = getStore();
-  const local = store.devices.get(id);
-  if (local) return local;
 
+  // Always read authoritative Firestore state FIRST when Admin SDK / Emulator is configured
   if (isFirebaseAdminConfigured && adminDb) {
     try {
       const snap = await adminDb.collection('devices').doc(id).get();
@@ -200,15 +238,15 @@ async function loadDeviceFromBackend(deviceId: string): Promise<CareLinkDevice |
       console.warn('[MediSync] Failed loading device from Firestore:', err);
     }
   }
-  return null;
+
+  return store.devices.get(id) || null;
 }
 
 async function loadCredentialFromBackend(deviceId: string): Promise<StoredDeviceCredential | null> {
   const id = deviceId.trim().toUpperCase();
   const store = getStore();
-  const local = store.credentials.get(id);
-  if (local) return local;
 
+  // Always check authoritative Firestore keystore FIRST so revocations take immediate effect
   if (isFirebaseAdminConfigured && adminDb) {
     try {
       const snap = await adminDb.collection('deviceCredentials').doc(id).get();
@@ -221,7 +259,8 @@ async function loadCredentialFromBackend(deviceId: string): Promise<StoredDevice
       console.warn('[MediSync] Failed loading device credential from Firestore:', err);
     }
   }
-  return null;
+
+  return store.credentials.get(id) || null;
 }
 
 export async function persistDeviceToBackend(device: CareLinkDevice): Promise<void> {
@@ -254,42 +293,117 @@ export async function persistCredentialToBackend(cred: StoredDeviceCredential): 
 
 export interface SessionActor {
   uid: string;
-  role: 'ADMIN' | 'DOCTOR' | 'CAREGIVER' | 'PATIENT' | 'CAMP_WORKER';
+  role: 'ADMIN' | 'DOCTOR' | 'HOSPITAL' | 'CAREGIVER' | 'PATIENT' | 'CAMP_WORKER' | 'PARENT_DEVICE' | 'EMERGENCY_AGENT';
   email?: string;
+  verified?: boolean;
+  orgId?: string;
 }
 
 /**
- * Validates either a Firebase Admin verified ID token (when Admin SDK is active)
- * or explicit authenticated dashboard headers for local evaluation mode.
+ * Shared Firebase Admin SDK patient authorization helper (server-side counterpart to firestore.rules).
+ */
+export async function canActorAccessPatient(
+  patientId: string,
+  actor: SessionActor | null,
+  options?: { requireCaregiverVitalScope?: boolean }
+): Promise<{ exists: boolean; allowed: boolean; patientData?: Record<string, unknown> }> {
+  if (!actor || !adminDb) return { exists: false, allowed: false };
+  const cleanId = patientId.replace('#', '').trim().toUpperCase();
+  const patSnap = await adminDb.collection('patients').doc(cleanId).get();
+  if (!patSnap.exists) return { exists: false, allowed: false };
+
+  const patData = patSnap.data() as Record<string, unknown>;
+  if (actor.role === 'ADMIN') {
+    return { exists: true, allowed: true, patientData: patData };
+  }
+
+  const guardians = Array.isArray(patData.guardianUids) ? (patData.guardianUids as string[]) : [];
+  if (patData.ownerUid === actor.uid || guardians.includes(actor.uid)) {
+    return { exists: true, allowed: true, patientData: patData };
+  }
+
+  if (actor.role === 'DOCTOR' || actor.role === 'HOSPITAL') {
+    if (!actor.verified) return { exists: true, allowed: false, patientData: patData };
+    const dSnap = await adminDb.collection('doctorAssignments').doc(`${cleanId}_${actor.uid}`).get();
+    if (dSnap.exists && dSnap.data()?.status === 'ACTIVE') {
+      return { exists: true, allowed: true, patientData: patData };
+    }
+    if (actor.role === 'HOSPITAL' && actor.orgId) {
+      const hSnap = await adminDb
+        .collection('hospitalAssignments')
+        .doc(`${cleanId}_${actor.orgId}`)
+        .get();
+      if (hSnap.exists && hSnap.data()?.status === 'ACTIVE') {
+        return { exists: true, allowed: true, patientData: patData };
+      }
+    }
+  }
+
+  if (actor.role === 'CAREGIVER') {
+    const cgSnap = await adminDb
+      .collection('patients')
+      .doc(cleanId)
+      .collection('authorizedCaregivers')
+      .doc(actor.uid)
+      .get();
+    const cg = cgSnap.data() as
+      | { status?: string; activeHandheldIds?: string[]; permissions?: { viewVitals?: boolean } }
+      | undefined;
+    const isActive =
+      cgSnap.exists &&
+      cg?.status === 'ACTIVE' &&
+      Array.isArray(cg?.activeHandheldIds) &&
+      cg.activeHandheldIds.length > 0;
+    if (isActive) {
+      if (options?.requireCaregiverVitalScope && cg?.permissions?.viewVitals === false) {
+        return { exists: true, allowed: false, patientData: patData };
+      }
+      return { exists: true, allowed: true, patientData: patData };
+    }
+  }
+
+  return { exists: true, allowed: false, patientData: patData };
+}
+
+/**
+ * Validates either a Firebase Admin verified ID token (when Admin SDK / Emulator is active)
+ * or explicit authenticated dashboard headers strictly in non-production local dev fallback.
  */
 export async function authenticateDashboardUser(req: Request): Promise<SessionActor | null> {
+  assertPersistentBackendReady();
   const authHeader = req.headers.get('authorization') || '';
-  if (isFirebaseAdminConfigured && adminAuth && adminDb && authHeader.startsWith('Bearer ')) {
+  if (isFirebaseAdminConfigured && adminAuth && authHeader.startsWith('Bearer ')) {
     const idToken = authHeader.slice(7).trim();
     try {
       const decoded = await adminAuth.verifyIdToken(idToken);
+      // Privileged authority strictly uses server-signed Custom Claims — NEVER trusts arbitrary user doc role writes
       const claimRole = decoded.role as SessionActor['role'] | undefined;
-      if (claimRole) {
-        return { uid: decoded.uid, role: claimRole, email: decoded.email };
-      }
-      const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
-      if (userSnap.exists) {
-        const uData = userSnap.data() as { role?: SessionActor['role'] };
-        if (uData.role) {
-          return { uid: decoded.uid, role: uData.role, email: decoded.email };
-        }
-      }
+      return {
+        uid: decoded.uid,
+        role: claimRole || 'PATIENT',
+        email: decoded.email,
+        verified: decoded.verified === true,
+        orgId: typeof decoded.orgId === 'string' ? decoded.orgId : undefined,
+      };
     } catch {
       return null;
     }
   }
 
-  // Fallback for local/demo evaluation when Admin SDK service account is unset
-  if (!isFirebaseAdminConfigured) {
+  // Fallback ONLY for local development mode (blocked whenever Admin/Emulator, staging, or production is active)
+  if (
+    firebaseAdminEnv === 'development' &&
+    !isFirebaseAdminConfigured &&
+    process.env.VERCEL_ENV !== 'production'
+  ) {
     const headerUid = req.headers.get('x-medisync-uid');
     const headerRole = req.headers.get('x-medisync-role') as SessionActor['role'] | null;
-    if (headerUid && headerRole && ['ADMIN', 'DOCTOR', 'CAREGIVER', 'PATIENT', 'CAMP_WORKER'].includes(headerRole)) {
-      return { uid: headerUid, role: headerRole };
+    if (
+      headerUid &&
+      headerRole &&
+      ['ADMIN', 'DOCTOR', 'HOSPITAL', 'CAREGIVER', 'PATIENT', 'CAMP_WORKER'].includes(headerRole)
+    ) {
+      return { uid: headerUid, role: headerRole, verified: true };
     }
   }
 
@@ -299,26 +413,58 @@ export async function authenticateDashboardUser(req: Request): Promise<SessionAc
 export async function provisionDeviceCredential(params: {
   deviceId: string;
   patientId: string;
+  deviceType?: ParentDeviceType;
   macAddress?: string;
   firmwareVersion?: string;
+  platform?: 'android' | 'ios' | 'web';
+  installationId?: string;
+  appVersion?: string;
   pairedBy: string;
   issuedByUid: string;
 }): Promise<{ device: CareLinkDevice; rawToken: string }> {
+  assertPersistentBackendReady();
   const id = params.deviceId.trim().toUpperCase();
   const cleanPatientId = params.patientId.trim();
+  const deviceType: ParentDeviceType = params.deviceType || 'ESP32_HARDWARE';
   const now = new Date().toISOString();
-  const rawToken = generateRawDeviceSecret();
+  const rawToken =
+    deviceType === 'SMARTPHONE_VIRTUAL'
+      ? `clv_${crypto.randomBytes(24).toString('base64url')}`
+      : generateRawDeviceSecret();
   const tokenHash = hashDeviceSecret(rawToken);
   const tokenPrefix = rawToken.slice(0, 12);
 
   const existing = await loadDeviceFromBackend(id);
+  if (existing && existing.registrationStatus !== 'REVOKED') {
+    const dupErr = new Error(
+      `Device ID "${id}" is already registered in the database. Duplicate device IDs are not permitted.`
+    ) as Error & { statusCode?: number };
+    dupErr.statusCode = 409;
+    throw dupErr;
+  }
 
   const device: CareLinkDevice = {
     id,
     patientId: cleanPatientId,
-    deviceModel: existing?.deviceModel || 'CareLink Assist V1 (ESP32-WROOM-32D)',
-    macAddress: params.macAddress || existing?.macAddress || '24:6F:28:B4:9A:12',
-    firmwareVersion: params.firmwareVersion || existing?.firmwareVersion || 'v2.5.0-carelink',
+    deviceType,
+    deviceModel:
+      existing?.deviceModel ||
+      (deviceType === 'SMARTPHONE_VIRTUAL'
+        ? 'CareLink Virtual Smartphone Node'
+        : 'CareLink Assist V1 (ESP32-WROOM-32D)'),
+    macAddress:
+      deviceType === 'SMARTPHONE_VIRTUAL'
+        ? params.macAddress || existing?.macAddress || null
+        : params.macAddress || existing?.macAddress || '24:6F:28:B4:9A:12',
+    firmwareVersion:
+      deviceType === 'SMARTPHONE_VIRTUAL'
+        ? null
+        : params.firmwareVersion || existing?.firmwareVersion || 'v2.5.0-carelink',
+    platform: deviceType === 'SMARTPHONE_VIRTUAL' ? params.platform || 'android' : null,
+    installationId:
+      deviceType === 'SMARTPHONE_VIRTUAL' ? params.installationId || existing?.installationId || null : null,
+    appVersion:
+      deviceType === 'SMARTPHONE_VIRTUAL' ? params.appVersion || existing?.appVersion || '1.0.0' : null,
     batteryLevel: existing?.batteryLevel ?? 100,
     isCharging: existing?.isCharging ?? false,
     status: 'OFFLINE',
@@ -331,16 +477,19 @@ export async function provisionDeviceCredential(params: {
     credentialPrefix: tokenPrefix,
     configurationVersion: (existing?.configurationVersion ?? 0) + 1,
     approvedConfig: existing?.approvedConfig || { ...DEFAULT_CONFIG, updatedAt: now },
-    hardwareSpecs: existing?.hardwareSpecs || {
-      mcu: 'Espressif ESP32-WROOM-32D (Wi-Fi + BLE)',
-      pulseOximeter: 'Maxim MAX30102 Optical PPG',
-      motionSensor: 'InvenSense MPU6050 6-Axis IMU',
-      display: '0.96" SSD1306 OLED (128x64 I2C)',
-      battery: '3.7V 320mAh Li-Po (Prototype CAD Spec)',
-      charging: 'USB-C Li-Po Charging Board',
-      hasPhysicalSos: true,
-      hasBuzzer: true,
-    },
+    hardwareSpecs:
+      deviceType === 'SMARTPHONE_VIRTUAL'
+        ? undefined
+        : existing?.hardwareSpecs || {
+            mcu: 'Espressif ESP32-WROOM-32D (Wi-Fi + BLE)',
+            pulseOximeter: 'Maxim MAX30102 Optical PPG',
+            motionSensor: 'InvenSense MPU6050 6-Axis IMU',
+            display: '0.96" SSD1306 OLED (128x64 I2C)',
+            battery: '3.7V 320mAh Li-Po (Prototype CAD Spec)',
+            charging: 'USB-C Li-Po Charging Board',
+            hasPhysicalSos: true,
+            hasBuzzer: true,
+          },
   };
 
   const cred: StoredDeviceCredential = {

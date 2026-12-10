@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import {
   authenticateDeviceBearer,
   authenticateDashboardUser,
+  canActorAccessPatient,
   getStore,
+  listAllDevicesWithStatus,
 } from '@/lib/deviceAuth';
 import { adminDb, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
 import { DeviceCommand } from '@/lib/types';
@@ -57,10 +59,21 @@ export async function POST(req: Request) {
     }
 
     const cleanId = deviceId.trim().toUpperCase();
-    const store = getStore();
-    if (!store.devices.has(cleanId)) {
+    const allDevs = await listAllDevicesWithStatus();
+    const targetDev = allDevs.find((d) => d.id.toUpperCase() === cleanId);
+    if (!targetDev) {
       return NextResponse.json({ error: 'CareLink device not found.' }, { status: 404 });
     }
+    if (isFirebaseAdminConfigured && actor.role !== 'ADMIN') {
+      const access = await canActorAccessPatient(targetDev.patientId, actor);
+      if (!access.allowed) {
+        return NextResponse.json(
+          { error: 'Forbidden: Not authorized to issue commands for this device.' },
+          { status: 403 }
+        );
+      }
+    }
+    const store = getStore();
 
     const cmd: DeviceCommand = {
       id: `cmd-${Date.now()}-${Math.floor(Math.random() * 1000)}`,

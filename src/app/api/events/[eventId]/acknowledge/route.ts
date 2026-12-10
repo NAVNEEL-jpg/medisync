@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { authenticateDashboardUser, getStore } from '@/lib/deviceAuth';
+import { authenticateDashboardUser, canActorAccessPatient, getStore } from '@/lib/deviceAuth';
 import { adminDb, isFirebaseAdminConfigured } from '@/lib/firebaseAdmin';
-import { EventLifecycleStatus } from '@/lib/types';
+import { EmergencyEvent, EventLifecycleStatus } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
@@ -21,8 +21,11 @@ export async function POST(
 ) {
   try {
     const actor = await authenticateDashboardUser(req);
-    if (!actor || !['CAREGIVER', 'DOCTOR', 'ADMIN', 'PATIENT'].includes(actor.role)) {
+    if (!actor) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!['CAREGIVER', 'DOCTOR', 'HOSPITAL', 'ADMIN', 'PATIENT'].includes(actor.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { eventId } = await context.params;
@@ -37,8 +40,20 @@ export async function POST(
       nextStatus && VALID_TRANSITIONS.includes(nextStatus) ? nextStatus : 'ACKNOWLEDGED';
 
     const store = getStore();
-    const event = store.events.find((e) => e.id === cleanEventId);
-    if (!event) {
+    let event: EmergencyEvent | undefined = store.events.find((e) => e.id === cleanEventId);
+    if (isFirebaseAdminConfigured && adminDb) {
+      const evSnap = await adminDb.collection('emergencyEvents').doc(cleanEventId).get();
+      if (evSnap.exists) {
+        event = evSnap.data() as EmergencyEvent;
+      }
+      if (!event) {
+        return NextResponse.json({ error: 'Emergency event not found.' }, { status: 404 });
+      }
+      const access = await canActorAccessPatient(event.patientId, actor);
+      if (!access.allowed) {
+        return NextResponse.json({ error: 'Forbidden for this patient emergency event.' }, { status: 403 });
+      }
+    } else if (!event) {
       return NextResponse.json({ error: 'Emergency event not found.' }, { status: 404 });
     }
 
