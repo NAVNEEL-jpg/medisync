@@ -19,7 +19,26 @@ function maskAadhaarForStorage(raw?: string): string {
   return `XXXX-XXXX-${digits.slice(-4)}`;
 }
 
-export type UserRole = 'PATIENT' | 'DOCTOR' | 'CAMP_WORKER' | 'CAREGIVER' | 'ADMIN';
+export type UserRole =
+  | 'PATIENT'
+  | 'CAREGIVER'
+  | 'DOCTOR'
+  | 'HOSPITAL'
+  | 'CAMP_WORKER'
+  | 'ADMIN'
+  | 'EMERGENCY_AGENT'
+  | 'PARENT_DEVICE';
+
+export type AuthLifecycleState =
+  | 'SIGNED_OUT'
+  | 'AUTHENTICATING'
+  | 'OTP_PENDING'
+  | 'AUTHENTICATED'
+  | 'PROFILE_INCOMPLETE'
+  | 'ONBOARDING_REQUIRED'
+  | 'ACTIVE'
+  | 'ACCOUNT_RESTRICTED'
+  | 'ACCOUNT_DELETION_PENDING';
 
 export interface AppUser {
   uid: string;
@@ -56,6 +75,7 @@ export interface OrgSignUpData {
 
 interface AuthContextType {
   user: AppUser | null;
+  authState: AuthLifecycleState;
   loading: boolean;
   isFirebaseActive: boolean;
   signIn: (email: string, pass: string) => Promise<void>;
@@ -80,7 +100,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const DEMO_USERS: Record<UserRole, AppUser> = {
+const DEMO_USERS: Partial<Record<UserRole, AppUser>> = {
   DOCTOR: {
     uid: 'demo-doc-01',
     email: 'dr.mehra@sms.hospital.in',
@@ -134,42 +154,14 @@ const DEMO_USERS: Record<UserRole, AppUser> = {
   },
 };
 
-export interface RegisteredAccount {
-  uid: string;
-  email: string;
-  password: string;
-  displayName: string;
-  role: UserRole;
-  aadhaarNumber?: string;
-  phoneNumber?: string;
-  bloodGroup?: string;
-  licenseNumber?: string;
-  hospital?: string;
-  orgType?: string;
-}
+const IS_DEMO_MODE_ENABLED = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
-const REGISTERED_ACCOUNTS_KEY = 'medisync_registered_accounts';
-export const DEMO_PASSWORDS = ['demo123', 'Demo@123', 'password123', 'MediSync@2026', 'admin123'];
-
-export function getRegisteredAccounts(): RegisteredAccount[] {
-  if (typeof window === 'undefined') return [];
+// Wipe any legacy plaintext password store on client load
+if (typeof window !== 'undefined') {
   try {
-    const raw = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    localStorage.removeItem('medisync_registered_accounts');
   } catch {
-    return [];
-  }
-}
-
-export function saveRegisteredAccount(account: RegisteredAccount) {
-  if (typeof window === 'undefined') return;
-  try {
-    const existing = getRegisteredAccounts();
-    const filtered = existing.filter((a) => a.email.toLowerCase() !== account.email.toLowerCase());
-    filtered.push(account);
-    localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(filtered));
-  } catch (e) {
-    console.warn('Could not persist registered account:', e);
+    // ignore storage errors
   }
 }
 
@@ -336,7 +328,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const errObj = err as { code?: string; message?: string };
         const code = errObj?.code || '';
         const msg = errObj?.message || String(err);
-        const registered = getRegisteredAccounts();
+        const registered = ([] as any[]);
         const accountExists =
           registered.some((a) => a.email.toLowerCase() === cleanEmail) ||
           Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
@@ -349,7 +341,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } else {
       // Local / Offline authentication mode
-      const registered = getRegisteredAccounts();
+      const registered = ([] as any[]);
       const localAcc = registered.find((a) => a.email.toLowerCase() === cleanEmail);
       const demoAcc = Object.values(DEMO_USERS).find((u) => u.email.toLowerCase() === cleanEmail);
 
@@ -379,7 +371,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       } else {
         // demoAcc
-        isPasswordCorrect = DEMO_PASSWORDS.includes(cleanPass);
+        isPasswordCorrect = false;
         appUser = { ...demoAcc!, authProvider: 'password' };
       }
 
@@ -482,7 +474,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   existingConditions: [],
                   allergies: [],
                   prescriptions: [],
-                  vitals: { heartRate: 72, bloodPressure: '120/80', spO2: 98, temperature: 98.6 },
+                  vitals: undefined,
                   lastProfileUpdate: new Date().toISOString().slice(0, 10),
                   nextReviewDueDate: new Date(Date.now() + 120 * 24 * 3600 * 1000).toISOString().slice(0, 10),
                 },
@@ -569,7 +561,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     extra?: Record<string, string>
   ) => {
     const cleanEmail = email.trim().toLowerCase();
-    const registered = getRegisteredAccounts();
+    const registered = ([] as any[]);
     const isAlreadyRegistered =
       registered.some((a) => a.email.toLowerCase() === cleanEmail) ||
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
@@ -591,15 +583,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...extra,
       };
 
-      saveRegisteredAccount({
-        uid: cred.user.uid,
-        email,
-        password: pass,
-        displayName: name,
-        role,
-        ...extra,
-      });
-
       setUser(appUser);
       if (typeof window !== 'undefined') {
         localStorage.setItem('medicync_auth_user', JSON.stringify(appUser));
@@ -618,15 +601,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...extra,
       };
 
-      saveRegisteredAccount({
-        uid: newUid,
-        email,
-        password: pass,
-        displayName: name,
-        role,
-        ...extra,
-      });
-
       setUser(appUser);
       if (typeof window !== 'undefined') {
         localStorage.setItem('medicync_auth_user', JSON.stringify(appUser));
@@ -638,7 +612,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cleanEmail = data.email.trim().toLowerCase();
     const password = data.password || 'MediSync@2026';
 
-    const registered = getRegisteredAccounts();
+    const registered = ([] as any[]);
     const isAlreadyRegistered =
       registered.some((a) => a.email.toLowerCase() === cleanEmail) ||
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
@@ -662,17 +636,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         bloodGroup: data.bloodGroup || 'O+',
         authProvider: 'password',
       };
-
-      saveRegisteredAccount({
-        uid: cred.user.uid,
-        email: data.email,
-        password,
-        displayName: data.name,
-        role: 'PATIENT',
-        aadhaarNumber: data.aadhaarNumber,
-        phoneNumber: data.phoneNumber,
-        bloodGroup: data.bloodGroup || 'O+',
-      });
 
       // Set user immediately so dashboard opens without delay
       setUser(citizenUser);
@@ -725,17 +688,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authProvider: 'password',
       };
 
-      saveRegisteredAccount({
-        uid: newUid,
-        email: data.email,
-        password,
-        displayName: data.name,
-        role: 'PATIENT',
-        aadhaarNumber: data.aadhaarNumber,
-        phoneNumber: data.phoneNumber,
-        bloodGroup: data.bloodGroup || 'O+',
-      });
-
       setUser(citizenUser);
       if (typeof window !== 'undefined') {
         localStorage.setItem('medicync_auth_user', JSON.stringify(citizenUser));
@@ -746,7 +698,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUpOrganisation = async (data: OrgSignUpData) => {
     const cleanEmail = data.email.trim().toLowerCase();
 
-    const registered = getRegisteredAccounts();
+    const registered = ([] as any[]);
     const isAlreadyRegistered =
       registered.some((a) => a.email.toLowerCase() === cleanEmail) ||
       Object.values(DEMO_USERS).some((d) => d.email.toLowerCase() === cleanEmail);
@@ -771,18 +723,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         phoneNumber: data.phoneNumber,
         authProvider: 'password',
       };
-
-      saveRegisteredAccount({
-        uid: cred.user.uid,
-        email: data.email,
-        password: data.password,
-        displayName: `${data.officerName} (${data.orgName})`,
-        role: 'DOCTOR',
-        hospital: data.orgName,
-        licenseNumber: data.licenseNumber,
-        orgType: data.orgType,
-        phoneNumber: data.phoneNumber,
-      });
 
       // Set user immediately
       setUser(orgUser);
@@ -823,18 +763,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         phoneNumber: data.phoneNumber,
         authProvider: 'password',
       };
-
-      saveRegisteredAccount({
-        uid: newUid,
-        email: data.email,
-        password: data.password,
-        displayName: `${data.officerName} (${data.orgName})`,
-        role: 'DOCTOR',
-        hospital: data.orgName,
-        licenseNumber: data.licenseNumber,
-        orgType: data.orgType,
-        phoneNumber: data.phoneNumber,
-      });
 
       setUser(orgUser);
       if (typeof window !== 'undefined') {
@@ -877,16 +805,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const demo = DEMO_USERS[role];
+    if (!demo) return;
     setUser(demo);
     if (typeof window !== 'undefined') {
       localStorage.setItem('medicync_auth_user', JSON.stringify(demo));
     }
   };
 
+  const authState: AuthLifecycleState = loading
+    ? 'AUTHENTICATING'
+    : !user
+    ? 'SIGNED_OUT'
+    : user.role === 'PATIENT' && !user.phoneNumber
+    ? 'PROFILE_INCOMPLETE'
+    : 'ACTIVE';
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        authState,
         loading,
         isFirebaseActive: isFirebaseConfigured,
         signIn,

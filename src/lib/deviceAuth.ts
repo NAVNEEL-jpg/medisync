@@ -513,6 +513,165 @@ export async function provisionDeviceCredential(params: {
   return { device, rawToken };
 }
 
+/**
+ * Idempotent, transactional provisioning for SMARTPHONE_VIRTUAL CareLink devices.
+ * Deduplicates by (platform + installationId) so repeated app launches, retries,
+ * or concurrent calls never create duplicate device records.
+ */
+export async function provisionSmartphoneVirtualDevice(params: {
+  patientId: string;
+  installationId: string;
+  platform?: 'android' | 'ios' | 'web';
+  appVersion?: string;
+  pairedBy: string;
+  issuedByUid: string;
+}): Promise<{ device: CareLinkDevice; rawToken: string | null; reused: boolean }> {
+  assertPersistentBackendReady();
+  const cleanPatientId = params.patientId.trim();
+  const cleanInstallationId = params.installationId.trim();
+  const platform = params.platform || 'android';
+  const now = new Date().toISOString();
+  const installationKey = `${platform}:${cleanInstallationId}`;
+  const installationDocId = crypto
+    .createHash('sha256')
+    .update(installationKey)
+    .digest('hex');
+
+  if (adminDb) {
+    const indexRef = adminDb.collection('deviceInstallations').doc(installationDocId);
+    const result = await adminDb.runTransaction(async (tx) => {
+      const indexSnap = await tx.get(indexRef);
+      if (indexSnap.exists) {
+        const mappedDeviceId = String(indexSnap.data()?.deviceId || '');
+        if (mappedDeviceId) {
+          const devRef = adminDb!.collection('devices').doc(mappedDeviceId);
+          const devSnap = await tx.get(devRef);
+          if (devSnap.exists) {
+            const existing = devSnap.data() as CareLinkDevice;
+            if (existing.registrationStatus === 'REVOKED') {
+              const err = new Error(
+                'This smartphone installation has been revoked. Explicit reactivation or replacement is required.'
+              ) as Error & { statusCode?: number };
+              err.statusCode = 403;
+              throw err;
+            }
+            if (existing.patientId !== cleanPatientId) {
+              const err = new Error(
+                'This phone installation is already linked to another patient. Explicit ownership transfer is required.'
+              ) as Error & { statusCode?: number };
+              err.statusCode = 409;
+              throw err;
+            }
+            return { device: existing, rawToken: null, reused: true };
+          }
+        }
+      }
+
+      const shortHash = crypto
+        .createHash('sha256')
+        .update(installationKey)
+        .digest('hex')
+        .slice(0, 8)
+        .toUpperCase();
+      const deviceId = `CL-PHONE-${shortHash}`;
+      const rawToken = `clv_${crypto.randomBytes(24).toString('base64url')}`;
+      const tokenHash = hashDeviceSecret(rawToken);
+      const tokenPrefix = rawToken.slice(0, 12);
+
+      const device: CareLinkDevice = {
+        id: deviceId,
+        patientId: cleanPatientId,
+        deviceType: 'SMARTPHONE_VIRTUAL',
+        deviceModel: 'CareLink Virtual Smartphone Node',
+        macAddress: null,
+        firmwareVersion: null,
+        platform,
+        installationId: cleanInstallationId,
+        appVersion: params.appVersion || '1.0.0',
+        batteryLevel: 100,
+        isCharging: false,
+        status: 'OFFLINE',
+        registrationStatus: 'ACTIVE',
+        connectionStatus: 'OFFLINE',
+        lastHeartbeat: now,
+        lastSeen: now,
+        registeredAt: now,
+        pairedBy: params.pairedBy,
+        credentialPrefix: tokenPrefix,
+        configurationVersion: 1,
+        approvedConfig: { ...DEFAULT_CONFIG, updatedAt: now },
+      };
+
+      const cred: StoredDeviceCredential = {
+        deviceId,
+        credentialHash: tokenHash,
+        tokenPrefix,
+        status: 'ACTIVE',
+        issuedAt: now,
+        issuedByUid: params.issuedByUid,
+      };
+
+      tx.set(adminDb!.collection('devices').doc(deviceId), device);
+      tx.set(adminDb!.collection('deviceCredentials').doc(deviceId), cred);
+      tx.set(indexRef, {
+        deviceId,
+        patientId: cleanPatientId,
+        platform,
+        installationId: cleanInstallationId,
+        updatedAt: now,
+      });
+
+      return { device, rawToken, reused: false };
+    });
+
+    await recordDeviceAuthLog({
+      deviceId: result.device.id,
+      endpoint: '/api/devices/smartphone/provision',
+      outcome: result.reused ? 'SUCCESS' : 'CREDENTIAL_PROVISIONED',
+      reason: result.reused
+        ? `Reused existing SMARTPHONE_VIRTUAL device for ${cleanPatientId}`
+        : `Provisioned SMARTPHONE_VIRTUAL device (${result.device.credentialPrefix}...) for ${cleanPatientId}`,
+    });
+
+    return result;
+  }
+
+  // Fallback for local/non-admin environments
+  const shortHash = crypto
+    .createHash('sha256')
+    .update(installationKey)
+    .digest('hex')
+    .slice(0, 8)
+    .toUpperCase();
+  const deviceId = `CL-PHONE-${shortHash}`;
+  const existing = await loadDeviceFromBackend(deviceId);
+  if (existing) {
+    if (existing.registrationStatus === 'REVOKED') {
+      const err = new Error('Device revoked') as Error & { statusCode?: number };
+      err.statusCode = 403;
+      throw err;
+    }
+    if (existing.patientId !== cleanPatientId) {
+      const err = new Error('Installation belongs to another patient') as Error & { statusCode?: number };
+      err.statusCode = 409;
+      throw err;
+    }
+    return { device: existing, rawToken: null, reused: true };
+  }
+
+  const provisioned = await provisionDeviceCredential({
+    deviceId,
+    patientId: cleanPatientId,
+    deviceType: 'SMARTPHONE_VIRTUAL',
+    platform,
+    installationId: cleanInstallationId,
+    appVersion: params.appVersion,
+    pairedBy: params.pairedBy,
+    issuedByUid: params.issuedByUid,
+  });
+  return { device: provisioned.device, rawToken: provisioned.rawToken, reused: false };
+}
+
 export async function rotateDeviceCredential(deviceId: string, actorUid: string): Promise<{ device: CareLinkDevice; rawToken: string } | null> {
   const id = deviceId.trim().toUpperCase();
   const device = await loadDeviceFromBackend(id);
@@ -548,6 +707,7 @@ export async function rotateDeviceCredential(deviceId: string, actorUid: string)
 
   return { device, rawToken };
 }
+
 
 export async function revokeDeviceCredential(deviceId: string, actorUid: string): Promise<CareLinkDevice | null> {
   const id = deviceId.trim().toUpperCase();

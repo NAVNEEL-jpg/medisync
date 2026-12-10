@@ -228,6 +228,11 @@ service cloud.firestore {
     }
 
     // 3. Devices Registry (Admin / Cloud Functions only — clients cannot register or tamper with devices)
+    // Device installation index is Admin SDK only — never client-readable or writable
+    match /deviceInstallations/{installationHash} {
+      allow read, write: if false;
+    }
+
     match /devices/{deviceId} {
       allow read: if isAdmin()
         || isAuthorizedParentDeviceForDoc(deviceId)
